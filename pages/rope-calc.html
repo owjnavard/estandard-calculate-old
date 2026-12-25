@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محاسبات کشش سیم‌بکسل‌ها</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../css/shared.css">
+
+<style>
+  .section-title {
+    background: var(--navy);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 14px;
+    margin-bottom: 12px;
+  }
+  .subsection-title {
+    background: var(--cream);
+    color: var(--navy);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 12px;
+    margin: 12px 0 8px;
+    border-right: 4px solid var(--gold);
+  }
+  .check-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  .check-row.ok { background: rgba(221,242,228,0.5); color: var(--ok-text); }
+  .check-row.fail { background: #FDE8E8; color: #922B21; }
+  .check-row .formula { font-family: monospace; font-size: 11px; }
+  .check-row .value { font-weight: 700; }
+</style>
+</head>
+<body style="padding:0;">
+
+<div class="page-header">
+  <div>
+    <h2>🔗 محاسبات کشش سیم‌بکسل‌ها</h2>
+    <div class="subtitle">کشش، اصطکاک، ضریب اطمینان — EN 81-50</div>
+  </div>
+  <span class="badge">OWJNAVARD</span>
+</div>
+
+<!-- ورودی‌ها -->
+<div class="card" style="margin-bottom:18px;">
+  <h2 class="card-title">📥 ورودی‌های محاسبه (از مشخصات پروژه)</h2>
+  <div class="grid-2">
+    <div class="field-row"><label>جرم کابین خالی (P)</label><span class="param">P</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inP" value="800" step="10"><span class="unit">Kg</span></div></div>
+    <div class="field-row"><label>بار نامی (Q)</label><span class="param">Q</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inQ" value="450" step="5"><span class="unit">Kg</span></div></div>
+    <div class="field-row"><label>ضریب تعادل وزنه (q)</label><span class="param">q</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inQBalance" value="42" step="0.5"><span class="unit">%</span></div></div>
+    <div class="field-row"><label>ارتفاع مسیر (H)</label><span class="param">H</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inH" value="28.8" step="0.1"><span class="unit">m</span></div></div>
+    <div class="field-row"><label>ضریب طناب‌بندی (r)</label><span class="param">r</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inR" value="2" step="1"><span class="unit">-</span></div></div>
+    <div class="field-row"><label>تعداد سیم‌بکسل‌ها (nS)</label><span class="param">nS</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inNS" value="4" step="1"><span class="unit">عدد</span></div></div>
+    <div class="field-row"><label>قطر سیم‌بکسل (dr)</label><span class="param">dr</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inDr" value="10" step="0.5"><span class="unit">mm</span></div></div>
+    <div class="field-row"><label>جرم واحد طول سیم‌بکسل (mSR)</label><span class="param">mSR</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inMsr" value="0.350" step="0.001"><span class="unit">kg/m</span></div></div>
+    <div class="field-row"><label>حداقل بار گسیختگی (FSR_min)</label><span class="param">FSR_min</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inFsrmin" value="50.0" step="0.1"><span class="unit">kN</span></div></div>
+    <div class="field-row"><label>قطر فلکه کشش (Dt)</label><span class="param">Dt</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inDt" value="400" step="10"><span class="unit">mm</span></div></div>
+    <div class="field-row"><label>نوع شیار فلکه کشش</label><span class="param">Groove</span><select id="inGrooveType" style="width:160px; padding:6px; border:2px solid var(--gray-border); border-radius:8px; font-weight:700; font-size:12px;"><option value="U" selected>U شکل</option><option value="V">V شکل</option><option value="V hardened">V سخت‌شده</option></select></div>
+    <div class="field-row"><label>زاویه شیار (γ)</label><span class="param">γ</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inGamma" value="25" step="0.1"><span class="unit">درجه</span></div></div>
+    <div class="field-row"><label>زاویه زیر برش (β)</label><span class="param">β</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inBeta" value="97.2" step="0.1"><span class="unit">درجه</span></div></div>
+    <div class="field-row"><label>سخت‌کاری شیار</label><span class="param">Hardened</span><input type="checkbox" id="inHardened" style="width:18px; height:18px; accent-color:var(--gold);"></div>
+    <div class="field-row"><label>فاصله افقی lp (RDB−(Dt+dDP)/2)</label><span class="param">lp</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inLp" value="300" step="10"><span class="unit">mm</span></div></div>
+    <div class="field-row"><label>فاصله عمودی hP</label><span class="param">hP</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inHp" value="800" step="10"><span class="unit">mm</span></div></div>
+    <div class="field-row"><label>زاویه پیچش α (دستی — درجه)</label><span class="param">α</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inAlpha" value="180" step="1"><span class="unit">درجه</span></div></div>
+    <div class="field-row"><label>سرعت نامی کابین (Vcar)</label><span class="param">Vcar</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inVcar" value="1.6" step="0.05"><span class="unit">m/s</span></div></div>
+    <div class="field-row"><label>جرم کابل تراول (MTrav)</label><span class="param">MTrav</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inMtrav" value="6.5" step="0.1"><span class="unit">Kg</span></div></div>
+    <div class="field-row"><label>نیروی اصطکاکی کابین (FRCar)</label><span class="param">FRCar</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inFrCar" value="200" step="10"><span class="unit">N</span></div></div>
+    <div class="field-row"><label>نیروی اصطکاکی وزنه (FRCwt)</label><span class="param">FRCwt</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inFrCwt" value="100" step="10"><span class="unit">N</span></div></div>
+    <div class="field-row"><label>شتاب توقف اضطراری (a)</label><span class="param">a</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inA" value="0.5" step="0.05"><span class="unit">m/s²</span></div></div>
+    <div class="field-row"><label>جرم زنجیر جبران (MCR)</label><span class="param">MCR</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inMcr" value="0" step="0.1"><span class="unit">Kg</span></div></div>
+    <div class="field-row"><label>جرم فلکه‌های جبران (MComp)</label><span class="param">MComp</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inMcomp" value="0" step="0.1"><span class="unit">Kg</span></div></div>
+    <div class="field-row"><label>تعداد فلکه‌های خم معکوس (Npr)</label><span class="param">Npr</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inNpr" value="0" step="1"><span class="unit">عدد</span></div></div>
+    <div class="field-row"><label>تعداد فلکه‌های خم ساده (Nps)</label><span class="param">Nps</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inNps" value="3" step="1"><span class="unit">عدد</span></div></div>
+    <div class="field-row"><label>میانگین قطر فلکه‌ها (Dp)</label><span class="param">Dp</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inDp" value="400" step="10"><span class="unit">mm</span></div></div>
+    <div class="field-row"><label>Nequiv(t)</label><span class="param">Nequiv(t)</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inNeqt" value="8.2" step="0.1"><span class="unit">-</span></div></div>
+    <div class="field-row"><label>جرم کاهش‌یافته فلکه‌ها (مجموع)</label><span class="param">mP</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inMp" value="20" step="0.1"><span class="unit">Kg</span></div></div>
+  </div>
+  <div style="text-align:center; margin-top:14px;">
+    <button class="btn-gold" onclick="calculateRope()">🧮 محاسبه</button>
+  </div>
+</div>
+
+<!-- نتایج -->
+<section id="results" style="display:none;" class="space-y-4">
+  <div id="statusBanner" class="status-banner"></div>
+
+  <!-- داده‌های پایه -->
+  <div class="card">
+    <div class="section-title">📊 داده‌های پایه</div>
+    <div id="baseData"></div>
+  </div>
+
+  <!-- زوایا و اصطکاک -->
+  <div class="card">
+    <div class="section-title">📐 زاویه پیچش و ضرایب اصطکاک</div>
+    <div id="frictionData"></div>
+  </div>
+
+  <!-- حالت اول -->
+  <div class="card">
+    <div class="section-title">🔴 حالت اول: بارگیری کابین با ۱۲۵٪ بار نامی</div>
+    <div class="subsection-title">در پایین‌ترین طبقه</div>
+    <div id="case1Bottom"></div>
+    <div class="subsection-title">در بالاترین طبقه</div>
+    <div id="case1Top"></div>
+  </div>
+
+  <!-- حالت دوم -->
+  <div class="card">
+    <div class="section-title">🟠 حالت دوم: توقف اضطراری کابین بدون بار (خالی)</div>
+    <div class="subsection-title">پایین‌ترین طبقه</div>
+    <div id="case2Bottom"></div>
+    <div class="subsection-title">بالاترین طبقه</div>
+    <div id="case2Top"></div>
+  </div>
+
+  <!-- حالت سوم -->
+  <div class="card">
+    <div class="section-title">🟡 حالت سوم: توقف اضطراری کابین با ۱۰۰٪ بار نامی</div>
+    <div class="subsection-title">پایین‌ترین طبقه</div>
+    <div id="case3Bottom"></div>
+    <div class="subsection-title">بالاترین طبقه</div>
+    <div id="case3Top"></div>
+  </div>
+
+  <!-- حالت چهارم -->
+  <div class="card">
+    <div class="section-title">🟢 حالت چهارم: کابین یا وزنه متوقف شده</div>
+    <div class="subsection-title">نشستن وزنه روی بافر، کابین بدون بار در بالاترین طبقه</div>
+    <div id="case4a"></div>
+    <div class="subsection-title">نشستن کابین روی بافر، وزنه در بالا</div>
+    <div id="case4b"></div>
+  </div>
+
+  <!-- ضریب اطمینان -->
+  <div class="card">
+    <div class="section-title">🛡️ محاسبات ضریب اطمینان سیم‌بکسل‌ها</div>
+    <div id="safetyFactor"></div>
+  </div>
+
+  <div id="notes"></div>
+</section>
+
+<script src="../js/state.js"></script>
+<script>
+const gn = 9.81;
+
+// ============================================
+// توابع کمکی
+// ============================================
+function exp(x) { return Math.exp(x); }
+function log10(x) { return Math.log10(x); }
+function sin(x) { return Math.sin(x); }
+function cos(x) { return Math.cos(x); }
+function pi() { return Math.PI; }
+function rad(deg) { return deg * Math.PI / 180; }
+
+function checkRow(label, formula, value, unit, ok, limit) {
+  const cls = ok ? 'ok' : 'fail';
+  const limitText = limit ? ` (حد: ${limit})` : '';
+  return `<div class="check-row ${cls}">
+    <span><b>${label}</b> <span class="formula">${formula}</span></span>
+    <span class="value">${typeof value === 'number' ? value.toFixed(2) : value} ${unit}${limitText}</span>
+  </div>`;
+}
+
+// ============================================
+// محاسبه اصلی
+// ============================================
+function calculateRope() {
+  // خواندن ورودی‌ها
+  const P = +document.getElementById('inP').value;
+  const Q = +document.getElementById('inQ').value;
+  const q = +document.getElementById('inQBalance').value / 100;
+  const H = +document.getElementById('inH').value;
+  const r = +document.getElementById('inR').value;
+  const nS = +document.getElementById('inNS').value;
+  const dr = +document.getElementById('inDr').value;
+  const mSR = +document.getElementById('inMsr').value;
+  const FSR_min = +document.getElementById('inFsrmin').value;
+  const Dt = +document.getElementById('inDt').value;
+  const grooveType = document.getElementById('inGrooveType').value;
+  const gamma = +document.getElementById('inGamma').value;
+  const beta = +document.getElementById('inBeta').value;
+  const hardened = document.getElementById('inHardened').checked;
+  const lp = +document.getElementById('inLp').value;
+  const hP = +document.getElementById('inHp').value;
+  const alpha = +document.getElementById('inAlpha').value;
+  const Vcar = +document.getElementById('inVcar').value;
+  const MTrav = +document.getElementById('inMtrav').value;
+  const FRCar = +document.getElementById('inFrCar').value;
+  const FRCwt = +document.getElementById('inFrCwt').value;
+  const a = +document.getElementById('inA').value;
+  const MCR = +document.getElementById('inMcr').value;
+  const MComp = +document.getElementById('inMcomp').value;
+  const Npr = +document.getElementById('inNpr').value;
+  const Nps = +document.getElementById('inNps').value;
+  const Dp = +document.getElementById('inDp').value;
+  const Neqt = +document.getElementById('inNeqt').value;
+  const Mp = +document.getElementById('inMp').value;
+
+  // محاسبه‌های پایه
+  const MSR = H * nS * mSR;
+  const MCwt = P + q * Q + MTrav / 2;
+  const VSR = Vcar * r;
+
+  // زاویه α (رادیان)
+  const alphaRad = rad(alpha);
+  const gammaRad = rad(gamma);
+  const betaRad = rad(beta);
+
+  // µ1، µ2، µ3
+  const mu1 = 0.1;
+  const mu2 = 0.1 / (1 + VSR / 10);
+  const mu3 = 0.2;
+
+  // f1، f2، f3 (بر اساس نوع شیار)
+  let f1, f2, f3;
+  if (grooveType === 'U') {
+    const denom = pi() - betaRad - gammaRad - sin(betaRad) + sin(gammaRad);
+    const numer = 4 * (cos(gammaRad / 2) - sin(betaRad / 2));
+    f1 = mu1 * numer / denom;
+    f2 = mu2 * numer / denom;
+    f3 = mu3 * numer / denom;
+  } else if (grooveType === 'V hardened' || hardened) {
+    f1 = mu1 / sin(gammaRad / 2);
+    f2 = mu2 / sin(gammaRad / 2);
+    f3 = mu3 / sin(gammaRad / 2);
+  } else {
+    const denom = pi() - betaRad - sin(betaRad);
+    const numer = 4 * (1 - sin(betaRad / 2));
+    f1 = mu1 * numer / denom;
+    f2 = mu2 * numer / denom;
+    f3 = mu3 * numer / denom;
+  }
+
+  // e^(f·α)
+  const e1 = exp(f1 * alphaRad);
+  const e2 = exp(f2 * alphaRad);
+  const e3 = exp(f3 * alphaRad);
+
+  // ============================================
+  // حالت اول: بارگیری با 125%
+  // ============================================
+  const Q1 = 1.25 * Q;
+  // پایین
+  const T1_1b = (P + Q1) * gn / r + MComp * gn / (2 * r) + MSR * gn - FRCar / r;
+  const T2_1b = (MCwt + MCR) * gn / r + MComp * gn / (2 * r) + FRCwt / r;
+  const ratio1b = T1_1b / T2_1b;
+  const ok1b = ratio1b <= e1;
+  // بالا
+  const T1_1t = (P + Q1 + MCR + MTrav) * gn / r + MComp * gn / (2 * r) - FRCar / r;
+  const T2_1t = MCwt * gn / r + MComp * gn / (2 * r) + MSR * gn + FRCwt / r;
+  const ratio1t = T1_1t / T2_1t;
+  const ok1t = ratio1t <= e1;
+
+  // ============================================
+  // حالت دوم: توقف اضطراری کابین خالی
+  // ============================================
+  const Q2 = 0;
+  // پایین
+  const T1_2b = (MCwt + MCR) * (gn + a) / r + MComp * gn / (2 * r) + (0) + (0) + (0) - FRCwt / r;
+  const T2_2b = P * (gn - a) / r + MComp * gn / (2 * r) + MSR * (gn - r * a) - (0) - (0) - (0) + FRCar / r;
+  const ratio2b = T1_2b / T2_2b;
+  const ok2b = ratio2b <= e2;
+  // بالا
+  const T1_2t = MCwt * (gn + a) / r + MComp * gn / (2 * r) + (0) + MSR * (gn + r * a) + (0) + (0) - FRCwt / r;
+  const T2_2t = (P + Q2 + MCR + MTrav) * (gn - a) / r + MComp * gn / (2 * r) - (0) - (0) - (0) + FRCar / r;
+  const ratio2t = T1_2t / T2_2t;
+  const ok2t = ratio2t <= e2;
+
+  // ============================================
+  // حالت سوم: توقف اضطراری کابین پر
+  // ============================================
+  const Q3 = 1 * Q;
+  // پایین
+  const T1_3b = (P + Q3) * (gn + a) / r + MComp * gn / (2 * r) + MSR * (gn + r * a) + (0) + (0) + (0) - FRCar / r;
+  const T2_3b = (MCwt + MCR) * (gn - a) / r + MComp * gn / (2 * r) - (0) - (0) - (0) + FRCwt / r;
+  const ratio3b = T1_3b / T2_3b;
+  const ok3b = ratio3b <= e2;
+  // بالا
+  const T1_3t = (P + Q3 + MCR + MTrav) * (gn + a) / r + MComp * gn / (2 * r) + (0) + (0) + (0) - FRCar / r;
+  const T2_3t = MCwt * (gn - a) / r + MComp * gn / (2 * r) - (0) + MSR * (gn - r * a) - (0) - (0) + FRCwt / r;
+  const ratio3t = T1_3t / T2_3t;
+  const ok3t = ratio3t <= e2;
+
+  // ============================================
+  // حالت چهارم: کابین یا وزنه متوقف
+  // ============================================
+  // نشستن وزنه روی بافر، کابین بدون بار در بالا
+  const T1_4a = (P + MCR + MTrav) * gn / r + MComp * gn / (2 * r) + FRCar / r;
+  const T2_4a = MSR * gn;
+  const ratio4a = T1_4a / T2_4a;
+  const ok4a = ratio4a >= e3; // شرط > e^f*α
+  // نشستن کابین روی بافر، وزنه در بالا
+  const T1_4b = (MCwt + MCR) * gn / r + MComp * gn / (2 * r) + FRCwt / r;
+  const T2_4b = MSR * gn;
+  const ratio4b = T1_4b / T2_4b;
+  const ok4b = ratio4b >= e3;
+
+  // ============================================
+  // ضریب اطمینان سیم‌بکسل
+  // ============================================
+  const Kp = (Nps + Npr === 0) ? 0 : Math.pow(Dt / Dp, 4);
+  const Neqp = Kp * (Nps + 4 * Npr);
+  const Nequiv = Neqt + Neqp;
+  // Sf_min
+  const Dratio = Dt / dr;
+  const logTerm1 = log10(695.85 * 1e6 * Nequiv / Math.pow(Dratio, 8.567));
+  const logTerm2 = log10(77.09 * Math.pow(Dratio, -2.895));
+  let Sf_min = Math.pow(10, 2.6834 - logTerm1 / logTerm2);
+  if (Sf_min < 12) Sf_min = 12;
+  // نیروی وارد بر هر سیم‌بکسل
+  const forcePerRope = ((P + Q3) * gn / r + MComp * gn / (2 * r) + MSR * gn) / nS;
+  const Sf_cur = FSR_min * 1000 / forcePerRope;
+  const sfOk = Sf_min <= Sf_cur;
+
+  // ============================================
+  // نمایش
+  // ============================================
+  const allOk = ok1b && ok1t && ok2b && ok2t && ok3b && ok3t && ok4a && ok4b && sfOk;
+  const banner = document.getElementById('statusBanner');
+  banner.className = 'status-banner ' + (allOk ? 'ok' : 'fail');
+  banner.innerHTML = allOk ? '✅ همه بررسی‌ها معتبر است' : '❌ برخی بررسی‌ها نامعتبر است — جزئیات در پایین';
+
+  // داده‌های پایه
+  document.getElementById('baseData').innerHTML = `
+    ${checkRow('MSR', `H·nS·mSR`, MSR, 'Kg', true)}
+    ${checkRow('MCwt', `P+q·Q+MTrav/2`, MCwt, 'Kg', true)}
+    ${checkRow('VSR', `Vcar·r`, VSR, 'm/s', true)}
+  `;
+
+  // زوایا و اصطکاک
+  document.getElementById('frictionData').innerHTML = `
+    ${checkRow('α', `ورودی دستی`, alpha, 'درجه', true)}
+    ${checkRow('γ', `ورودی`, gamma, 'درجه', true)}
+    ${checkRow('β', `ورودی`, beta, 'درجه', true)}
+    ${checkRow('µ1', `ثابت`, mu1, '-', true)}
+    ${checkRow('µ2', `0.1/(1+VSR/10)`, mu2, '-', true)}
+    ${checkRow('µ3', `ثابت`, mu3, '-', true)}
+    ${checkRow('f1', `عامل اصطکاک (بارگذاری ۱۲۵٪)`, f1, '-', true)}
+    ${checkRow('f2', `عامل اصطکاک (توقف اضطراری)`, f2, '-', true)}
+    ${checkRow('f3', `عامل اصطکاک (کابین گیرکرده)`, f3, '-', true)}
+    ${checkRow('e^(f1·α)', `-`, e1, '-', true)}
+    ${checkRow('e^(f2·α)', `-`, e2, '-', true)}
+    ${checkRow('e^(f3·α)', `-`, e3, '-', true)}
+  `;
+
+  // حالت اول
+  document.getElementById('case1Bottom').innerHTML = `
+    ${checkRow('T1', `(P+1.25Q)·gn/r + MComp·gn/(2r) + MSR·gn − FRCar/r`, T1_1b, 'N', true)}
+    ${checkRow('T2', `(MCwt+MCR)·gn/r + MComp·gn/(2r) + FRCwt/r`, T2_1b, 'N', true)}
+    ${checkRow('T1/T2', `${T1_1b.toFixed(1)}/${T2_1b.toFixed(1)}`, ratio1b, '-', ok1b, `≤ ${e1.toFixed(3)}`)}
+  `;
+  document.getElementById('case1Top').innerHTML = `
+    ${checkRow('T1', `(P+1.25Q+MCR+MTrav)·gn/r + MComp·gn/(2r) − FRCar/r`, T1_1t, 'N', true)}
+    ${checkRow('T2', `MCwt·gn/r + MComp·gn/(2r) + MSR·gn + FRCwt/r`, T2_1t, 'N', true)}
+    ${checkRow('T1/T2', `${T1_1t.toFixed(1)}/${T2_1t.toFixed(1)}`, ratio1t, '-', ok1t, `≤ ${e1.toFixed(3)}`)}
+  `;
+
+  // حالت دوم
+  document.getElementById('case2Bottom').innerHTML = `
+    ${checkRow('T1', `(MCwt+MCR)·(gn+a)/r + MComp·gn/(2r) − FRCwt/r`, T1_2b, 'N', true)}
+    ${checkRow('T2', `P·(gn−a)/r + MComp·gn/(2r) + MSR·(gn−r·a) + FRCar/r`, T2_2b, 'N', true)}
+    ${checkRow('T1/T2', `${T1_2b.toFixed(1)}/${T2_2b.toFixed(1)}`, ratio2b, '-', ok2b, `≤ ${e2.toFixed(3)}`)}
+  `;
+  document.getElementById('case2Top').innerHTML = `
+    ${checkRow('T1', `MCwt·(gn+a)/r + MComp·gn/(2r) + MSR·(gn+r·a) − FRCwt/r`, T1_2t, 'N', true)}
+    ${checkRow('T2', `(P+Q2+MCR+MTrav)·(gn−a)/r + MComp·gn/(2r) + FRCar/r`, T2_2t, 'N', true)}
+    ${checkRow('T1/T2', `${T1_2t.toFixed(1)}/${T2_2t.toFixed(1)}`, ratio2t, '-', ok2t, `≤ ${e2.toFixed(3)}`)}
+  `;
+
+  // حالت سوم
+  document.getElementById('case3Bottom').innerHTML = `
+    ${checkRow('T1', `(P+Q3)·(gn+a)/r + MComp·gn/(2r) + MSR·(gn+r·a) − FRCar/r`, T1_3b, 'N', true)}
+    ${checkRow('T2', `(MCwt+MCR)·(gn−a)/r + MComp·gn/(2r) + FRCwt/r`, T2_3b, 'N', true)}
+    ${checkRow('T1/T2', `${T1_3b.toFixed(1)}/${T2_3b.toFixed(1)}`, ratio3b, '-', ok3b, `≤ ${e2.toFixed(3)}`)}
+  `;
+  document.getElementById('case3Top').innerHTML = `
+    ${checkRow('T1', `(P+Q3+MCR+MTrav)·(gn+a)/r + MComp·gn/(2r) − FRCar/r`, T1_3t, 'N', true)}
+    ${checkRow('T2', `MCwt·(gn−a)/r + MComp·gn/(2r) + MSR·(gn−r·a) + FRCwt/r`, T2_3t, 'N', true)}
+    ${checkRow('T1/T2', `${T1_3t.toFixed(1)}/${T2_3t.toFixed(1)}`, ratio3t, '-', ok3t, `≤ ${e2.toFixed(3)}`)}
+  `;
+
+  // حالت چهارم
+  document.getElementById('case4a').innerHTML = `
+    ${checkRow('T1', `(P+MCR+MTrav)·gn/r + MComp·gn/(2r) + FRCar/r`, T1_4a, 'N', true)}
+    ${checkRow('T2', `MSR·gn`, T2_4a, 'N', true)}
+    ${checkRow('T1/T2', `${T1_4a.toFixed(1)}/${T2_4a.toFixed(1)}`, ratio4a, '-', ok4a, `≥ ${e3.toFixed(3)}`)}
+  `;
+  document.getElementById('case4b').innerHTML = `
+    ${checkRow('T1', `(MCwt+MCR)·gn/r + MComp·gn/(2r) + FRCwt/r`, T1_4b, 'N', true)}
+    ${checkRow('T2', `MSR·gn`, T2_4b, 'N', true)}
+    ${checkRow('T1/T2', `${T1_4b.toFixed(1)}/${T2_4b.toFixed(1)}`, ratio4b, '-', ok4b, `≥ ${e3.toFixed(3)}`)}
+  `;
+
+  // ضریب اطمینان
+  document.getElementById('safetyFactor').innerHTML = `
+    ${checkRow('Kp', `(Dt/Dp)⁴`, Kp, '-', true)}
+    ${checkRow('Nequiv(p)', `Kp·(Nps+4·Npr)`, Neqp, '-', true)}
+    ${checkRow('Nequiv', `Nequiv(t) + Nequiv(p)`, Nequiv, '-', true)}
+    ${checkRow('Sf_min', `10^(2.6834 − log₁₀(...) / log₁₀(...))`, Sf_min, '-', true, `حداقل ۱۲`)}
+    ${checkRow('نیروی هر سیم‌بکسل', `((P+Q3)·gn/r + MComp·gn/(2r) + MSR·gn) / nS`, forcePerRope, 'N', true)}
+    ${checkRow('Sf_cur', `FSR_min·1000 / نیروی هر سیم‌بکسل`, Sf_cur, '-', sfOk, `≥ ${Sf_min.toFixed(1)}`)}
+  `;
+
+  // نکات
+  const notes = document.getElementById('notes');
+  notes.innerHTML = `
+    <div class="note-card gold">
+      <b>نوع شیار:</b> ${grooveType} | <b>سخت‌کاری:</b> ${hardened ? 'بله' : 'خیر'} | <b>α:</b> ${alpha}° | <b>γ:</b> ${gamma}° | <b>β:</b> ${beta}°
+    </div>
+    <div class="note-card gold">
+      <b>K1:</b> در این محاسبه K1 استفاده نمی‌شود (محاسبات کشش سیم‌بکسل).
+    </div>
+  `;
+
+  const resultsEl = document.getElementById('results');
+  resultsEl.style.display = 'block';
+  resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ============================================
+// بارگذاری اولیه
+// ============================================
+window.addEventListener('DOMContentLoaded', () => {
+  if (typeof AppState !== 'undefined') {
+    document.getElementById('inP').value = AppState.lift.p;
+    document.getElementById('inQ').value = AppState.lift.q;
+    document.getElementById('inQBalance').value = AppState.rail.qBalance;
+    document.getElementById('inH').value = AppState.lift.height;
+    document.getElementById('inR').value = AppState.rope.r;
+    document.getElementById('inNS').value = AppState.rope.nt;
+    document.getElementById('inDr').value = AppState.rope.dr;
+    document.getElementById('inMtrav').value = AppState.rope.mt;
+    document.getElementById('inFrCar').value = AppState.rope.frCar;
+    document.getElementById('inFrCwt').value = AppState.rope.frCwt;
+    document.getElementById('inA').value = AppState.rope.a;
+    document.getElementById('inDt').value = AppState.motor.dt;
+    document.getElementById('inGrooveType').value = AppState.motor.grooveType;
+    document.getElementById('inGamma').value = AppState.motor.gamma;
+    document.getElementById('inBeta').value = AppState.motor.beta;
+    document.getElementById('inHardened').checked = AppState.motor.grooveHardened;
+    document.getElementById('inVcar').value = AppState.lift.vcar;
+    document.getElementById('inNpr').value = AppState.pulleys.npr;
+  }
+  calculateRope();
+});
+</script>
+
+</body>
+</html>

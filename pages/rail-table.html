@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>جدول ریل‌های راهنما</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../css/shared.css">
+</head>
+<body style="padding:0;">
+
+<div class="page-header">
+  <div>
+    <h2>📏 جدول ریل‌های راهنما</h2>
+    <div class="subtitle">مشخصات فنی ریل راهنما — GUIDE RAIL TECHNICAL CHARACTERISTICS</div>
+  </div>
+  <span class="badge">OWJNAVARD</span>
+</div>
+
+<div class="note-card gold" style="font-size:12px; margin-bottom:14px;">
+  <b>راهنما:</b> در صورتیکه ریل مورد نظر در این جدول وجود ندارد، می‌توان با وارد کردن مشخصات ریل خاص مورد نظر در ردیف آخر (13)، در ورودی‌ها از آن استفاده نمود. در اینصورت ارایه مدارک مربوطه الزامی است.
+</div>
+
+<div class="card">
+  <h2 class="card-title">مشخصات فنی ریل‌های راهنما</h2>
+  <div class="table-wrap" style="overflow-x:auto;">
+    <table class="table-basic" id="railTable">
+      <thead>
+        <tr>
+          <th rowspan="2" style="min-width:50px;">ردیف</th>
+          <th rowspan="2" style="min-width:100px;">Type</th>
+          <th rowspan="2" style="min-width:100px;">Dimension (mm)</th>
+          <th rowspan="2">Section (cm²)</th>
+          <th rowspan="2">Weight (Kg/m)</th>
+          <th rowspan="2">c (mm)</th>
+          <th rowspan="2">Ixx (cm⁴)</th>
+          <th rowspan="2">Wxx (cm³)</th>
+          <th rowspan="2">ixx (cm)</th>
+          <th rowspan="2">Iyy (cm⁴)</th>
+          <th rowspan="2">Wyy (cm³)</th>
+          <th rowspan="2">iyy (cm)</th>
+          <th rowspan="2">imin (cm)</th>
+        </tr>
+      </thead>
+      <tbody id="railBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// ============================================
+// داده‌های دقیق جدول ریل — مطابق کپی اکسل
+// ساختار: [ردیف, Type, Dimension, Section, Weight, c, Ixx, Wxx, ixx, Iyy, Wyy, iyy, imin]
+// ============================================
+const RAIL_DATA = [
+  [1,  'T45/A',      '45-45-5',    '4.25',  '3.34',  '5.00',  '8.08',  '2.53',  '1.38', '3.84',  '1.71',  '0.95', '0.95'],
+  [2,  'T50/A',      '50-50-5',    '4.75',  '3.73',  '5.00',  '11.24', '3.15',  '1.54', '5.25',  '2.10',  '1.05', '1.05'],
+  [3,  'T70-1/A',    '70-65-9',    '9.51',  '7.47',  '6.00',  '41.3',  '9.24',  '2.09', '18.65', '5.35',  '1.40', '1.40'],
+  [4,  'T70-70-9/A', '70-70-9',    '11.25', '8.83',  '7.90',  '52.81', '10.79', '2.16', '24.62', '7.02',  '1.48', '1.48'],
+  [5,  'T82/A-B',    '82-68-9',    '10.90', '8.55',  '7.50',  '49.4',  '10.20', '2.13', '30.5',  '7.40',  '1.67', '1.67'],
+  [6,  'T89/A-B',    '89-62-16',   '15.70', '12.30', '10.00', '59.52', '14.25', '1.95', '52.4',  '11.80', '1.83', '1.83'],
+  [7,  'T90/A-B',    '90-75-16',   '17.25', '13.55', '10.00', '102',   '20.87', '2.43', '52.6',  '11.80', '1.75', '1.75'],
+  [8,  'T114/B',     '114-89-16',  '20.85', '16.37', '9.50',  '179',   '29.70', '2.93', '109',   '19.10', '2.29', '2.29'],
+  [9,  'T125/B',     '125-82-16',  '22.83', '17.90', '10.00', '151',   '26.20', '2.57', '159',   '25.40', '2.64', '2.57'],
+  [10, 'T140-1/B',   '140-108-19', '35.20', '27.60', '12.70', '404',   '53.40', '3.39', '310',   '44.30', '2.97', '2.97'],
+  [11, 'T127-1/B',   '127-89-16',  '22.64', '17.77', '10.00', '186.2', '30.40', '2.87', '148',   '23.40', '2.56', '2.56'],
+  [12, 'T127-2/B',   '127-89-16',  '28.63', '22.48', '10.00', '198.4', '30.90', '2.63', '230',   '36.20', '2.83', '2.63'],
+  [13, 'TXX/X',      'XX-XX-XX',   '43.22', '33.92', '17.50', '457',   '68.00', '3.25', '358',   '51.20', '2.88', '2.88']
+];
+
+const tbody = document.getElementById('railBody');
+tbody.innerHTML = RAIL_DATA.map(row => {
+  const [idx, type, dim, section, weight, c, Ixx, Wxx, ixx, Iyy, Wyy, iyy, imin] = row;
+  return `<tr>
+    <td style="font-weight:700;">${idx}</td>
+    <td style="font-weight:800; color:var(--navy);">${type}</td>
+    <td>${dim}</td>
+    <td>${section}</td>
+    <td>${weight}</td>
+    <td>${c}</td>
+    <td>${Ixx}</td>
+    <td>${Wxx}</td>
+    <td>${ixx}</td>
+    <td>${Iyy}</td>
+    <td>${Wyy}</td>
+    <td>${iyy}</td>
+    <td>${imin}</td>
+  </tr>`;
+}).join('');
+</script>
+
+</body>
+</html>

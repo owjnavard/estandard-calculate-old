@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محاسبات کابین آسانسور — OWJNAVARD</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="css/shared.css">
+
+<style>
+  .app-shell { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 260px; flex-shrink: 0;
+    background: var(--navy); color: #fff;
+    display: flex; flex-direction: column;
+    box-shadow: 2px 0 12px rgba(15, 35, 60, 0.15);
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  }
+  .sidebar-brand {
+    padding: 18px 18px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .sidebar-brand .logo {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: var(--gold); color: var(--navy);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 800; flex-shrink: 0;
+  }
+  .sidebar-brand .title { font-size: 14px; font-weight: 800; line-height: 1.4; }
+  .sidebar-brand .subtitle { font-size: 10px; color: rgba(255, 255, 255, 0.6); margin-top: 2px; }
+
+  .sidebar-section-label {
+    padding: 14px 18px 6px; font-size: 10px; font-weight: 700;
+    color: var(--gold); letter-spacing: 0.5px; opacity: 0.85;
+  }
+
+  .sidebar-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 18px; cursor: pointer;
+    transition: all 0.2s; border-right: 4px solid transparent;
+    font-size: 13px; color: rgba(255, 255, 255, 0.85);
+    user-select: none; position: relative;
+  }
+  .sidebar-item:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+  .sidebar-item.active {
+    background: rgba(255, 255, 255, 0.15);
+    border-right-color: var(--gold); color: #fff; font-weight: 700;
+  }
+  .sidebar-item .icon { font-size: 16px; width: 22px; text-align: center; flex-shrink: 0; }
+  .sidebar-item .label { flex: 1; }
+
+  .sidebar-item .chevron {
+    font-size: 11px; color: rgba(255, 255, 255, 0.55);
+    transition: transform 0.25s ease; display: inline-block;
+    width: 16px; text-align: center; flex-shrink: 0;
+  }
+  .sidebar-item.open .chevron { transform: rotate(90deg); color: var(--gold); }
+
+  .sidebar-submenu {
+    max-height: 0; overflow: hidden;
+    transition: max-height 0.3s ease;
+    background: rgba(0, 0, 0, 0.15);
+  }
+  .sidebar-submenu.open { max-height: 500px; }
+
+  .sidebar-subitem {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 18px 9px 42px; cursor: pointer;
+    transition: all 0.2s; border-right: 3px solid transparent;
+    font-size: 12px; color: rgba(255, 255, 255, 0.7);
+    user-select: none;
+  }
+  .sidebar-subitem:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
+  .sidebar-subitem.active {
+    background: rgba(249, 184, 29, 0.15);
+    border-right-color: var(--gold); color: var(--gold-light); font-weight: 700;
+  }
+  .sidebar-subitem .icon { font-size: 14px; width: 20px; text-align: center; flex-shrink: 0; }
+
+  .sidebar-footer {
+    margin-top: auto; padding: 12px 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 10px; color: rgba(255, 255, 255, 0.55); text-align: center;
+  }
+  .sidebar-footer .brand { color: var(--gold); font-weight: 800; font-size: 11px; margin-top: 4px; }
+
+  .main-area { flex: 1; min-width: 0; padding: 20px 24px; overflow-x: auto; }
+
+  .top-header {
+    background: var(--navy); color: #fff;
+    border-radius: 14px; padding: 14px 20px; margin-bottom: 18px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 4px 16px rgba(15, 35, 60, 0.2);
+  }
+  .top-header .left { display: flex; align-items: center; gap: 12px; }
+  .top-header .left .hamburger {
+    display: none; background: transparent; border: none;
+    color: #fff; font-size: 22px; cursor: pointer;
+  }
+  .top-header h1 { font-size: 16px; font-weight: 800; margin: 0; }
+  .top-header .subtitle { font-size: 11px; color: rgba(255, 255, 255, 0.7); margin-top: 2px; }
+  .top-header .badge {
+    background: var(--gold); color: var(--navy);
+    font-size: 11px; font-weight: 800; padding: 4px 12px; border-radius: 999px;
+  }
+
+  .page-container {
+    background: transparent;
+    min-height: calc(100vh - 140px);
+  }
+
+  .loader {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 60px 20px;
+    color: var(--navy); gap: 14px;
+  }
+  .spinner {
+    width: 38px; height: 38px;
+    border: 4px solid var(--cream);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .load-error {
+    background: var(--error-bg);
+    border: 2px solid #E74C3C;
+    border-radius: 12px;
+    padding: 20px;
+    color: var(--error-text);
+    line-height: 1.9;
+    font-size: 13px;
+  }
+
+  @media (max-width: 900px) {
+    .app-shell { flex-direction: column; }
+    .sidebar {
+      width: 100%; height: auto; position: relative;
+      flex-direction: row; flex-wrap: wrap; padding: 8px;
+    }
+    .sidebar-brand { width: 100%; border-bottom: none; padding: 8px 12px; margin-bottom: 4px; }
+    .sidebar-section-label { display: none; }
+    .sidebar-item, .sidebar-subitem {
+      border-right: none; border-bottom: 3px solid transparent;
+      padding: 8px 12px; font-size: 12px;
+    }
+    .sidebar-item.active { border-bottom-color: var(--gold); }
+    .sidebar-subitem { padding: 8px 12px 8px 24px; }
+    .sidebar-subitem.active { border-bottom-color: var(--gold); }
+    .sidebar-submenu { width: 100%; background: rgba(0, 0, 0, 0.15); }
+    .sidebar-footer { display: none; }
+    .main-area { padding: 14px; }
+    .top-header .left .hamburger { display: inline-block; }
+  }
+</style>
+</head>
+
+<body>
+
+<div class="app-shell">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="logo">🛗</div>
+      <div>
+        <div class="title">محاسبات کابین آسانسور</div>
+        <div class="subtitle">استاندارد ۶۳۰۳-۱:۱۳۹۳</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section-label">منوهای اصلی</div>
+
+    <!-- 📋 مشخصات پروژه -->
+    <div class="sidebar-item" data-page="project">
+      <span class="icon">📋</span>
+      <span class="label">مشخصات پروژه</span>
+    </div>
+
+    <!-- 📋 مشخصات فنی -->
+    <div class="sidebar-item" data-page="tech-specs">
+      <span class="icon">📋</span>
+      <span class="label">مشخصات فنی</span>
+    </div>
+
+    <!-- 🧮 محاسبه ظرفیت کابین -->
+    <div class="sidebar-item active" data-page="calc">
+      <span class="icon">🧮</span>
+      <span class="label">محاسبه ظرفیت کابین</span>
+    </div>
+    <!-- 📏 محاسبات ریل -->
+    <div class="sidebar-item" data-page="rail">
+      <span class="icon">📏</span>
+      <span class="label">محاسبات ریل</span>
+    </div>
+
+    <!-- 🔗 محاسبات سیم بکسل -->
+    <div class="sidebar-item" data-page="rope">
+      <span class="icon">🔗</span>
+      <span class="label">محاسبات سیم بکسل</span>
+    </div>
+
+    <!-- 🏗️ نیروهای کف و سقف چاه -->
+    <div class="sidebar-item" data-page="forces">
+      <span class="icon">🏗️</span>
+      <span class="label">نیروهای کف و سقف چاه</span>
+    </div>
+
+    <!-- ⚙️ محاسبات موتور و گیربکس -->
+    <div class="sidebar-item" data-page="motor">
+      <span class="icon">⚙️</span>
+      <span class="label">محاسبات موتور و گیربکس</span>
+    </div>
+
+    <!-- 📄 برگه نهایی -->
+    <div class="sidebar-item" data-page="final-report">
+      <span class="icon">📄</span>
+      <span class="label">برگه نهایی</span>
+    </div>
+
+    <div class="sidebar-section-label">جداول مرجع</div>
+
+    <div class="sidebar-item" data-page="capacity">
+      <span class="icon">📐</span>
+      <span class="label">جداول ظرفیت کابین</span>
+    </div>
+    <div class="sidebar-item" data-page="doors">
+      <span class="icon">🚪</span>
+      <span class="label">جدول نوع در و عرض بازشو</span>
+    </div>
+    <div class="sidebar-item" data-page="neq-table">
+      <span class="icon">📊</span>
+      <span class="label">جدول Neq(t)</span>
+    </div>
+    <div class="sidebar-item" data-page="pulley-table">
+      <span class="icon">⚙️</span>
+      <span class="label">جدول فلکه هرزگرد</span>
+    </div>
+    <div class="sidebar-item" data-page="rope-table">
+      <span class="icon">🔗</span>
+      <span class="label">جدول سیم بکسل‌ها</span>
+    </div>
+    <div class="sidebar-item" data-page="rail-table">
+      <span class="icon">📏</span>
+      <span class="label">جدول ریل‌های راهنما</span>
+    </div>
+    <div class="sidebar-item" data-page="omega-table">
+      <span class="icon">📊</span>
+      <span class="label">جدول Omega (ω)</span>
+    </div>
+
+    <div class="sidebar-footer">
+      <div>ابزار محاسبات مهندسی آسانسور</div>
+      <div class="brand">OWJNAVARD</div>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <div class="top-header">
+      <div class="left">
+        <button class="hamburger" onclick="toggleSidebar()">☰</button>
+        <div>
+          <h1 id="pageTitle">محاسبه ظرفیت کابین</h1>
+          <div class="subtitle" id="pageSubtitle">بر اساس استاندارد ۶۳۰۳-۱:۱۳۹۳ ویرایش جدید</div>
+        </div>
+      </div>
+      <span class="badge">OWJNAVARD</span>
+    </div>
+    <div id="pageContainer" class="page-container">
+      <div class="loader">
+        <div class="spinner"></div>
+        <div style="font-size:13px; color:#6B7280;">در حال بارگذاری صفحه...</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- State مرکزی -->
+<script src="js/state.js"></script>
+
+<script>
+// ============================================
+// نقشهٔ صفحات
+// ============================================
+const PAGE_MAP = {
+  project:      { file: 'pages/project-specs.html',   title: 'مشخصات پروژه',               subtitle: 'ثبت اطلاعات پروژه و مشخصات آسانسور' },
+  'tech-specs': { file: 'pages/tech-specs.html',      title: 'مشخصات فنی',                 subtitle: 'گزارش کامل مشخصات فنی آسانسور' },
+  calc:         { file: 'pages/cabin-capacity.html',  title: 'محاسبه ظرفیت کابین',          subtitle: 'بر اساس استاندارد ۶۳۰۳-۱:۱۳۹۳ ویرایش جدید' },
+  capacity:     { file: 'pages/capacity-tables.html', title: 'جداول ظرفیت',                 subtitle: 'حداقل و حداکثر مساحت مجاز کابین' },
+  doors:        { file: 'pages/door-tables.html',     title: 'جداول نوع در و عرض بازشو',    subtitle: 'مقادیر Factor و Rate' },
+  rail:         { file: 'pages/rail-calc.html',       title: 'محاسبات ریل',                 subtitle: 'محاسبات ریل راهنما و براکت' },
+  rope:         { file: 'pages/rope-calc.html',       title: 'محاسبات سیم بکسل',            subtitle: 'نیروی کشش، ضریب اطمینان و Neq' },
+  forces:       { file: 'pages/pit-head-forces.html', title: 'نیروهای کف و سقف چاه',         subtitle: 'نیروهای وارد بر کف و سقف چاهک' },
+  motor:        { file: 'pages/motor-gearbox.html',   title: 'محاسبات موتور و گیربکس',      subtitle: 'توان موتور، گشتاور و نسبت گیربکس' },
+  'final-report': { file: 'pages/final-report.html',  title: 'برگه نهایی',                  subtitle: 'گزارش چاپی محاسبات استاندارد ۶۳۰۳-۱:۱۳۹۳' },
+  'neq-table':    { file: 'pages/neq-table.html',    title: 'جدول Neq(t)',                 subtitle: 'ضریب معادل کشش دینامیکی' },
+  'pulley-table': { file: 'pages/pulley-table.html', title: 'جدول فلکه هرزگرد',             subtitle: 'جرم کاهش یافته فلکه' },
+  'rope-table':   { file: 'pages/rope-table.html',   title: 'جدول سیم بکسل‌ها',              subtitle: 'حداقل بار گسیختگی و جرم واحد طول' },
+  'rail-table':   { file: 'pages/rail-table.html',   title: 'جدول ریل‌های راهنما',           subtitle: 'مشخصات فنی ریل' },
+  'omega-table':  { file: 'pages/omega-table.html',  title: 'جدول Omega (ω)',               subtitle: 'ضریب کمانش بر اساس لاغری λ' }
+};
+
+// ============================================
+// بارگذاری صفحه با fetch + تزریق HTML
+// ============================================
+let currentPage = null;
+let pageLoadSequence = 0;
+
+function executePageScript(source) {
+  const exportedFunctions = [...source.matchAll(/\b(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/g)]
+    .map(match => match[1]);
+  const exports = [...new Set(exportedFunctions)]
+    .map(name => `window[${JSON.stringify(name)}] = ${name};`)
+    .join('\n');
+
+  const originalDocumentAdd = document.addEventListener;
+  const originalWindowAdd = window.addEventListener;
+  const runReadyHandler = (target, originalAdd) => function(type, listener, options) {
+    if (type !== 'DOMContentLoaded') return originalAdd.call(target, type, listener, options);
+    const event = new Event(type);
+    if (typeof listener === 'function') listener.call(target, event);
+    else if (listener && typeof listener.handleEvent === 'function') listener.handleEvent(event);
+  };
+
+  document.addEventListener = runReadyHandler(document, originalDocumentAdd);
+  window.addEventListener = runReadyHandler(window, originalWindowAdd);
+  try {
+    const script = document.createElement('script');
+    script.textContent = `(function () {\n${source}\n${exports}\n}).call(window);`;
+    document.head.appendChild(script);
+    script.remove();
+  } finally {
+    document.addEventListener = originalDocumentAdd;
+    window.addEventListener = originalWindowAdd;
+  }
+}
+
+async function loadPage(pageId) {
+  const loadSequence = ++pageLoadSequence;
+  if (!PAGE_MAP[pageId]) { console.error('صفحه یافت نشد:', pageId); return; }
+  currentPage = pageId;
+
+  // فعال‌سازی منوها
+  document.querySelectorAll('.sidebar-item').forEach(el => {
+    const hasSubmenu = el.classList.contains('has-submenu');
+    if (hasSubmenu) {
+      const submenu = el.nextElementSibling;
+      const anySubActive = submenu && submenu.querySelector('.sidebar-subitem.active');
+      el.classList.toggle('active', el.dataset.page === pageId || (anySubActive && el.dataset.page === 'calc'));
+    } else {
+      el.classList.toggle('active', el.dataset.page === pageId);
+    }
+  });
+  document.querySelectorAll('.sidebar-subitem').forEach(el => {
+    el.classList.toggle('active', el.dataset.page === pageId);
+  });
+
+  document.getElementById('pageTitle').textContent = PAGE_MAP[pageId].title;
+  document.getElementById('pageSubtitle').textContent = PAGE_MAP[pageId].subtitle;
+
+  const container = document.getElementById('pageContainer');
+  container.innerHTML = `
+    <div class="loader">
+      <div class="spinner"></div>
+      <div style="font-size:13px; color:#6B7280;">در حال بارگذاری صفحه...</div>
+    </div>`;
+
+  const [filePath, hash] = PAGE_MAP[pageId].file.split('#');
+
+  try {
+    const resp = await fetch(filePath);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    let fullHtml = await resp.text();
+    if (loadSequence !== pageLoadSequence) return;
+
+    let bodyHtml = fullHtml;
+    let headStyles = [];
+    let inlineScripts = [];
+
+    if (fullHtml.includes('<body')) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(fullHtml, 'text/html');
+
+      // ۱. استخراج <style>های داخل <head>
+      doc.head.querySelectorAll('style').forEach(s => {
+        headStyles.push(s.textContent);
+      });
+
+      // ۲. استخراج <link rel="stylesheet">های <head> (اگر نبود، اضافه کن)
+      doc.head.querySelectorAll('link[rel="stylesheet"]').forEach(l => {
+        const href = l.getAttribute('href');
+        if (href && !document.head.querySelector(`link[href="${href}"]`)) {
+          const newLink = document.createElement('link');
+          newLink.rel = 'stylesheet';
+          newLink.href = href;
+          document.head.appendChild(newLink);
+        }
+      });
+
+      // ۳. استخراج اسکریپت‌های inline از <body> (قبل از تزریق)
+      // این کار را بعد از تزریق انجام می‌دهیم
+
+      bodyHtml = doc.body.innerHTML;
+
+      // ۴. حذف <script src="..."> از bodyHtml (تا دوباره لود نشوند)
+      // چون state.js قبلاً در index.html لود شده، نیازی به لود مجدد نیست
+      const tempDiv = document.createElement('div');
+      tempDiv.innerHTML = bodyHtml;
+      tempDiv.querySelectorAll('script[src]').forEach(s => s.remove());
+      bodyHtml = tempDiv.innerHTML;
+    }
+
+    // انتقال <style>ها به <head>
+    headStyles.forEach(css => {
+      const newStyle = document.createElement('style');
+      newStyle.textContent = css;
+      document.head.appendChild(newStyle);
+    });
+
+    // تزریق
+    container.innerHTML = bodyHtml;
+
+    // اسکریپت‌های صفحه را بعد از تزریق HTML و در محدودهٔ مستقل اجرا کن.
+    container.querySelectorAll('script').forEach(oldScript => {
+      if (oldScript.src) {
+        oldScript.remove();
+        return;
+      }
+      executePageScript(oldScript.textContent);
+      oldScript.remove();
+    });
+if (hash) {
+  setTimeout(() => {
+    const target = document.getElementById(hash);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 100);
+}
+
+  } catch (err) {
+    if (loadSequence !== pageLoadSequence) return;
+    console.error(err);
+    container.innerHTML = `
+      <div class="load-error">
+        <b>⚠️ خطا در بارگذاری صفحه</b><br>
+        فایل <code>${filePath}</code> بارگذاری نشد.<br><br>
+        <b>علت احتمالی:</b> باز کردن فایل با <code>file://</code> و مسدود شدن <code>fetch</code>.<br><br>
+        <b>راه‌حل:</b> با سرور محلی اجرا کنید:<br>
+        <code>python -m http.server 8000</code><br>
+        یا روی Vercel deploy کنید.<br><br>
+        <a href="${filePath}" style="color:#0F233C; font-weight:700; text-decoration:underline;">باز کردن مستقیم این صفحه</a>
+      </div>`;
+  }
+}
+// ============================================
+// زیرمنوها
+// ============================================
+function openSubmenu(parentItem) {
+  const submenu = parentItem.nextElementSibling;
+  if (!submenu || !submenu.classList.contains('sidebar-submenu')) return;
+  parentItem.classList.add('open');
+  submenu.classList.add('open');
+}
+function closeSubmenu(parentItem) {
+  const submenu = parentItem.nextElementSibling;
+  if (!submenu || !submenu.classList.contains('sidebar-submenu')) return;
+  parentItem.classList.remove('open');
+  submenu.classList.remove('open');
+}
+function toggleSubmenu(parentItem) {
+  if (parentItem.classList.contains('open')) closeSubmenu(parentItem);
+  else openSubmenu(parentItem);
+}
+
+// ============================================
+// کلیک روی منوها
+// ============================================
+document.querySelectorAll('.sidebar-item').forEach(el => {
+  el.addEventListener('click', () => {
+    const pageId = el.dataset.page;
+    const hasSubmenu = el.classList.contains('has-submenu');
+    loadPage(pageId);
+    if (hasSubmenu) toggleSubmenu(el);
+    if (window.innerWidth <= 900) document.getElementById('sidebar').classList.remove('open');
+  });
+});
+
+document.querySelectorAll('.sidebar-subitem').forEach(el => {
+  el.addEventListener('click', () => {
+    loadPage(el.dataset.page);
+    if (window.innerWidth <= 900) document.getElementById('sidebar').classList.remove('open');
+  });
+});
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+// ============================================
+// بارگذاری اولیه
+// ============================================
+document.addEventListener('DOMContentLoaded', () => {
+  const calcItem = document.querySelector('.sidebar-item[data-page="calc"]');
+  if (calcItem && calcItem.classList.contains('has-submenu')) {
+    openSubmenu(calcItem);
+  }
+  loadPage('calc');
+});
+</script>
+
+</body>
+</html>

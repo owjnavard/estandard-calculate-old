@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محاسبه ظرفیت کابین</title>
+
+<!-- Tailwind CDN -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- استایل مشترک -->
+<link rel="stylesheet" href="../css/shared.css">
+</head>
+
+<body>
+
+<!-- ===== هدر ===== -->
+<div class="page-header">
+  <div>
+    <h2>🧮 محاسبه ظرفیت کابین</h2>
+    <div class="subtitle">بر اساس استاندارد ۶۳۰۳-۱:۱۳۹۳ ویرایش جدید</div>
+  </div>
+  <span class="badge">OWJNAVARD</span>
+</div>
+
+<!-- بنر استاندارد -->
+<div class="status-banner ok" style="padding:12px 20px; font-size:13px;">
+  <span style="display:inline-block; width:18px; height:18px; border-radius:50%; background:var(--ok-text); color:#fff; text-align:center; line-height:18px; font-size:11px; margin-left:8px;">●</span>
+  محاسبات جدید بر اساس استاندارد <b>۶۳۰۳-۱:۱۳۹۳</b> ویرایش جدید
+</div>
+
+<!-- ===== محتوای صفحه ===== -->
+<div class="space-y-6">
+
+  <!-- گرید ورودی‌ها -->
+  <div class="grid-2">
+
+    <!-- کارت ابعاد کابین -->
+    <div class="card">
+      <h2 class="card-title">ابعاد کابین</h2>
+      <div class="field-row">
+        <label>عمق کابین</label>
+        <span class="param">Dₓ</span>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <input type="number" id="dx" value="1000" min="500" max="5000">
+          <span class="unit">mm</span>
+        </div>
+      </div>
+      <div class="field-row">
+        <label>عرض کابین</label>
+        <span class="param">Dᵧ</span>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <input type="number" id="dy" value="1100" min="500" max="5000">
+          <span class="unit">mm</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- کارت ظرفیت آسانسور -->
+    <div class="card">
+      <h2 class="card-title">ظرفیت آسانسور</h2>
+
+      <div class="field-row" style="position:relative;">
+        <div class="label-with-info">
+          <label>ظرفیت تعداد مسافر</label>
+          <button type="button" class="info-btn" data-pop="popPersons">i</button>
+        </div>
+        <span class="param">Persons</span>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <input type="number" id="persons" value="6" min="1" max="50" step="1">
+          <span class="unit">نفر</span>
+        </div>
+        <div class="popover" id="popPersons">
+          <b>تعداد مسافرین:</b><br>
+          حداکثر تعداد مسافر مجاز برای حمل با این آسانسور را وارد کنید.<br>
+          این مقدار، <b>حداقل مساحت مجاز</b> داخل کابین را تعیین می‌کند.
+        </div>
+      </div>
+
+      <div class="field-row" style="position:relative;">
+        <div class="label-with-info">
+          <label>ظرفیت بار نامی</label>
+          <button type="button" class="info-btn" data-pop="popQ">i</button>
+        </div>
+        <span class="param">Q</span>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <input type="number" id="q" value="450" min="100" max="10000" step="5">
+          <span class="unit">Kg</span>
+        </div>
+        <div class="popover" id="popQ">
+          <b>ظرفیت بار نامی:</b><br>
+          حداکثر بار نامی مجاز برای حمل با این آسانسور را بر حسب کیلوگرم وارد کنید.<br>
+          این مقدار باید حداقل معادل <b>۷۵ × تعداد مسافرین</b> باشد.<br>
+          این مقدار، <b>حداکثر مساحت مجاز</b> داخل کابین را تعیین می‌کند.
+        </div>
+      </div>
+
+      <div class="note-card gold" style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; font-size:12px;">
+        <span id="minQText">حداقل بار نامی برای ۶ نفر = ۴۵۰ کیلوگرم</span>
+        <span style="font-size:10px; color:#6B7280; font-weight:400;">۷۵ × تعداد مسافر</span>
+      </div>
+      <div id="qErrorMsg" style="display:none; color:#E74C3C; font-size:11px; font-weight:700; margin-top:6px;"></div>
+    </div>
+  </div>
+
+  <!-- کارت درهای کابین -->
+  <div class="card">
+    <h2 class="card-title">مشخصات در(های) کابین</h2>
+    <div class="table-wrap">
+      <table class="table-basic">
+        <thead>
+          <tr>
+            <th style="width:60px;">فعال</th>
+            <th style="width:130px;">موقعیت</th>
+            <th>نوع در</th>
+            <th style="width:130px;">عرض بازشو (mm)</th>
+            <th style="width:130px;">عمق آستانه (mm)</th>
+          </tr>
+        </thead>
+        <tbody id="doorsTbody"></tbody>
+      </table>
+    </div>
+    <div id="doorLimitMsg" style="display:none;" class="note-card danger">
+      ⚠️ حداکثر ۳ درب به‌صورت هم‌زمان مجاز است. برای فعال‌سازی درب چهارم، یکی از درب‌های دیگر را غیرفعال کنید.
+    </div>
+  </div>
+
+  <!-- کارت حالت دستی مساحت مفید — انتقال یافته به زیر درها -->
+  <div class="card">
+    <h2 class="card-title">مساحت مفید داخل کابین</h2>
+    <div class="field-row">
+      <label>جمع مساحت مفید داخل کابین</label>
+      <span class="param">Atotal</span>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <input type="number" id="manualArea" value="1.215" min="0.1" max="100" step="0.001" disabled>
+        <span class="unit">m²</span>
+        <label class="manual-toggle">
+          <input type="checkbox" id="manualAreaOn">
+          دستی
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- دکمه محاسبه -->
+  <div style="text-align:center;">
+    <button class="btn-gold" onclick="calculate()">🧮 محاسبه</button>
+  </div>
+
+  <!-- نتایج -->
+  <div id="results" style="display:none;" class="space-y-4">
+
+    <div id="statusBanner" class="status-banner"></div>
+
+    <!-- جدول تفکیک -->
+    <div class="card">
+      <h2 class="card-title">📊 تفکیک مساحت داخلی کابین</h2>
+      <div class="table-wrap">
+        <table class="table-basic">
+          <thead>
+            <tr>
+              <th style="width:80px;">ردیف</th>
+              <th style="text-align:right;">شرح</th>
+              <th style="width:130px;">مقدار (m²)</th>
+            </tr>
+          </thead>
+          <tbody id="areaTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- کارت‌های محدوده -->
+    <div class="limits-grid">
+      <div class="limit-card" id="limitMin">
+        <div class="label">حداقل مجاز (A<sub>min</sub>)</div>
+        <div class="value"><span id="valMin">-</span> <span class="unit">m²</span></div>
+      </div>
+      <div class="limit-card" id="limitTotal">
+        <div class="label">مساحت مفید (A<sub>total</sub>)</div>
+        <div class="value"><span id="valTotal">-</span> <span class="unit">m²</span></div>
+      </div>
+      <div class="limit-card" id="limitMax">
+        <div class="label">حداکثر مجاز (A<sub>max</sub>)</div>
+        <div class="value"><span id="valMax">-</span> <span class="unit">m²</span></div>
+      </div>
+    </div>
+
+    <div id="suggestion"></div>
+    <div id="notes"></div>
+  </div>
+
+</div>
+
+<!-- فایل‌های مشترک -->
+<script src="../js/state.js"></script>
+
+<script>
+// ============================================
+// داده‌های جداول
+// ============================================
+var MAX_AREA_TABLE = [
+  [100, 0.37], [180, 0.58], [225, 0.70], [300, 0.90], [375, 1.10],
+  [400, 1.17], [450, 1.30], [525, 1.45], [600, 1.60], [630, 1.66],
+  [675, 1.75], [750, 1.90], [800, 2.00], [825, 2.05], [900, 2.20],
+  [975, 2.35], [1000, 2.40], [1050, 2.50], [1125, 2.65], [1200, 2.80],
+  [1250, 2.90], [1275, 2.95], [1350, 3.10], [1425, 3.25], [1500, 3.40],
+  [1600, 3.56], [2000, 4.20], [2500, 5.00]
+];
+var MIN_AREA_TABLE = [
+  [1, 0.28], [2, 0.49], [3, 0.60], [4, 0.79], [5, 0.98],
+  [6, 1.17], [7, 1.31], [8, 1.45], [9, 1.59], [10, 1.73],
+  [11, 1.87], [12, 2.01], [13, 2.15], [14, 2.29], [15, 2.43],
+  [16, 2.57], [17, 2.71], [18, 2.85], [19, 2.99], [20, 3.13]
+];
+var DOOR_TYPES_ORDER = ['bus','telescopic2','telescopic3','center2','center4','center6','center8'];
+var DOOR_TYPES = {
+  'bus':        { name: 'اتوبوسی',         leaf: 45, rate: 0,   factor: 0    },
+  'telescopic2':{ name: 'تلسکوپی ۲ لنگه', leaf: 45, rate: 0.5, factor: 22.5 },
+  'telescopic3':{ name: 'تلسکوپی ۳ لنگه', leaf: 45, rate: 1,   factor: 45   },
+  'center2':    { name: 'سانترال ۲ لنگه', leaf: 45, rate: 0,   factor: 0    },
+  'center4':    { name: 'سانترال ۴ لنگه', leaf: 45, rate: 0.5, factor: 22.5 },
+  'center6':    { name: 'سانترال ۶ لنگه', leaf: 45, rate: 1,   factor: 45   },
+  'center8':    { name: 'سانترال ۸ لنگه', leaf: 45, rate: 1.5, factor: 67.5 }
+};
+var DOOR_POSITIONS = ['در اول (جلو)','در دوم (راست)','در سوم (عقب)','در چهارم (چپ)'];
+
+// ============================================
+// توابع محاسبه
+// ============================================
+function getMaxArea(q) {
+  if (q <= 2500) return interpolate(MAX_AREA_TABLE, q);
+  return 5.00 + (q - 2500) / 100 * 0.16;
+}
+function getMinArea(persons) {
+  if (persons <= 20) return interpolate(MIN_AREA_TABLE, persons);
+  return 3.13 + (persons - 20) * 0.115;
+}
+
+// ============================================
+// منطق پیشنهاد نهایی
+// ============================================
+function suggestFromArea(rawArea) {
+  var area = Math.round(rawArea * 100) / 100;
+  if (area < 0.28) {
+    return { error: true, area, message: 'مساحت کمتر از حداقل مجاز (0.28 m²) است.' };
+  }
+  var qInterp = interpolateInv(MAX_AREA_TABLE, area);
+  var qCeil = Math.ceil(qInterp);
+  var n = Math.floor(qCeil / 75);
+  var amin = getMinArea(n);
+  var amaxInterp = getMaxArea(qCeil);
+  var valid = (n >= 1) && (amaxInterp >= area - 1e-9) && (amin <= area + 1e-9);
+
+  let qDown = null, qUp = null;
+  for (let i = 0; i < MAX_AREA_TABLE.length; i++) {
+    var [qT, aT] = MAX_AREA_TABLE[i];
+    if (qT <= qInterp) qDown = MAX_AREA_TABLE[i];
+    if (qT >= qInterp) { qUp = MAX_AREA_TABLE[i]; break; }
+  }
+  if (qDown && qUp && qDown[0] === qUp[0]) qUp = null;
+
+  var makeOption = (qT, aT) => {
+    var nOpt = Math.floor(qT / 75);
+    var aminOpt = getMinArea(nOpt);
+    var ok = (nOpt >= 1) && (aT >= area - 1e-9) && (aminOpt <= area + 1e-9);
+    return { q: qT, amax: aT, n: nOpt, amin: aminOpt, valid: ok };
+  };
+
+  return {
+    error: false, area, qInterp, qCeil, n, amin, amaxInterp, valid,
+    optionDown: qDown ? makeOption(qDown[0], qDown[1]) : null,
+    optionUp: qUp ? makeOption(qUp[0], qUp[1]) : null
+  };
+}
+
+function calculateAreas(dx, dy, doors) {
+  let a1 = 0, a2 = 0;
+  var details = [];
+  doors.forEach(d => {
+    if (!d.active) return;
+    var info = DOOR_TYPES[d.type];
+    var a1Door = (d.dd * d.width) / 1e6;
+    var a2Door = (info.factor * d.width) / 1e6;
+    a1 += a1Door;
+    a2 += a2Door;
+    details.push({ position: d.position, type: info.name, width: d.width, dd: d.dd, factor: info.factor, a1: a1Door, a2: a2Door });
+  });
+  var a3 = (dx * dy) / 1e6;
+  var total = Math.round((a1 + a2 + a3) * 1000) / 1000;
+  return { a1, a2, a3, total, details };
+}
+
+// ============================================
+// بار نامی: خودکار + محدودیت حداقل
+// ============================================
+var personsInput = document.getElementById('persons');
+var qInput = document.getElementById('q');
+var minQText = document.getElementById('minQText');
+var qErrorMsg = document.getElementById('qErrorMsg');
+
+function enforceMinQ(showMsg = true) {
+  var n = +personsInput.value || 1;
+  var minQ = 75 * n;
+  let q = +qInput.value || 0;
+  if (q < minQ) {
+    qInput.value = minQ;
+    if (showMsg) {
+      qErrorMsg.textContent = `⚠️ حداقل بار نامی مجاز ${minQ} کیلوگرم است (۷۵ × ${n} نفر)`;
+      qErrorMsg.style.display = 'block';
+    }
+    qInput.classList.add('error');
+  } else {
+    qErrorMsg.style.display = 'none';
+    qInput.classList.remove('error');
+  }
+  minQText.textContent = `حداقل بار نامی برای ${n} نفر = ${minQ} کیلوگرم`;
+  AppState.set('lift.persons', n);
+  AppState.set('lift.q', +qInput.value);
+}
+personsInput.addEventListener('input', () => {
+  var n = +personsInput.value || 1;
+  qInput.value = 75 * n;
+  enforceMinQ(false);
+});
+qInput.addEventListener('input', () => enforceMinQ());
+qInput.addEventListener('blur', () => {
+  var n = +personsInput.value || 1;
+  var minQ = 75 * n;
+  let q = Math.round((+qInput.value || minQ) / 5) * 5;
+  if (q < minQ) q = minQ;
+  qInput.value = q;
+  enforceMinQ(false);
+});
+enforceMinQ(false);
+
+// ============================================
+// حالت دستی
+// ============================================
+var manualAreaOn = document.getElementById('manualAreaOn');
+var manualArea = document.getElementById('manualArea');
+manualAreaOn.addEventListener('change', () => {
+  manualArea.disabled = !manualAreaOn.checked;
+  if (manualAreaOn.checked) manualArea.focus();
+  AppState.set('lift.manualAreaOn', manualAreaOn.checked);
+});
+manualArea.addEventListener('input', () => AppState.set('lift.atotal', +manualArea.value));
+
+// ============================================
+// جدول درها
+// ============================================
+var doorsTbody = document.getElementById('doorsTbody');
+function buildDoorsTable() {
+  doorsTbody.innerHTML = '';
+  AppState.doors.forEach((d, idx) => {
+    var i = idx + 1;
+    var tr = document.createElement('tr');
+    tr.id = 'doorRow' + i;
+    var opts = DOOR_TYPES_ORDER.map(k =>
+      `<option value="${k}" ${k === d.type ? 'selected' : ''}>${DOOR_TYPES[k].name}</option>`
+    ).join('');
+    tr.innerHTML = `
+      <td><input type="checkbox" id="door${i}on" ${d.active ? 'checked' : ''} style="width:18px; height:18px; accent-color:var(--gold); cursor:pointer;"></td>
+      <td style="font-size:12px; font-weight:700;">${d.position}</td>
+      <td>
+        <select id="door${i}Type" ${d.active ? '' : 'disabled'} style="width:100%; padding:6px; border:2px solid var(--gray-border); border-radius:6px; font-size:12px;">
+          ${opts}
+        </select>
+      </td>
+      <td>
+        <input type="number" id="door${i}Width" value="${d.width}" min="600" max="3000" step="50" ${d.active ? '' : 'disabled'} style="width:100%; padding:6px; border:2px solid var(--gray-border); border-radius:6px; text-align:center; font-weight:700; font-size:12px;">
+      </td>
+      <td>
+        <input type="number" id="door${i}DD" value="${d.dd}" min="0" max="300" ${d.active ? '' : 'disabled'} style="width:100%; padding:6px; border:2px solid var(--gray-border); border-radius:6px; text-align:center; font-weight:700; font-size:12px;">
+      </td>
+    `;
+    doorsTbody.appendChild(tr);
+  });
+  for (let i = 1; i <= 4; i++) {
+    document.getElementById('door' + i + 'on').addEventListener('change', (e) => {
+      var activeCount = [1,2,3,4].filter(k => document.getElementById('door' + k + 'on').checked).length;
+      if (e.target.checked && activeCount > 3) {
+        e.target.checked = false;
+        document.getElementById('doorLimitMsg').style.display = 'block';
+        return;
+      }
+      updateDoorStates();
+      AppState.doors[i-1].active = e.target.checked;
+    });
+    document.getElementById('door' + i + 'Type').addEventListener('change', (e) => {
+      AppState.doors[i-1].type = e.target.value;
+    });
+    document.getElementById('door' + i + 'Width').addEventListener('input', (e) => {
+      AppState.doors[i-1].width = +e.target.value;
+    });
+    document.getElementById('door' + i + 'DD').addEventListener('input', (e) => {
+      AppState.doors[i-1].dd = +e.target.value;
+    });
+  }
+  updateDoorStates();
+}
+function updateDoorStates() {
+  let count = 0;
+  for (let i = 1; i <= 4; i++) {
+    var cb = document.getElementById('door' + i + 'on');
+    var sel = document.getElementById('door' + i + 'Type');
+    var inpW = document.getElementById('door' + i + 'Width');
+    var inpD = document.getElementById('door' + i + 'DD');
+    var tr = document.getElementById('doorRow' + i);
+    var disabled = !cb.checked;
+    sel.disabled = inpW.disabled = inpD.disabled = disabled;
+    tr.style.opacity = disabled ? '0.45' : '1';
+    if (cb.checked) count++;
+  }
+  document.getElementById('doorLimitMsg').style.display = count >= 3 ? 'block' : 'none';
+}
+buildDoorsTable();
+
+// ============================================
+// محاسبه اصلی
+// ============================================
+function calculate() {
+  var dx = +document.getElementById('dx').value;
+  var dy = +document.getElementById('dy').value;
+  var persons = +personsInput.value;
+  var q = +qInput.value;
+
+  var doors = AppState.doors.map((d, i) => ({
+    active: document.getElementById('door' + (i+1) + 'on').checked,
+    type: document.getElementById('door' + (i+1) + 'Type').value,
+    width: +document.getElementById('door' + (i+1) + 'Width').value,
+    dd: +document.getElementById('door' + (i+1) + 'DD').value,
+    position: DOOR_POSITIONS[i]
+  }));
+
+  var autoCalc = calculateAreas(dx, dy, doors);
+  var isManual = manualAreaOn.checked;
+  var total = isManual ? Math.round((+manualArea.value) * 1000) / 1000 : autoCalc.total;
+
+  var amin = getMinArea(persons);
+  var amax = getMaxArea(q);
+  var isOk = total >= amin && total <= amax;
+  var qIsValid = q >= 75 * persons;
+
+  // بنر
+  var banner = document.getElementById('statusBanner');
+  if (!qIsValid) {
+    banner.className = 'status-banner fail';
+    banner.innerHTML = `❌ بار نامی (${q} kg) کمتر از حداقل مجاز (${75 * persons} kg) است`;
+  } else if (isOk) {
+    banner.className = 'status-banner ok';
+    banner.innerHTML = `✅ قبول — مساحت ${total.toFixed(3)} m² در محدوده مجاز است` + (isManual ? ' <span style="font-size:11px;">(حالت دستی)</span>' : '');
+  } else if (total < amin) {
+    banner.className = 'status-banner fail';
+    banner.innerHTML = `❌ رد — مساحت ${total.toFixed(3)} m² کمتر از حداقل مجاز (${amin.toFixed(2)} m²) است`;
+  } else {
+    banner.className = 'status-banner fail';
+    banner.innerHTML = `❌ رد — مساحت ${total.toFixed(3)} m² بیشتر از حداکثر مجاز (${amax.toFixed(2)} m²) است`;
+  }
+
+  // جدول تفکیک
+  var tbody = document.getElementById('areaTableBody');
+  tbody.innerHTML = '';
+  if (isManual) {
+    tbody.innerHTML = `
+      <tr class="row-total">
+        <td style="font-family:monospace;">A_total</td>
+        <td style="text-align:right;">مقدار دستی واردشده (ورودی کاربر)</td>
+        <td style="font-size:16px;">${total.toFixed(3)}</td>
+      </tr>
+      <tr style="color:#9CA3AF; font-size:11px;">
+        <td>—</td>
+        <td style="text-align:right;">مرجع (محاسبه خودکار): ${autoCalc.total.toFixed(3)} m²</td>
+        <td>—</td>
+      </tr>`;
+  } else {
+    var rows = [
+      { no: 'A₁', desc: 'جمع مساحت جلوی آستانه درها (A₁ = Σ (DDᵢ × DWᵢ) / 1,000,000)', value: autoCalc.a1, cls: 'row-a1' },
+      { no: 'A₂', desc: 'جمع مساحت بین لنگه‌های در (A₂ = Σ (Factorᵢ × DWᵢ) / 1,000,000)', value: autoCalc.a2, cls: 'row-a2' },
+      { no: 'A₃', desc: 'مساحت خالص داخل کابین (A₃ = (Dₓ × Dᵧ) / 1,000,000)', value: autoCalc.a3, cls: 'row-a3' },
+      { no: 'A_total', desc: 'جمع مساحت مفید = A₁ + A₂ + A₃ (A_total = ROUND(A₁ + A₂ + A₃, 3))', value: total, cls: 'row-total' }
+    ];
+    rows.forEach(r => {
+      tbody.innerHTML += `
+        <tr class="${r.cls}">
+          <td style="font-family:monospace; font-weight:700;">${r.no}</td>
+          <td style="text-align:right;">${r.desc}</td>
+          <td style="font-weight:700;">${r.value.toFixed(3)}</td>
+        </tr>`;
+    });
+  }
+
+  // محدوده‌ها
+  document.getElementById('valMin').textContent = amin.toFixed(2);
+  document.getElementById('valTotal').textContent = total.toFixed(3);
+  document.getElementById('valMax').textContent = amax.toFixed(2);
+
+  var setLimit = (id, ok) => {
+    var el = document.getElementById(id);
+    el.classList.remove('active-ok', 'active-fail');
+    el.classList.add(ok ? 'active-ok' : 'active-fail');
+  };
+  setLimit('limitMin', total >= amin);
+  setLimit('limitMax', total <= amax);
+  document.getElementById('limitTotal').classList.remove('active-ok', 'active-fail');
+
+  // پیشنهاد
+  var suggestionEl = document.getElementById('suggestion');
+  var sug = suggestFromArea(total);
+  if (sug.error) {
+    suggestionEl.innerHTML = `<div class="note-card danger">❌ <b>خطا:</b> ${sug.message}</div>`;
+  } else {
+    var mainClass = sug.valid ? 'success' : 'danger';
+    var mainIcon = sug.valid ? '✅' : '❌';
+    var mainLabel = sug.valid ? 'این پیشنهاد در محدوده مجاز است' : 'این پیشنهاد در محدوده مجاز نیست';
+
+    let optionsHTML = '';
+    if (sug.optionDown) {
+      var o = sug.optionDown;
+      optionsHTML += `
+        <div class="note-card ${o.valid ? 'success' : 'danger'}" style="margin-top:8px;">
+          <div style="font-size:11px; font-weight:700; margin-bottom:4px;">
+            ${o.valid ? '✅ گزینه معتبر' : '❌ نامعتبر'} — نقطه پایین‌تر جدول
+          </div>
+          <div style="font-size:13px;">
+            <b>${o.n} نفر</b> و <b>${o.q} kg</b>
+            <span style="font-size:11px; color:#6B7280;">(Amin=${o.amin.toFixed(2)}, Amax=${o.amax.toFixed(2)} m²)</span>
+          </div>
+        </div>`;
+    }
+    if (sug.optionUp) {
+      var o = sug.optionUp;
+      optionsHTML += `
+        <div class="note-card ${o.valid ? 'success' : 'danger'}" style="margin-top:8px;">
+          <div style="font-size:11px; font-weight:700; margin-bottom:4px;">
+            ${o.valid ? '✅ گزینه معتبر' : '❌ نامعتبر'} — نقطه بالاتر جدول
+          </div>
+          <div style="font-size:13px;">
+            <b>${o.n} نفر</b> و <b>${o.q} kg</b>
+            <span style="font-size:11px; color:#6B7280;">(Amin=${o.amin.toFixed(2)}, Amax=${o.amax.toFixed(2)} m²)</span>
+          </div>
+        </div>`;
+    }
+
+    suggestionEl.innerHTML = `
+      <div class="note-card gold">
+        <b>💡 پیشنهاد بر اساس مساحت فعلی (${sug.area.toFixed(2)} m²):</b>
+        <div class="note-card" style="background:#fff; margin-top:10px;">
+          <div style="font-size:11px; font-weight:700; margin-bottom:4px;">گزینه اصلی (درون‌یابی)</div>
+          <ul style="margin:0 20px; padding:0;">
+            <li>تعداد مسافرین: <b>${sug.n} نفر</b> <span style="font-size:11px; color:#6B7280;">(Amin = ${sug.amin.toFixed(2)} m²)</span></li>
+            <li>بار نامی: <b>${sug.qCeil} kg</b> <span style="font-size:11px; color:#6B7280;">(درون‌یابی: ${sug.qInterp.toFixed(2)} → ceil: ${sug.qCeil}، Amax = ${sug.amaxInterp.toFixed(2)} m²)</span></li>
+          </ul>
+          <div class="note-card ${mainClass}" style="margin-top:8px; padding:8px 12px; font-size:11px;">
+            ${mainIcon} ${mainLabel}
+          </div>
+        </div>
+        ${optionsHTML}
+        <div style="margin-top:10px; font-size:11px; color:#6B7280;">
+          💡 انتخاب نهایی با شماست. می‌توانید هر یک از گزینه‌های معتبر را وارد کنید.
+        </div>
+      </div>`;
+  }
+
+  // نکات
+  var notes = document.getElementById('notes');
+  let noteHTML = '';
+  if (isManual) {
+    noteHTML += `<div class="note-card gold">
+      ✏️ <b>حالت دستی فعال است:</b> مساحت مفید واردشده (${total.toFixed(3)} m²) برای بررسی محدوده مجاز استفاده شد.
+      محاسبه خودکار (${autoCalc.total.toFixed(3)} m²) نادیده گرفته شد.
+    </div>`;
+  }
+  if (!isManual && autoCalc.details.length > 0) {
+    let doorHTML = `<div class="note-card" style="margin-top:8px;">
+      <b>جزئیات درهای فعال:</b>
+      <div class="table-wrap" style="margin-top:8px;">
+        <table class="table-basic" style="font-size:11px;">
+          <thead><tr style="background:var(--navy); color:#fff;">
+            <th>موقعیت</th><th>نوع</th><th>عرض</th><th>DD</th><th>Factor</th><th>A₁</th><th>A₂</th>
+          </tr></thead><tbody>`;
+    autoCalc.details.forEach(d => {
+      doorHTML += `<tr>
+        <td>${d.position}</td>
+        <td>${d.type}</td>
+        <td>${d.width} mm</td>
+        <td>${d.dd} mm</td>
+        <td>${d.factor}</td>
+        <td>${d.a1.toFixed(4)}</td>
+        <td>${d.a2.toFixed(4)}</td>
+      </tr>`;
+    });
+    doorHTML += `</tbody></table></div></div>`;
+    noteHTML += doorHTML;
+  }
+  if (persons > 20) noteHTML += `<div class="note-card gold">⚠️ تعداد نفرات (${persons}) بیش از ۲۰ نفر است. به ازای هر نفر اضافه، 0.115 m² اضافه شده است.</div>`;
+  if (q > 2500) noteHTML += `<div class="note-card gold">⚠️ بار نامی (${q} kg) بیش از 2500 کیلوگرم است. به ازای هر ۱۰۰ kg اضافه، 0.16 m² اضافه شده است.</div>`;
+
+  notes.innerHTML = noteHTML;
+  var resultsEl = document.getElementById('results');
+  resultsEl.style.display = 'block';
+  resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ============================================
+// مقداردهی اولیه
+// ============================================
+document.getElementById('dx').addEventListener('input', e => AppState.set('lift.dx', +e.target.value));
+document.getElementById('dy').addEventListener('input', e => AppState.set('lift.dy', +e.target.value));
+
+// ثبت توابع در window (برای onclick)
+window.calculate = calculate;
+
+if (typeof initPopovers === 'function') initPopovers();
+calculate();
+</script>
+
+</body>
+</html>

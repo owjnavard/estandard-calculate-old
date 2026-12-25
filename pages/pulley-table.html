@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>جدول فلکه هرزگرد</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../css/shared.css">
+</head>
+<body style="padding:0;">
+
+<div class="page-header">
+  <div>
+    <h2>⚙️ جدول فلکه هرزگرد</h2>
+    <div class="subtitle">جرم کاهش یافته فلکه بر اساس تعداد شیار و قطر فلکه</div>
+  </div>
+  <span class="badge">OWJNAVARD</span>
+</div>
+
+<!-- جدول جرم کاهش یافته -->
+<div class="card" style="margin-bottom:18px;">
+  <h2 class="card-title">جرم کاهش یافته (تقریبی) فلکه‌ها بر اساس تعداد شیار و قطر فلکه به کیلوگرم</h2>
+  <div class="table-wrap" style="overflow-x:auto;">
+    <table class="table-basic" id="pulleyMassTable">
+      <thead>
+        <tr>
+          <th rowspan="2" style="min-width:60px;">ردیف</th>
+          <th rowspan="2" style="min-width:80px;">تعداد شیار</th>
+          <th colspan="13" style="background:var(--navy); color:#fff;">قطر فلکه هرزگرد — میلی‌متر</th>
+        </tr>
+        <tr>
+          <th>0</th><th>240</th><th>320</th><th>330</th><th>400</th><th>410</th>
+          <th>440</th><th>480</th><th>520</th><th>540</th><th>560</th><th>580</th><th>600</th>
+        </tr>
+      </thead>
+      <tbody id="pulleyMassBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- جدول راندمان چاه -->
+<div class="card">
+  <h2 class="card-title">جدول راندمان چاه بر اساس نوع کفشک</h2>
+  <div class="table-wrap">
+    <table class="table-basic">
+      <thead>
+        <tr>
+          <th style="width:60px;">ردیف</th>
+          <th>نوع کفشک</th>
+          <th>راندمان چاه</th>
+          <th>Guide shoe Type</th>
+        </tr>
+      </thead>
+      <tbody id="efficiencyBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// ============================================
+// داده‌های دقیق جدول جرم فلکه — مطابق اکسل
+// ============================================
+// [ردیف, تعداد شیار, مقادیر 13 قطر]
+const PULLEY_MASS = [
+  [1,  3,  [0, 6.2, 9,    9.5,  13,   15.0, 21.5, 28.0, 35.1, 38.8, 42.7, 46.7, 50.9]],
+  [2,  4,  [0, 7.0, 11,   11.6, 16,   18.2, 25,   32.0, 39.6, 43.6, 47.8, 52.2, 56.7]],
+  [3,  5,  [0, 7.8, 12.5, 13.2, 19,   21.3, 28.5, 36.0, 44.2, 48.5, 53.0, 57.6, 62.4]],
+  [4,  6,  [0, 8.2, 13,   13.8, 20,   22.3, 29.5, 37.5, 46.2, 50.8, 55.6, 60.5, 65.7]],
+  [5,  7,  [0, 9.0, 14.5, 15.3, 22,   24.7, 33,   42.0, 51.8, 57.0, 62.3, 67.9, 73.7]],
+  [6,  8,  [0, 10.0,16,   16.9, 24,   26.9, 36,   46.0, 56.9, 62.6, 68.6, 74.8, 81.2]],
+  [7,  9,  [0, 11.0,17.5, 18.5, 26,   29.1, 39,   50.0, 62.0, 68.3, 74.9, 81.7, 88.7]],
+  [8,  10, [0, 12.0,19,   20.0, 28,   31.4, 42,   54.0, 67.0, 74.0, 81.1, 88.6, 96.3]],
+  [9,  11, [0, 13.0,20.5, 21.6, 30,   33.6, 45,   58.0, 72.1, 79.6, 87.4, 95.4, 103.8]],
+  [10, 12, [0, 14.0,22,   23.1, 32,   35.9, 48,   62.0, 77.2, 85.3, 93.7, 102.3,111.3]]
+];
+
+document.getElementById('pulleyMassBody').innerHTML = PULLEY_MASS.map(row => {
+  const [idx, count, vals] = row;
+  return `<tr>
+    <td style="font-weight:700;">${idx}</td>
+    <td style="font-weight:700; background:var(--cream);">${count}</td>
+    ${vals.map(v => `<td style="font-weight:700; color:var(--navy);">${v}</td>`).join('')}
+  </tr>`;
+}).join('');
+
+// ============================================
+// جدول راندمان چاه — مطابق اکسل
+// ============================================
+const EFFICIENCY = [
+  [1, 'لغزشی بی روغن', '0.85', 'Sliding'],
+  [2, 'لغزشی با روغن',  '0.9',  'Sliding with oil'],
+  [3, 'غلطکی',          '0.95', 'Roller']
+];
+
+document.getElementById('efficiencyBody').innerHTML = EFFICIENCY.map(row => `
+  <tr>
+    <td style="font-weight:700;">${row[0]}</td>
+    <td style="font-weight:700; color:var(--navy);">${row[1]}</td>
+    <td style="font-weight:700;">${row[2]}</td>
+    <td style="font-size:11px; color:#6B7280;">${row[3]}</td>
+  </tr>
+`).join('');
+</script>
+
+</body>
+</html>

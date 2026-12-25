@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>جداول ظرفیت</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../css/shared.css">
+</head>
+<body style="padding:0;">
+
+<div class="page-header">
+  <div>
+    <h2>📊 جداول ظرفیت و مساحت مجاز</h2>
+    <div class="subtitle">بر اساس استاندارد ۶۳۰۳-۱:۱۳۹۳ ویرایش جدید</div>
+  </div>
+  <span class="badge">OWJNAVARD</span>
+</div>
+
+<div class="grid-2">
+
+  <!-- جدول حداکثر مساحت -->
+  <div class="card">
+    <h2 class="card-title">حداکثر مساحت بر اساس بار نامی (kg)</h2>
+    <div class="table-wrap" style="max-height: 520px; overflow-y: auto;">
+      <table class="table-basic">
+        <thead style="position: sticky; top: 0; z-index: 1;">
+          <tr>
+            <th>بار نامی (kg)</th>
+            <th>حداکثر مساحت (m²)</th>
+          </tr>
+        </thead>
+        <tbody id="maxAreaTableBody"></tbody>
+      </table>
+    </div>
+    <div class="note-card gold" style="font-size:12px;">
+      <b>نکته:</b> برای بارهای میانی، درون‌یابی خطی انجام می‌شود.<br>
+      فراتر از ۲۵۰۰ kg: به ازای هر ۱۰۰ kg اضافه، <b>۰.۱۶ m²</b> اضافه می‌شود.
+    </div>
+  </div>
+
+  <!-- جدول حداقل مساحت -->
+  <div class="card">
+    <h2 class="card-title">حداقل مساحت بر اساس تعداد نفر</h2>
+    <div class="table-wrap" style="max-height: 520px; overflow-y: auto;">
+      <table class="table-basic">
+        <thead style="position: sticky; top: 0; z-index: 1;">
+          <tr>
+            <th>تعداد نفر</th>
+            <th>حداقل مساحت (m²)</th>
+          </tr>
+        </thead>
+        <tbody id="minAreaTableBody"></tbody>
+      </table>
+    </div>
+    <div class="note-card gold" style="font-size:12px;">
+      <b>نکته:</b> برای تعداد نفرات میانی، درون‌یابی خطی انجام می‌شود.<br>
+      فراتر از ۲۰ نفر: به ازای هر نفر اضافه، <b>۰.۱۱۵ m²</b> اضافه می‌شود.
+    </div>
+  </div>
+
+</div>
+
+<script src="../js/state.js"></script>
+<script>
+// ============================================
+// داده‌های جداول
+// ============================================
+const MAX_AREA_TABLE = [
+  [100, 0.37], [180, 0.58], [225, 0.70], [300, 0.90], [375, 1.10],
+  [400, 1.17], [450, 1.30], [525, 1.45], [600, 1.60], [630, 1.66],
+  [675, 1.75], [750, 1.90], [800, 2.00], [825, 2.05], [900, 2.20],
+  [975, 2.35], [1000, 2.40], [1050, 2.50], [1125, 2.65], [1200, 2.80],
+  [1250, 2.90], [1275, 2.95], [1350, 3.10], [1425, 3.25], [1500, 3.40],
+  [1600, 3.56], [2000, 4.20], [2500, 5.00]
+];
+const MIN_AREA_TABLE = [
+  [1, 0.28], [2, 0.49], [3, 0.60], [4, 0.79], [5, 0.98],
+  [6, 1.17], [7, 1.31], [8, 1.45], [9, 1.59], [10, 1.73],
+  [11, 1.87], [12, 2.01], [13, 2.15], [14, 2.29], [15, 2.43],
+  [16, 2.57], [17, 2.71], [18, 2.85], [19, 2.99], [20, 3.13]
+];
+
+// ============================================
+// ساخت جدول‌ها
+// ============================================
+document.getElementById('maxAreaTableBody').innerHTML =
+  MAX_AREA_TABLE.map(([q, a]) => `
+    <tr>
+      <td style="font-weight:700;">${q}</td>
+      <td style="font-weight:700; color:var(--navy);">${a.toFixed(2)}</td>
+    </tr>`).join('');
+
+document.getElementById('minAreaTableBody').innerHTML =
+  MIN_AREA_TABLE.map(([p, a]) => `
+    <tr>
+      <td style="font-weight:700;">${p}</td>
+      <td style="font-weight:700; color:var(--navy);">${a.toFixed(2)}</td>
+    </tr>`).join('');
+</script>
+
+</body>
+</html>

@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مشخصات فنی</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../css/shared.css">
+
+<style>
+  .spec-block {
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid #E5E9F0;
+    padding: 14px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 6px rgba(15,35,60,0.04);
+  }
+  .spec-block .block-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--navy);
+    margin: 0 0 10px 0;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--cream);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .spec-block .block-title::before {
+    content: '';
+    width: 4px;
+    height: 16px;
+    background: var(--gold);
+    border-radius: 2px;
+    display: inline-block;
+  }
+  .spec-block .sub-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gold-dark);
+    margin: 8px 0 6px;
+    padding: 4px 8px;
+    background: rgba(249,184,29,0.12);
+    border-radius: 6px;
+    display: inline-block;
+  }
+  .spec-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 10px;
+    background: rgba(244,246,249,0.7);
+    border-radius: 6px;
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  .spec-row .label { color: #374151; font-weight: 600; }
+  .spec-row .value {
+    font-weight: 700;
+    color: var(--navy);
+    font-family: monospace;
+    font-size: 12px;
+    background: #fff;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--gray-border);
+    min-width: 60px;
+    text-align: center;
+  }
+  .spec-row .value.empty { color: #9CA3AF; font-weight: 400; }
+  .spec-4col {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  @media (max-width: 1000px) { .spec-4col { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 600px) { .spec-4col { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body style="padding:0;">
+
+<div class="page-header">
+  <div>
+    <h2>📋 مشخصات فنی</h2>
+    <div class="subtitle">گزارش کامل مشخصات فنی آسانسور (فقط خواندنی)</div>
+  </div>
+  <span class="badge">OWJNAVARD</span>
+</div>
+
+<div class="note-card gold" style="font-size:12px; margin-bottom:14px;">
+  ℹ️ این صفحه یک گزارش فنی از داده‌های واردشده در «مشخصات پروژه» است. برای ویرایش، به منوی «مشخصات پروژه» بروید.
+</div>
+
+<!-- ردیف ۱ -->
+<div class="spec-4col">
+  <div class="spec-block">
+    <h3 class="block-title">مشخصات آسانسور</h3>
+    <div class="spec-row"><span class="label">طول حرکت (m):</span><span class="value" id="ts-height">—</span></div>
+    <div class="spec-row"><span class="label">سرعت کند (m/s):</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">سرعت تند (نامی) (m/s):</span><span class="value" id="ts-vfast">—</span></div>
+  </div>
+  <div class="spec-block">
+    <h3 class="block-title">درب طبقات</h3>
+    <div class="spec-row"><span class="label">نوع درب:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">پهنای درب (cm):</span><span class="value" id="ts-door-width">—</span></div>
+    <div class="spec-row"><span class="label">ارتفاع مفید درب (cm):</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">قفل مکانیکی درب:</span><span class="value empty">—</span></div>
+  </div>
+  <div class="spec-block">
+    <h3 class="block-title">سیستم تابلو فرمان</h3>
+    <div class="spec-row"><span class="label">نوع سیستم:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">نوع تابلو فرمان:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">شماره سریال تابلو:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">علامت تجاری:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">تولید کننده:</span><span class="value empty">—</span></div>
+  </div>
+  <div class="spec-block">
+    <h3 class="block-title">تراولینگ کابل</h3>
+    <div class="spec-row"><span class="label">تولید کننده:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">نوع:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">تعداد رشته‌ها:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">اندازه رشته‌ها:</span><span class="value empty">—</span></div>
+  </div>
+</div>
+
+<!-- ردیف ۲ -->
+<div class="spec-4col" style="margin-top:14px;">
+  <div class="spec-block">
+    <h3 class="block-title">فلکه‌ها</h3>
+    <span class="sub-title">کشش</span>
+    <div class="spec-row"><span class="label">جنس:</span><span class="value">چدنی</span></div>
+    <div class="spec-row"><span class="label">قطر (cm):</span><span class="value" id="ts-pulley-dia">—</span></div>
+    <div class="spec-row"><span class="label">تعداد شیار:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">نوع شیار:</span><span class="value" id="ts-pulley-groove">—</span></div>
+    <div class="spec-row"><span class="label">زیر برش:</span><span class="value" id="ts-pulley-undercut">—</span></div>
+    <div class="spec-row"><span class="label">α (زاویه پیچش):</span><span class="value" id="ts-pulley-alpha">—</span></div>
+    <div class="spec-row"><span class="label">β (زاویه شیار):</span><span class="value" id="ts-pulley-beta">—</span></div>
+    <div class="spec-row"><span class="label">γ (زاویه شیار):</span><span class="value" id="ts-pulley-gamma">—</span></div>
+    <div class="spec-row"><span class="label">تولید کننده:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">علامت تجاری:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">شماره سریال:</span><span class="value empty">—</span></div>
+
+    <span class="sub-title">هرزگرد</span>
+    <div class="spec-row"><span class="label">جنس:</span><span class="value" id="ts-idler-mat">—</span></div>
+    <div class="spec-row"><span class="label">قطر (cm):</span><span class="value" id="ts-idler-dia">—</span></div>
+    <div class="spec-row"><span class="label">تعداد:</span><span class="value" id="ts-idler-count">—</span></div>
+    <div class="spec-row"><span class="label">توضیحات:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">تولید کننده:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">علامت تجاری:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">شماره سریال:</span><span class="value empty">—</span></div>
+  </div>
+
+  <div class="spec-block">
+    <h3 class="block-title">کفشک‌های راهنما</h3>
+    <span class="sub-title">کابین</span>
+    <div class="spec-row"><span class="label">نوع:</span><span class="value" id="ts-shoe-type">—</span></div>
+    <div class="spec-row"><span class="label">سازنده:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">جنس کفشک:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">جنس لنت:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">طول لنت:</span><span class="value empty">—</span></div>
+
+    <span class="sub-title">وزنه</span>
+    <div class="spec-row"><span class="label">نوع:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">سازنده:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">جنس کفشک:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">جنس لنت:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">طول لنت:</span><span class="value empty">—</span></div>
+  </div>
+
+  <div class="spec-block">
+    <h3 class="block-title">ضربه‌گیرهای ته چاه</h3>
+    <span class="sub-title">ضربه‌گیر کابین</span>
+    <div class="spec-row"><span class="label">نام تولیدکننده:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">نوع:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">تعداد:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">ظرفیت (kg):</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">شماره سریال:</span><span class="value empty">—</span></div>
+
+    <span class="sub-title">ضربه‌گیر وزنه</span>
+    <div class="spec-row"><span class="label">نام تولیدکننده:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">نوع:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">تعداد:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">ظرفیت (kg):</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">شماره سریال:</span><span class="value empty">—</span></div>
+  </div>
+
+  <div class="spec-block">
+    <h3 class="block-title">سیستم محرکه</h3>
+    <div class="spec-row"><span class="label">تولیدکننده موتور/گیربکس:</span><span class="value" id="ts-motor-type">—</span></div>
+    <div class="spec-row"><span class="label">شماره سریال:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">نوع:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">علامت تجاری:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">استارت در ساعت:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">توان نامی (kW):</span><span class="value" id="ts-motor-power">—</span></div>
+    <div class="spec-row"><span class="label">ولتاژ نامی (V):</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">جریان نامی (A):</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">سرعت دور تند (rpm):</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">سرعت دور کند (rpm):</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">نوع گیربکس:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">سازنده گیربکس:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">نسبت تبدیل گیربکس:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">نوع ترمز:</span><span class="value empty">—</span></div>
+  </div>
+</div>
+
+<!-- ردیف ۳ -->
+<div class="spec-4col" style="margin-top:14px;">
+  <div class="spec-block">
+    <h3 class="block-title">کابین (اتاقک)</h3>
+    <div class="spec-row"><span class="label">عرض (cm):</span><span class="value" id="ts-cabin-w">—</span></div>
+    <div class="spec-row"><span class="label">عمق (cm):</span><span class="value" id="ts-cabin-d">—</span></div>
+    <div class="spec-row"><span class="label">ارتفاع (cm):</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">وزن تقریبی (kg):</span><span class="value" id="ts-cabin-p">—</span></div>
+    <div class="spec-row"><span class="label">نوع درب کابین:</span><span class="value" id="ts-cabin-door-type">—</span></div>
+    <div class="spec-row"><span class="label">پهنای مفید درب (cm):</span><span class="value" id="ts-cabin-door-w">—</span></div>
+    <div class="spec-row"><span class="label">ارتفاع مفید درب (cm):</span><span class="value empty">—</span></div>
+  </div>
+
+  <div class="spec-block">
+    <h3 class="block-title">ترمز ایمنی (پاراشوت)</h3>
+    <div class="spec-row"><span class="label">نام تولیدکننده:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">علامت تجاری:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">نوع پاراشوت:</span><span class="value" id="ts-safety-type">—</span></div>
+    <div class="spec-row"><span class="label">ظرفیت (kg) (P+Q):</span><span class="value" id="ts-safety-cap">—</span></div>
+    <div class="spec-row"><span class="label">سرعت درگیری (m/s):</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">شماره سریال:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">موقعیت نصب در کابین:</span><span class="value empty">—</span></div>
+  </div>
+
+  <div class="spec-block">
+    <h3 class="block-title">طناب‌های فولادی</h3>
+    <div class="spec-row"><span class="label">تولیدکننده:</span><span class="value" id="ts-rope-brand">—</span></div>
+    <div class="spec-row"><span class="label">تعداد:</span><span class="value" id="ts-rope-count">—</span></div>
+    <div class="spec-row"><span class="label">قطر (mm):</span><span class="value" id="ts-rope-dia">—</span></div>
+    <div class="spec-row"><span class="label">بافت:</span><span class="value" id="ts-rope-structure">—</span></div>
+    <div class="spec-row"><span class="label">وزن (gr/m):</span><span class="value" id="ts-rope-mass">—</span></div>
+  </div>
+
+  <div class="spec-block" style="background: transparent; border: none; box-shadow: none;"></div>
+</div>
+
+<!-- ردیف ۴ -->
+<div class="spec-4col" style="margin-top:14px;">
+  <div class="spec-block">
+    <h3 class="block-title">وزنه تعادل</h3>
+    <div class="spec-row"><span class="label">ابعاد قاب (ارتفاع×طول) (cm):</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">اندازه ناودانی:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">تعداد وزنه:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">ابعاد وزنه:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">وزن هر عدد (kg):</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">وزن قاب وزنه (kg):</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">وزن کل (kg):</span><span class="value empty">—</span></div>
+  </div>
+
+  <div class="spec-block">
+    <h3 class="block-title">ریل‌های راهنما</h3>
+    <div class="spec-row"><span class="label">تولید کننده:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">نوع (روش ساخت):</span><span class="value" id="ts-rail-type">—</span></div>
+    <div class="spec-row"><span class="label">نوع روغنکاری:</span><span class="value" id="ts-rail-lube">—</span></div>
+    <div class="spec-row"><span class="label">اندازه ریل راهنمای کابین (mm):</span><span class="value" id="ts-rail-cabin">—</span></div>
+    <div class="spec-row"><span class="label">ضخامت تیغه (mm):</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">اندازه ریل راهنمای وزنه (mm):</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">ضخامت تیغه (mm):</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">حداکثر فاصله براکت (cm):</span><span class="value" id="ts-rail-bracket">—</span></div>
+  </div>
+
+  <div class="spec-block">
+    <h3 class="block-title">گاورنر سرعت</h3>
+    <div class="spec-row"><span class="label">نام تولیدکننده:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">علامت تجاری:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">شماره سریال:</span><span class="value empty">—</span></div>
+    <div class="spec-row"><span class="label">سرعت عملکرد مکانیکی (m/s):</span><span class="value empty">—</span></div>
+  </div>
+
+  <div class="spec-block" style="background: transparent; border: none; box-shadow: none;"></div>
+</div>
+
+<script src="../js/state.js"></script>
+<script>
+// ============================================
+// جدول ریل (برای استخراج ابعاد)
+// ============================================
+const RAIL_TABLE_DIM = {
+  'T45/A': '45-45-5', 'T50/A': '50-50-5', 'T70-1/A': '70-65-9', 'T70-70-9/A': '70-70-9',
+  'T82/A-B': '82-68-9', 'T89/A-B': '89-62-16', 'T90/A-B': '90-75-16', 'T114/B': '114-89-16',
+  'T125/B': '125-82-16', 'T140-1/B': '140-108-19', 'T127-1/B': '127-89-16',
+  'T127-2/B': '127-89-16', 'TXX/X': 'XX-XX-XX'
+};
+
+const DOOR_TYPE_NAMES = {
+  'bus': 'اتوبوسی', 'telescopic2': 'تلسکوپی 2 لنگه', 'telescopic3': 'تلسکوپی 3 لنگه',
+  'center2': 'سانترال 2 لنگه', 'center4': 'سانترال 4 لنگه',
+  'center6': 'سانترال 6 لنگه', 'center8': 'سانترال 8 لنگه'
+};
+
+const ROPE_BRANDS = {
+  'G-Wolf F819 S-FE': 'گوستاو ولف', 'G-Wolf F819 W-FE': 'گوستاو ولف',
+  'G-Wolf PAWO F3': 'گوستاو ولف', 'G-Wolf PAWO F7': 'گوستاو ولف',
+  'G-Wolf PAWO F7 S': 'گوستاو ولف', 'DRAKO 8x19 S- FC': 'فایفر دراکو',
+  'DRAKO 8x19 W- FC': 'فایفر دراکو', 'DRAKO 210 TF': 'فایفر دراکو',
+  'DRAKO 250 T': 'فایفر دراکو', 'Other 8x19S-NFC': 'انواع دیگر',
+  'Other 8x19S-PWRC': 'انواع دیگر'
+};
+
+// ============================================
+// بارگذاری از AppState
+// ============================================
+function loadTechSpecs() {
+  if (typeof AppState === 'undefined') return;
+
+  // مشخصات آسانسور
+  setText('ts-height', AppState.lift.height);
+  setText('ts-vfast', AppState.lift.vcar);
+
+  // درب طبقات (اولین درب فعال)
+  const firstDoor = AppState.doors.find(d => d.active) || AppState.doors[0];
+  setText('ts-door-width', (firstDoor.width / 10).toFixed(0));
+
+  // فلکه‌ها
+  setText('ts-pulley-dia', (AppState.motor.dt / 10).toFixed(0));
+  setText('ts-pulley-groove', AppState.motor.grooveType);
+  setText('ts-pulley-undercut', AppState.motor.beta > 0 ? 'دارد' : 'ندارد');
+  setText('ts-pulley-alpha', AppState.motor.alpha);
+  setText('ts-pulley-beta', AppState.motor.beta);
+  setText('ts-pulley-gamma', AppState.motor.gamma);
+
+  // هرزگرد (فلکه‌های هرزگرد)
+  const idler = AppState.pulleys.list[0];
+  setText('ts-idler-mat', idler.material);
+  setText('ts-idler-dia', (idler.diameter / 10).toFixed(0));
+  const totalIdlers = AppState.pulleys.list.reduce((sum, p) => sum + p.count, 0);
+  setText('ts-idler-count', totalIdlers);
+
+  // کفشک
+  setText('ts-shoe-type', AppState.lift.guideShoeType);
+
+  // موتور
+  setText('ts-motor-type', AppState.motor.type);
+  setText('ts-motor-power', AppState.motor.wout);
+
+  // کابین
+  setText('ts-cabin-w', (AppState.lift.dy / 10).toFixed(0));
+  setText('ts-cabin-d', (AppState.lift.dx / 10).toFixed(0));
+  setText('ts-cabin-p', AppState.lift.p);
+  setText('ts-cabin-door-type', DOOR_TYPE_NAMES[firstDoor.type] || firstDoor.type);
+  setText('ts-cabin-door-w', (firstDoor.width / 10).toFixed(0));
+
+  // ترمز ایمنی
+  setText('ts-safety-type', AppState.rail.safetyGearType);
+  setText('ts-safety-cap', AppState.lift.p + AppState.lift.q);
+
+  // طناب‌ها
+  setText('ts-rope-brand', ROPE_BRANDS[AppState.rope.type] || AppState.rope.type);
+  setText('ts-rope-count', AppState.rope.nt);
+  setText('ts-rope-dia', AppState.rope.dr);
+  setText('ts-rope-structure', AppState.rope.type);
+  setText('ts-rope-mass', Math.round(AppState.rope.mt * 1000));
+
+  // ریل
+  setText('ts-rail-type', AppState.rail.type);
+  setText('ts-rail-lube', AppState.lift.guideShoeType);
+  setText('ts-rail-cabin', RAIL_TABLE_DIM[AppState.rail.type] || '—');
+  setText('ts-rail-bracket', (AppState.rail.l / 10).toFixed(0));
+}
+
+function setText(id, value) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = value !== undefined && value !== null ? value : '—';
+}
+
+window.addEventListener('DOMContentLoaded', loadTechSpecs);
+</script>
+
+</body>
+</html>

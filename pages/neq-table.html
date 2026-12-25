@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>جدول Neq(t)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../css/shared.css">
+</head>
+<body style="padding:0;">
+
+<div class="page-header">
+  <div>
+    <h2>📊 جدول Neq(t)</h2>
+    <div class="subtitle">ضریب معادل کشش دینامیکی بر اساس زاویه شیار و نوع شیار</div>
+  </div>
+  <span class="badge">OWJNAVARD</span>
+</div>
+
+<!-- ===== V-grooves ===== -->
+<div class="card" style="margin-bottom:18px;">
+  <h2 class="card-title">Nequiv(t) — V-grooves (شیار V)</h2>
+
+  <div class="table-wrap">
+    <table class="table-basic">
+      <thead>
+        <tr>
+          <th rowspan="2" style="text-align:right; min-width:120px;">نوع شیار</th>
+          <th rowspan="2" style="min-width:100px;">V- angle (γ)</th>
+          <th colspan="11" style="background:var(--navy); color:#fff;">EN 81-1</th>
+        </tr>
+        <tr>
+          <th>25°</th><th>30°</th><th>35°</th><th>36°</th><th>38°</th>
+          <th>40°</th><th>42°</th><th>45°</th><th>50°</th><th>55°</th><th>60°</th>
+        </tr>
+      </thead>
+      <tbody id="v81Body"></tbody>
+    </table>
+  </div>
+
+  <div class="table-wrap" style="margin-top:14px;">
+    <table class="table-basic">
+      <thead>
+        <tr>
+          <th rowspan="2" style="text-align:right; min-width:120px;">نوع شیار</th>
+          <th rowspan="2" style="min-width:100px;">V- angle (γ)</th>
+          <th colspan="11" style="background:var(--navy); color:#fff;">EN 81-50</th>
+        </tr>
+        <tr>
+          <th>25°</th><th>30°</th><th>35°</th><th>36°</th><th>38°</th>
+          <th>40°</th><th>42°</th><th>45°</th><th>50°</th><th>55°</th><th>60°</th>
+        </tr>
+      </thead>
+      <tbody id="v50Body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===== U-grooves ===== -->
+<div class="card">
+  <h2 class="card-title">Nequiv(t) — U- Undercut grooves (شیار U با زیر برش)</h2>
+
+  <div class="table-wrap">
+    <table class="table-basic">
+      <thead>
+        <tr>
+          <th rowspan="2" style="text-align:right; min-width:140px;">نوع شیار</th>
+          <th rowspan="2" style="min-width:100px;">U- angle (β)</th>
+          <th colspan="12" style="background:var(--navy); color:#fff;">EN 81-1</th>
+        </tr>
+        <tr>
+          <th>0°</th><th>75°</th><th>80°</th><th>85°</th><th>90°</th><th>95°</th>
+          <th>96°</th><th>97°</th><th>100°</th><th>102°</th><th>105°</th><th>106°</th>
+        </tr>
+      </thead>
+      <tbody id="u81Body"></tbody>
+    </table>
+  </div>
+
+  <div class="table-wrap" style="margin-top:14px;">
+    <table class="table-basic">
+      <thead>
+        <tr>
+          <th rowspan="2" style="text-align:right; min-width:140px;">نوع شیار</th>
+          <th rowspan="2" style="min-width:100px;">U- angle (β)</th>
+          <th colspan="7" style="background:var(--navy); color:#fff;">EN 81-50</th>
+        </tr>
+        <tr>
+          <th>75°</th><th>80°</th><th>85°</th><th>90°</th><th>95°</th><th>100°</th><th>105°</th>
+        </tr>
+      </thead>
+      <tbody id="u50Body"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="note-card gold" style="font-size:12px; margin-top:14px;">
+  <b>نکته:</b> برای زوایای میانی، درون‌یابی خطی انجام می‌شود.
+  علامت <code>--</code> به معنای عدم وجود مقدار برای آن زاویه است.
+</div>
+
+<script>
+// ============================================
+// داده‌های دقیق جدول Neq(t) — مطابق اکسل
+// ============================================
+
+// V-grooves — EN 81-1
+const V_ANGLES = [25, 30, 35, 36, 38, 40, 42, 45, 50, 55, 60];
+const V_81 = ['--', '--', 18.5, 15.2, 10.5, 7.1, 5.6, 4.0, 3.1, 2.7, 2.5];
+const V_50 = ['--', '--', 18.5, 16.0, 12.0, 10.0, 8.0, 6.5, 5.0, 4.5, 4.2];
+
+// U- Undercut groove — EN 81-1
+const U_ANGLES_81 = [0, 75, 80, 85, 90, 95, 96, 97, 100, 102, 105, 106];
+const U_81 = [1.0, 2.5, 3.0, 3.8, 5.0, 6.7, 7.4, 8.1, 10.0, 12.1, 15.2, 20.9];
+
+// U- Undercut grooves — EN 81-50
+const U_ANGLES_50 = [75, 80, 85, 90, 95, 100, 105];
+const U_50 = [2.5, 3.0, 3.8, 5.0, 6.7, 10.0, 15.2];
+
+// ============================================
+// ساخت ردیف‌های جدول
+// ============================================
+function buildVTable(tbodyId, values, label) {
+  const tbody = document.getElementById(tbodyId);
+  tbody.innerHTML = `
+    <tr>
+      <td style="text-align:right; font-weight:700;">${label}</td>
+      <td style="font-weight:700;">Nequiv(t)</td>
+      ${values.map(v => `<td style="font-weight:700; color:var(--navy);">${v === '--' ? '--' : v.toFixed(1)}</td>`).join('')}
+    </tr>`;
+}
+
+function buildUTable(tbodyId, angles, values, label) {
+  const tbody = document.getElementById(tbodyId);
+  const cols = angles.length;
+  // ردیف عنوان زاویه‌ها
+  let angleRow = `<tr><td colspan="2" style="text-align:right; font-weight:700; background:var(--cream);">${label}</td>`;
+  angles.forEach(a => angleRow += `<td style="font-weight:700; background:var(--cream);">${a}°</td>`);
+  angleRow += `</tr>`;
+  // ردیف مقادیر
+  let valRow = `<tr><td style="text-align:right; font-weight:700;">Nequiv(t)</td><td></td>`;
+  values.forEach(v => valRow += `<td style="font-weight:700; color:var(--navy);">${v.toFixed(1)}</td>`);
+  valRow += `</tr>`;
+  tbody.innerHTML = angleRow + valRow;
+}
+
+// V-grooves
+buildVTable('v81Body', V_81, 'V- grooves');
+buildVTable('v50Body', V_50, 'V- grooves');
+
+// U-grooves
+buildUTable('u81Body', U_ANGLES_81, U_81, 'U- Undercut groove');
+buildUTable('u50Body', U_ANGLES_50, U_50, 'U- Undercut grooves');
+</script>
+
+</body>
+</html>

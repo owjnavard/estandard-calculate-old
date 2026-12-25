@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>جدول سیم بکسل‌ها</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../css/shared.css">
+</head>
+<body style="padding:0;">
+
+<div class="page-header">
+  <div>
+    <h2>🔗 جدول سیم بکسل‌ها</h2>
+    <div class="subtitle">جرم محاسبه‌شده و حداقل بار گسیختگی بر اساس نوع و قطر سیم بکسل</div>
+  </div>
+  <span class="badge">OWJNAVARD</span>
+</div>
+
+<div class="note-card gold" style="font-size:12px; margin-bottom:14px;">
+  <b>راهنما:</b> در صورتیکه سیم بکسل مورد نظر در این جدول وجود ندارد، می‌توان با وارد کردن مشخصات سیم بکسل خاص مورد نظر در دو ستون آخر (Other — ردیف ۱۰ و ۱۱)، در ورودی‌ها از آن‌ها استفاده نمود. در اینصورت ارایه مستندات و مدارک مربوطه الزامی است.
+</div>
+
+<div class="card" style="margin-bottom:18px;">
+  <h2 class="card-title">مشخصات سیم بکسل‌ها</h2>
+  <div class="table-wrap" style="overflow-x:auto;">
+    <table class="table-basic" id="ropeTable">
+      <thead id="ropeThead"></thead>
+      <tbody id="ropeBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2 class="card-title">راهنمای برندها و انواع سیم بکسل</h2>
+  <div class="table-wrap">
+    <table class="table-basic">
+      <thead>
+        <tr>
+          <th style="width:50px;">ردیف</th>
+          <th>Type</th>
+          <th>Brand</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody id="brandGuideBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const BRANDS = [
+  { key: 'F819_SFC',  name: 'G-Wolf F819 S-FE',  brand: 'گوستاو ولف',  desc: '8x19 سیل با مغز کنفی' },
+  { key: 'F819_WFC',  name: 'G-Wolf F819 W-FE',  brand: 'گوستاو ولف',  desc: '8x19 وارینگتون با مغز کنفی' },
+  { key: 'PAWO_F3',   name: 'G-Wolf PAWO F3',    brand: 'گوستاو ولف',  desc: '8x19 سیل با مغز نیمه فولادی' },
+  { key: 'PAWO_F7',   name: 'G-Wolf PAWO F7',    brand: 'گوستاو ولف',  desc: '8x19 وارینگتون با مغز نیمه فولادی' },
+  { key: 'PAWO_F7S',  name: 'G-Wolf PAWO F7 S',  brand: 'گوستاو ولف',  desc: '8x19 وارینگتون با مغز فولادی' },
+  { key: 'DRAKO_SFC', name: 'DRAKO 8x19 S- FC',  brand: 'فایفر دراکو', desc: '8x19 سیل با مغز کنفی' },
+  { key: 'DRAKO_WFC', name: 'DRAKO 8x19 W- FC',  brand: 'فایفر دراکو', desc: '8x19 وارینگتون با مغز کنفی' },
+  { key: 'DRAKO_210', name: 'DRAKO 210 TF',      brand: 'فایفر دراکو', desc: '8x19 وارینگتون با مغز نیمه فولادی' },
+  { key: 'DRAKO_250', name: 'DRAKO 250 T',       brand: 'فایفر دراکو', desc: '8x19 وارینگتون با مغز فولادی' },
+  { key: 'OTHER_NFC', name: 'Other 8x19S-NFC',   brand: 'انواع دیگر',  desc: '8x19 سیل با مغز کنفی' },
+  { key: 'OTHER_PWRC',name: 'Other 8x19S-PWRC',  brand: 'انواع دیگر',  desc: '8x19 سیل با مغز فولادی' }
+];
+
+// نگاشت دقیق مطابق تصاویر تأییدشده:
+// - قطر 6:   PAWO F7 S = 0.153/25.9، DRAKO 250 T = 0.164/26.8، Other 8x19S-PWRC = 0.153/25.9
+// - قطر 6.5: PAWO F7 S = 0.170/31.5، DRAKO 250 T = 0.179/31.5، Other 8x19S-PWRC = 0.170/31.5
+// - Other 8x19S-NFC در قطر 6 و 6.5 خالی است.
+const ROPE_DATA = [
+  { dr: 6,   data: {
+    PAWO_F7S:   [0.153, 25.9],
+    DRAKO_250:  [0.164, 26.8],
+    OTHER_PWRC: [0.153, 25.9]
+  }},
+  { dr: 6.5, data: {
+    PAWO_F7S:   [0.170, 31.5],
+    DRAKO_250:  [0.179, 31.5],
+    OTHER_PWRC: [0.170, 31.5]
+  }},
+  { dr: 8,   data: {
+    F819_SFC:   [0.215, 30.5],
+    F819_WFC:   [0.230, 32.0],
+    PAWO_F3:    [0.243, 38.0],
+    PAWO_F7:    [0.258, 40.6],
+    PAWO_F7S:   [0.280, 44.6],
+    DRAKO_SFC:  [0.215, 30.4],
+    DRAKO_WFC:  [0.222, 31.6],
+    DRAKO_210:  [0.250, 40.0],
+    DRAKO_250:  [0.273, 43.3],
+    OTHER_NFC:  [0.217, 30.5],
+    OTHER_PWRC: [0.262, 40.4]
+  }},
+  { dr: 9,   data: {
+    F819_SFC:   [0.270, 38.4],
+    F819_WFC:   [0.290, 40.7],
+    PAWO_F3:    [0.307, 48.3],
+    PAWO_F7:    [0.329, 51.8],
+    PAWO_F7S:   [0.356, 56.0],
+    DRAKO_SFC:  [0.270, 38.4],
+    DRAKO_WFC:  [0.329, 51.8],
+    DRAKO_210:  [0.270, 38.4],
+    DRAKO_250:  [0.356, 56.0],
+    OTHER_NFC:  [0.270, 38.4],
+    OTHER_PWRC: [0.356, 56.0]
+  }},
+  { dr: 10,  data: {
+    F819_SFC:   [0.340, 48.2],
+    F819_WFC:   [0.350, 50.0],
+    PAWO_F3:    [0.385, 60.5],
+    PAWO_F7:    [0.403, 63.4],
+    PAWO_F7S:   [0.436, 69.5],
+    DRAKO_SFC:  [0.337, 47.4],
+    DRAKO_WFC:  [0.347, 49.4],
+    DRAKO_210:  [0.390, 61.3],
+    DRAKO_250:  [0.423, 67.7],
+    OTHER_NFC:  [0.336, 47.2],
+    OTHER_PWRC: [0.411, 63.4]
+  }},
+  { dr: 11,  data: {
+    F819_SFC:   [0.411, 58.4],
+    F819_WFC:   [0.420, 60.2],
+    PAWO_F3:    [0.465, 73.4],
+    PAWO_F7:    [0.485, 76.8],
+    PAWO_F7S:   [0.523, 83.1],
+    DRAKO_SFC:  [0.410, 57.4],
+    DRAKO_WFC:  [0.420, 59.7],
+    DRAKO_210:  [0.470, 76.1],
+    DRAKO_250:  [0.512, 81.9],
+    OTHER_NFC:  [0.416, 58.6],
+    OTHER_PWRC: [0.504, 77.4]
+  }},
+  { dr: 12,  data: {
+    F819_SFC:   [0.488, 69.2],
+    F819_WFC:   [0.500, 71.3],
+    PAWO_F3:    [0.546, 86.8],
+    PAWO_F7:    [0.569, 90.7],
+    PAWO_F7S:   [0.619, 98.9],
+    DRAKO_SFC:  [0.485, 68.3],
+    DRAKO_WFC:  [0.500, 71.1],
+    DRAKO_210:  [0.580, 88.3],
+    DRAKO_250:  [0.610, 97.4],
+    OTHER_NFC:  [0.506, 71.0],
+    OTHER_PWRC: [0.609, 93.4]
+  }},
+  { dr: 13,  data: {
+    F819_SFC:   [0.579, 80.7],
+    F819_WFC:   [0.580, 82.5],
+    PAWO_F3:    [0.650, 103.1],
+    PAWO_F7:    [0.671, 105.0],
+    PAWO_F7S:   [0.727, 116.0],
+    DRAKO_SFC:  [0.569, 80.2],
+    DRAKO_WFC:  [0.586, 83.4],
+    DRAKO_210:  [0.660, 106.0],
+    DRAKO_250:  [0.715, 114.0],
+    OTHER_NFC:  [0.582, 81.9],
+    OTHER_PWRC: [0.706, 108.9]
+  }},
+  { dr: 16,  data: {
+    F819_SFC:   [0.871, 121.0],
+    F819_WFC:   [0.890, 126.1],
+    PAWO_F3:    [0.981, 154.8],
+    PAWO_F7:    [1.016, 160.4],
+    PAWO_F7S:   [1.100, 176.1],
+    DRAKO_SFC:  [0.861, 121.0],
+    DRAKO_WFC:  [0.888, 126.0],
+    DRAKO_210:  [1.000, 156.0],
+    DRAKO_250:  [1.083, 173.0],
+    OTHER_NFC:  [0.872, 122.5],
+    OTHER_PWRC: [1.065, 163.6]
+  }}
+];
+
+const thead = document.getElementById('ropeThead');
+let headRow1 = `<tr><th rowspan="2" style="min-width:60px;">Rope Dia (mm)</th>`;
+BRANDS.forEach(b => headRow1 += `<th colspan="2" style="background:var(--navy); color:#fff; min-width:120px;">${b.name}</th>`);
+headRow1 += `</tr>`;
+let headRow2 = `<tr>`;
+BRANDS.forEach(b => headRow2 += `<th style="font-size:10px;">Mass (kg/m)</th><th style="font-size:10px;">Min. Breaking (kN)</th>`);
+headRow2 += `</tr>`;
+thead.innerHTML = headRow1 + headRow2;
+
+const tbody = document.getElementById('ropeBody');
+tbody.innerHTML = ROPE_DATA.map(row => {
+  let cells = '';
+  BRANDS.forEach(b => {
+    const d = row.data[b.key];
+    if (d) cells += `<td style="font-weight:700;">${d[0].toFixed(3)}</td><td style="font-weight:700; color:var(--navy);">${d[1].toFixed(1)}</td>`;
+    else cells += `<td style="color:#D1D5DB;">—</td><td style="color:#D1D5DB;">—</td>`;
+  });
+  return `<tr><td style="font-weight:800; background:var(--cream);">${row.dr}</td>${cells}</tr>`;
+}).join('');
+
+const brandGuideBody = document.getElementById('brandGuideBody');
+brandGuideBody.innerHTML = BRANDS.map((b, idx) => `
+  <tr>
+    <td style="font-weight:700;">${idx + 1}</td>
+    <td style="font-weight:700; color:var(--navy);">${b.name}</td>
+    <td>${b.brand}</td>
+    <td style="font-size:11px; text-align:right;">${b.desc}</td>
+  </tr>
+`).join('');
+</script>
+
+</body>
+</html>

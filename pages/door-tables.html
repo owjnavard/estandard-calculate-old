@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>جداول نوع در و عرض بازشو</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../css/shared.css">
+</head>
+<body style="padding:0;">
+
+<div class="page-header">
+  <div>
+    <h2>🚪 جداول نوع در و عرض بازشو</h2>
+    <div class="subtitle">مقادیر Factor و Rate برای محاسبه A₂</div>
+  </div>
+  <span class="badge">OWJNAVARD</span>
+</div>
+
+<div class="grid-2">
+
+  <!-- جدول نوع درها -->
+  <div class="card">
+    <h2 class="card-title">جدول نوع درها</h2>
+    <div class="table-wrap">
+      <table class="table-basic">
+        <thead>
+          <tr>
+            <th>نوع در</th>
+            <th>leaf</th>
+            <th>Rate</th>
+            <th>Factor</th>
+          </tr>
+        </thead>
+        <tbody id="doorTypeTableBody"></tbody>
+      </table>
+    </div>
+    <div class="note-card gold" style="font-size:12px;">
+      <b>فرمول A₂:</b> A₂ = Σ (Factorᵢ × DWᵢ) / 1,000,000<br>
+      برای درهای سانترال ۲ لنگه و اتوبوسی، Factor = 0 است.
+    </div>
+  </div>
+
+  <!-- جدول عرض بازشو -->
+  <div class="card">
+    <h2 class="card-title">عرض‌های بازشوی مجاز (Door_Width)</h2>
+    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(70px, 1fr)); gap:6px;">
+      <div id="widthGrid"></div>
+    </div>
+    <div class="note-card gold" style="font-size:12px; margin-top:14px;">
+      محدوده مجاز: <b>۶۰۰ تا ۳۰۰۰ mm</b> با گام <b>۵۰ mm</b>
+    </div>
+  </div>
+
+</div>
+
+<script src="../js/state.js"></script>
+<script>
+// ============================================
+// داده‌ها
+// ============================================
+const DOOR_TYPES_ORDER = ['bus','telescopic2','telescopic3','center2','center4','center6','center8'];
+const DOOR_TYPES = {
+  'bus':        { name: 'اتوبوسی',         leaf: 45, rate: 0,   factor: 0    },
+  'telescopic2':{ name: 'تلسکوپی ۲ لنگه', leaf: 45, rate: 0.5, factor: 22.5 },
+  'telescopic3':{ name: 'تلسکوپی ۳ لنگه', leaf: 45, rate: 1,   factor: 45   },
+  'center2':    { name: 'سانترال ۲ لنگه', leaf: 45, rate: 0,   factor: 0    },
+  'center4':    { name: 'سانترال ۴ لنگه', leaf: 45, rate: 0.5, factor: 22.5 },
+  'center6':    { name: 'سانترال ۶ لنگه', leaf: 45, rate: 1,   factor: 45   },
+  'center8':    { name: 'سانترال ۸ لنگه', leaf: 45, rate: 1.5, factor: 67.5 }
+};
+const DOOR_WIDTHS = [];
+for (let w = 600; w <= 3000; w += 50) DOOR_WIDTHS.push(w);
+
+// ============================================
+// ساخت جدول نوع درها
+// ============================================
+document.getElementById('doorTypeTableBody').innerHTML =
+  DOOR_TYPES_ORDER.map(k => {
+    const d = DOOR_TYPES[k];
+    return `
+      <tr>
+        <td style="font-weight:700; color:var(--navy);">${d.name}</td>
+        <td>${d.leaf}</td>
+        <td>${d.rate}</td>
+        <td style="font-weight:700;">${d.factor}</td>
+      </tr>`;
+  }).join('');
+
+// ============================================
+// ساخت گرید عرض بازشو
+// ============================================
+document.getElementById('widthGrid').innerHTML =
+  DOOR_WIDTHS.map(w => `
+    <div style="background:var(--cream); border:1px solid var(--gray-border); border-radius:8px; padding:6px 4px; text-align:center; font-size:12px; font-weight:700; color:var(--navy); transition:background 0.2s;" onmouseover="this.style.background='rgba(249,184,29,0.2)'" onmouseout="this.style.background='var(--cream)'">${w}</div>
+  `).join('');
+</script>
+
+</body>
+</html>

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محاسبات موتور و گیربکس</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../css/shared.css">
+</head>
+<body style="padding:0;">
+
+<div class="page-header">
+  <div>
+    <h2>⚙️ محاسبات موتور و گیربکس</h2>
+    <div class="subtitle">توان موتور، بار نامتعادل و راندمان‌ها</div>
+  </div>
+  <span class="badge">OWJNAVARD</span>
+</div>
+
+<!-- کارت ورودی‌ها (نمایش مقادیر از State — قابل ویرایش) -->
+<div class="card" style="margin-bottom:18px;">
+  <h2 class="card-title">📥 ورودی‌های محاسبه (از مشخصات پروژه)</h2>
+  <div class="grid-2">
+    <div class="field-row"><label>جرم کابین خالی (P)</label><span class="param">P</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inP" value="800" step="10"><span class="unit">Kg</span></div></div>
+    <div class="field-row"><label>بار نامی (Q)</label><span class="param">Q</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inQ" value="450" step="5"><span class="unit">Kg</span></div></div>
+    <div class="field-row"><label>ضریب تعادل وزنه (q)</label><span class="param">q</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inQBalance" value="42" step="0.5"><span class="unit">%</span></div></div>
+    <div class="field-row"><label>سرعت نامی کابین (Vcar)</label><span class="param">Vcar</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inVcar" value="1.6" step="0.05"><span class="unit">m/s</span></div></div>
+    <div class="field-row"><label>ضریب طناب‌بندی (r)</label><span class="param">r</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inR" value="2" step="1"><span class="unit">-</span></div></div>
+    <div class="field-row"><label>تعداد طناب‌ها (Wr)</label><span class="param">Wr</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inWr" value="4" step="1"><span class="unit">عدد</span></div></div>
+    <div class="field-row"><label>توان نامی موتور (Wout)</label><span class="param">Wout</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inWout" value="11" step="0.1"><span class="unit">kW</span></div></div>
+    <div class="field-row"><label>حداکثر بار استاتیکی فلکه (Csmax)</label><span class="param">Csmax</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inCsmax" value="5000" step="10"><span class="unit">Kg</span></div></div>
+    <div class="field-row"><label>راندمان گیربکس (ηG)</label><span class="param">ηG</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inEtaG" value="100" step="0.1"><span class="unit">%</span></div></div>
+    <div class="field-row"><label>نوع کفشک راهنما</label><span class="param">Guide Shoe</span>
+      <select id="inGuideShoe" class="wide" style="width:160px; padding:6px; border:2px solid var(--gray-border); border-radius:8px; font-weight:700; font-size:12px;">
+        <option value="لغزشی بی روغن">لغزشی بی روغن</option>
+        <option value="لغزشی با روغن" selected>لغزشی با روغن</option>
+        <option value="غلطکی">غلطکی</option>
+      </select>
+    </div>
+    <div class="field-row"><label>جرم کابل تراول (MTrav)</label><span class="param">MTrav</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inMTrav" value="12.8" step="0.1"><span class="unit">Kg</span></div></div>
+    <div class="field-row"><label>جرم سیم‌بکسل‌ها (MSR)</label><span class="param">MSR</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inMSR" value="140.8" step="0.1"><span class="unit">Kg</span></div></div>
+    <div class="field-row"><label>جرم زنجیر جبران (MCR)</label><span class="param">MCR</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inMCR" value="0" step="0.1"><span class="unit">Kg</span></div></div>
+    <div class="field-row"><label>جرم فلکه‌های جبران (MComp)</label><span class="param">MComp</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inMComp" value="0" step="0.1"><span class="unit">Kg</span></div></div>
+    <div class="field-row"><label>تعداد فلکه‌های هرزگرد (iDPcar+iDPcwt+iPcar+iPcwt)</label><span class="param">Npulley</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inNpulley" value="0" step="1"><span class="unit">عدد</span></div></div>
+  </div>
+  <div style="text-align:center; margin-top:14px;">
+    <button class="btn-gold" onclick="calculateMotor()">🧮 محاسبه</button>
+  </div>
+</div>
+
+<!-- نتایج -->
+<section id="results" style="display:none;" class="space-y-4">
+
+  <div id="statusBanner" class="status-banner"></div>
+
+  <!-- جدول نتایج -->
+  <div class="card">
+    <h2 class="card-title">📊 نتایج محاسبات</h2>
+    <div class="table-wrap">
+      <table class="table-basic">
+        <thead>
+          <tr>
+            <th>شرح</th>
+            <th>پارامتر</th>
+            <th>فرمول</th>
+            <th>مقدار</th>
+            <th>واحد</th>
+          </tr>
+        </thead>
+        <tbody id="resultsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- کارت‌های بار نامتعادل -->
+  <div class="grid-2">
+    <div class="limit-card"><div class="label">qm₁ (کابین پر، پایین)</div><div class="value"><span id="valQm1">-</span> <span class="unit">Kg</span></div></div>
+    <div class="limit-card"><div class="label">qm₂ (کابین پر، بالا)</div><div class="value"><span id="valQm2">-</span> <span class="unit">Kg</span></div></div>
+    <div class="limit-card"><div class="label">qm₃ (کابین خالی، پایین)</div><div class="value"><span id="valQm3">-</span> <span class="unit">Kg</span></div></div>
+    <div class="limit-card"><div class="label">qm₄ (کابین خالی، بالا)</div><div class="value"><span id="valQm4">-</span> <span class="unit">Kg</span></div></div>
+  </div>
+
+  <!-- کارت‌های توان -->
+  <div class="grid-2">
+    <div class="limit-card"><div class="label">W<sub>mid</sub> (میانه مسیر)</div><div class="value"><span id="valWmid">-</span> <span class="unit">kW</span></div></div>
+    <div class="limit-card"><div class="label">W<sub>max</sub> (حداکثر)</div><div class="value"><span id="valWmax">-</span> <span class="unit">kW</span></div></div>
+  </div>
+
+  <div id="notes"></div>
+</section>
+
+<script src="../js/state.js"></script>
+<script>
+// ============================================
+// جدول راندمان چاه (VLOOKUP Guide_Shoe_Table)
+// ============================================
+const GUIDE_SHOE_TABLE = {
+  'لغزشی بی روغن': 0.85,
+  'لغزشی با روغن':  0.9,
+  'غلطکی':          0.95
+};
+
+const gn = 9.81; // شتاب گرانش (m/s²)
+
+// ============================================
+// محاسبه اصلی
+// ============================================
+function calculateMotor() {
+  // خواندن ورودی‌ها
+  const P     = +document.getElementById('inP').value;
+  const Q     = +document.getElementById('inQ').value;
+  const q     = +document.getElementById('inQBalance').value / 100;  // درصد → اعشار
+  const Vcar  = +document.getElementById('inVcar').value;
+  const r     = +document.getElementById('inR').value;
+  const Wr    = +document.getElementById('inWr').value;
+  const Wout  = +document.getElementById('inWout').value;
+  const Csmax = +document.getElementById('inCsmax').value;
+  const etaG  = +document.getElementById('inEtaG').value / 100;     // درصد → اعشار
+  const guideShoe = document.getElementById('inGuideShoe').value;
+  const MTrav = +document.getElementById('inMTrav').value;
+  const MSR   = +document.getElementById('inMSR').value;
+  const MCR   = +document.getElementById('inMCR').value;
+  const MComp = +document.getElementById('inMComp').value;
+  const Npulley = +document.getElementById('inNpulley').value;
+
+  // ۱) راندمان چاه (VLOOKUP)
+  const etaS = GUIDE_SHOE_TABLE[guideShoe] || 0.85;
+
+  // ۲) راندمان پولی‌ها
+  const etaP = 1 - Npulley * 0.01;
+
+  // ۳) Wout (ورودی)
+  // ۴) جرم وزنه تعادل
+  const MCwt = P + q * Q + MTrav / 2;
+
+  // ۵) حداکثر بار استاتیکی وارد بر محور پولی کشش
+  const Cs = Wr * ((P + Q + MCwt + MCR + MComp) / r + MSR);
+  const csOk = Cs <= Csmax;
+
+  // ۶) بارهای نامتعادل
+  const qm1 = ((P + Q - MCwt - MCR) / r + MSR) / etaP;
+  const qm2 = ((P + Q + MTrav - MCwt + MCR) / r - MSR) / etaP;
+  const qm3 = (-(P - MCwt - MCR) / r - MSR) / etaP;
+  const qm4 = (-(P + MTrav - MCwt + MCR) / r + MSR) / etaP;
+  const qm = Math.max(qm1, qm2, qm3, qm4);
+
+  // ۷) توان میانه مسیر (کابین پر)
+  const Wmid = Q * (1 + Math.abs(1 - 2 * q)) * Vcar * gn / (2 * etaG * etaS * etaP) / 1000;
+  const wmidOk = Wmid <= Wout;
+
+  // ۸) حداکثر توان مورد نیاز
+  const Vsr = Vcar * r; // سرعت سیم‌بکسل
+  const Wmax = qm * Vsr * gn / (1000 * etaG * etaS);
+  const wmaxOk = Wmax <= 1.2 * Wout;
+
+  // ============================================
+  // نمایش نتایج
+  // ============================================
+  const banner = document.getElementById('statusBanner');
+  const allOk = csOk && wmidOk && wmaxOk;
+  banner.className = 'status-banner ' + (allOk ? 'ok' : 'fail');
+  banner.innerHTML = allOk
+    ? '✅ همه بررسی‌ها معتبر است (Cs ≤ Csmax، Wmid ≤ Wout، Wmax ≤ 1.2×Wout)'
+    : '❌ برخی بررسی‌ها نامعتبر است — جزئیات در جدول زیر';
+
+  const tbody = document.getElementById('resultsBody');
+  tbody.innerHTML = '';
+
+  const rows = [
+    { desc: 'راندمان چاه', param: 'ηS', formula: 'VLOOKUP(Guide_Shoe_Type)', value: etaS.toFixed(3), unit: '-', ok: true },
+    { desc: 'راندمان پولی‌ها', param: 'ηP', formula: '1 − (Σ iDP + Σ iP) × 1%', value: etaP.toFixed(3), unit: '-', ok: true },
+    { desc: 'توان خروجی موتور', param: 'Wout', formula: 'ورودی', value: Wout.toFixed(2), unit: 'kW', ok: true },
+    { desc: 'جرم وزنه تعادل', param: 'MCwt', formula: 'P + q·Q + MTrav/2', value: MCwt.toFixed(2), unit: 'Kg', ok: true },
+    { desc: 'حداکثر بار استاتیکی فلکه کشش', param: 'Cs', formula: 'Wr·[(P+Q+MCwt+MCR+MComp)/r + MSR]', value: Cs.toFixed(2), unit: 'Kg', ok: csOk },
+    { desc: 'بررسی Cs', param: 'Cs ≤ Csmax', formula: `${Cs.toFixed(1)} ≤ ${Csmax}`, value: csOk ? 'OK' : 'ERROR', unit: '-', ok: csOk },
+    { desc: 'بار نامتعادل qm₁ (پر، پایین)', param: 'qm₁', formula: '((P+Q−MCwt−MCR)/r + MSR)/ηP', value: qm1.toFixed(2), unit: 'Kg', ok: true },
+    { desc: 'بار نامتعادل qm₂ (پر، بالا)', param: 'qm₂', formula: '((P+Q+MTrav−MCwt+MCR)/r − MSR)/ηP', value: qm2.toFixed(2), unit: 'Kg', ok: true },
+    { desc: 'بار نامتعادل qm₃ (خالی، پایین)', param: 'qm₃', formula: '(−(P−MCwt−MCR)/r − MSR)/ηP', value: qm3.toFixed(2), unit: 'Kg', ok: true },
+    { desc: 'بار نامتعادل qm₄ (خالی، بالا)', param: 'qm₄', formula: '(−(P+MTrav−MCwt+MCR)/r + MSR)/ηP', value: qm4.toFixed(2), unit: 'Kg', ok: true },
+    { desc: 'بار نامتعادل ماکزیمم', param: 'qm', formula: 'MAX(qm₁..qm₄)', value: qm.toFixed(2), unit: 'Kg', ok: true },
+    { desc: 'توان میانه مسیر', param: 'Wmid', formula: 'Q(1+|1−2q|)·Vcar·gn/(2·ηG·ηS·ηP)', value: Wmid.toFixed(3), unit: 'kW', ok: wmidOk },
+    { desc: 'بررسی Wmid', param: 'Wmid ≤ Wout', formula: `${Wmid.toFixed(2)} ≤ ${Wout}`, value: wmidOk ? 'OK' : 'ERROR', unit: '-', ok: wmidOk },
+    { desc: 'حداکثر توان مورد نیاز', param: 'Wmax', formula: 'qm·Vsr·gn/(1000·ηG·ηS)', value: Wmax.toFixed(3), unit: 'kW', ok: wmaxOk },
+    { desc: 'بررسی Wmax', param: 'Wmax ≤ 1.2·Wout', formula: `${Wmax.toFixed(2)} ≤ ${(1.2*Wout).toFixed(1)}`, value: wmaxOk ? 'OK' : 'ERROR', unit: '-', ok: wmaxOk }
+  ];
+
+  rows.forEach(r => {
+    tbody.innerHTML += `
+      <tr>
+        <td style="text-align:right;">${r.desc}</td>
+        <td style="font-family:monospace; font-weight:700;">${r.param}</td>
+        <td style="font-size:11px; text-align:right; color:#6B7280;">${r.formula}</td>
+        <td style="font-weight:700; color:${r.ok ? 'var(--navy)' : '#E74C3C'};">${r.value}</td>
+        <td>${r.unit}</td>
+      </tr>`;
+  });
+
+  // کارت‌های qm
+  document.getElementById('valQm1').textContent = qm1.toFixed(2);
+  document.getElementById('valQm2').textContent = qm2.toFixed(2);
+  document.getElementById('valQm3').textContent = qm3.toFixed(2);
+  document.getElementById('valQm4').textContent = qm4.toFixed(2);
+
+  // کارت‌های W
+  document.getElementById('valWmid').textContent = Wmid.toFixed(3);
+  document.getElementById('valWmax').textContent = Wmax.toFixed(3);
+
+  // نکات
+  const notes = document.getElementById('notes');
+  let noteHTML = '';
+  if (!csOk) noteHTML += `<div class="note-card danger">❌ <b>Cs > Csmax:</b> بار استاتیکی وارد بر فلکه کشش (${Cs.toFixed(1)} Kg) از حد مجاز (${Csmax} Kg) بیشتر است.</div>`;
+  if (!wmidOk) noteHTML += `<div class="note-card danger">❌ <b>Wmid > Wout:</b> توان مورد نیاز در میانه مسیر (${Wmid.toFixed(2)} kW) از توان نامی موتور (${Wout} kW) بیشتر است.</div>`;
+  if (!wmaxOk) noteHTML += `<div class="note-card danger">❌ <b>Wmax > 1.2·Wout:</b> حداکثر توان مورد نیاز (${Wmax.toFixed(2)} kW) از ۱.۲ برابر توان نامی موتور (${(1.2*Wout).toFixed(1)} kW) بیشتر است.</div>`;
+  if (allOk) noteHTML += `<div class="note-card success">✅ همه بررسی‌ها معتبر است.</div>`;
+  noteHTML += `<div class="note-card gold">ℹ️ <b>فرمول‌ها:</b> ηS = VLOOKUP از جدول کفشک، ηP = 1 − (Σ فلکه‌های هرزگرد) × 1%، MCwt = P + q·Q + MTrav/2، Cs = Wr·[(P+Q+MCwt+MCR+MComp)/r + MSR]، qm₁..qm₄، qm = MAX، Wmid، Wmax.</div>`;
+  notes.innerHTML = noteHTML;
+
+  const resultsEl = document.getElementById('results');
+  resultsEl.style.display = 'block';
+  resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ============================================
+// بارگذاری اولیه از AppState (اگر موجود بود)
+// ============================================
+document.addEventListener('DOMContentLoaded', () => {
+  if (typeof AppState !== 'undefined') {
+    document.getElementById('inP').value = AppState.lift.p;
+    document.getElementById('inQ').value = AppState.lift.q;
+    document.getElementById('inQBalance').value = AppState.rail.qBalance;
+    document.getElementById('inVcar').value = AppState.lift.vcar;
+    document.getElementById('inR').value = AppState.rope.r;
+    document.getElementById('inWr').value = AppState.rope.nt;
+    document.getElementById('inWout').value = AppState.motor.wout;
+    document.getElementById('inCsmax').value = AppState.motor.csmax;
+    document.getElementById('inEtaG').value = AppState.motor.etaG;
+    document.getElementById('inGuideShoe').value = AppState.lift.guideShoeType;
+  }
+  calculateMotor();
+});
+</script>
+
+</body>
+</html>

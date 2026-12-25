@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>برگه نهایی — گزارش محاسبات</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../css/shared.css">
+
+<style>
+  .report-container {
+    background: #fff;
+    border-radius: 16px;
+    border: 2px solid var(--navy);
+    padding: 24px;
+    box-shadow: 0 8px 30px rgba(15, 35, 60, 0.12);
+  }
+
+  .report-header {
+    text-align: center;
+    border-bottom: 3px double var(--navy);
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+  }
+  .report-header h1 {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--navy);
+    margin: 0 0 6px 0;
+  }
+  .report-header .subtitle {
+    font-size: 13px;
+    color: var(--gold-dark);
+    font-weight: 700;
+  }
+  .report-header .meta {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--navy);
+    font-weight: 700;
+  }
+  .report-header .meta span {
+    background: var(--cream);
+    padding: 4px 12px;
+    border-radius: 6px;
+  }
+
+  .section-bar {
+    background: var(--navy);
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 800;
+    margin: 18px 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-bar::before {
+    content: '';
+    width: 4px;
+    height: 16px;
+    background: var(--gold);
+    border-radius: 2px;
+  }
+
+  .report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    background: #fff;
+  }
+  .report-table th,
+  .report-table td {
+    border: 1px solid #CBD5E1;
+    padding: 5px 8px;
+    text-align: right;
+    vertical-align: middle;
+  }
+  .report-table th {
+    background: var(--cream);
+    color: var(--navy);
+    font-weight: 800;
+    font-size: 11px;
+    text-align: center;
+  }
+  .report-table .param-cell {
+    font-family: monospace;
+    font-weight: 700;
+    color: var(--navy);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .report-table .value-cell {
+    font-weight: 700;
+    color: var(--navy);
+    text-align: center;
+    white-space: nowrap;
+  }
+  .report-table .desc-cell {
+    text-align: right;
+    font-size: 11px;
+  }
+  .report-table tr.ok-row { background: rgba(221, 242, 228, 0.4); }
+  .report-table tr.fail-row { background: #FDE8E8; }
+
+  .check-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 800;
+  }
+  .check-badge.ok { background: #DDF2E4; color: #1B5E33; }
+  .check-badge.fail { background: #FDE8E8; color: #922B21; }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+  .report-footer {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 2px solid var(--navy);
+    font-size: 11px;
+    color: var(--navy);
+    text-align: center;
+    line-height: 2;
+  }
+  .report-footer .signature {
+    margin-top: 16px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+  }
+  .report-footer .signature .box {
+    width: 45%;
+    border-top: 1px dashed var(--navy);
+    padding-top: 6px;
+    text-align: center;
+    font-weight: 700;
+  }
+
+  @media print {
+    body { background: #fff; padding: 0; }
+    .page-header, .note-card.gold { display: none; }
+    .report-container { border: none; box-shadow: none; padding: 10mm; }
+    .section-bar { background: #0F233C !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body style="padding:0;">
+
+<div class="page-header">
+  <div>
+    <h2>📄 برگه نهایی</h2>
+    <div class="subtitle">گزارش چاپی محاسبات استاندارد ۶۳۰۳-۱:۱۳۹۳</div>
+  </div>
+  <span class="badge">OWJNAVARD</span>
+</div>
+
+<div style="text-align: center; margin-bottom: 14px;">
+  <button class="btn-gold" style="padding: 10px 30px; font-size: 14px;" onclick="window.print()">🖨️ چاپ / ذخیره PDF</button>
+</div>
+
+<div class="report-container" id="reportContainer">
+
+  <!-- هدر گزارش -->
+  <div class="report-header">
+    <h1>گزارش محاسبات استاندارد ملی ۶۳۰۳-۱</h1>
+    <div class="subtitle">ویرایش جدید سال ۹۳ — برگه نهایی</div>
+    <div class="meta">
+      <span>شماره پرونده: <b id="r-fileNo">—</b></span>
+      <span>شناسه ملی آسانسور: <b id="r-nationalId">—</b></span>
+    </div>
+  </div>
+
+  <!-- دو ستون: ورودی‌ها (راست) + خروجی‌ها (چپ) -->
+  <div class="two-col">
+
+    <!-- ستون راست: ورودی‌ها -->
+    <div>
+
+      <div class="section-bar">مشخصات ریلی‌های کابین</div>
+      <table class="report-table" id="tblRailInputs">
+        <thead>
+          <tr><th>پارامتر</th><th>مقدار</th><th>واحد</th><th>شرح</th></tr>
+        </thead>
+        <tbody id="railInputsBody"></tbody>
+      </table>
+
+      <div class="section-bar">مشخصات آسانسور و کابین</div>
+      <table class="report-table" id="tblLiftInputs">
+        <thead>
+          <tr><th>پارامتر</th><th>مقدار</th><th>واحد</th><th>شرح</th></tr>
+        </thead>
+        <tbody id="liftInputsBody"></tbody>
+      </table>
+
+      <div class="section-bar">مشخصات موتور و فلکه کشش</div>
+      <table class="report-table" id="tblMotorInputs">
+        <thead>
+          <tr><th>پارامتر</th><th>مقدار</th><th>واحد</th><th>شرح</th></tr>
+        </thead>
+        <tbody id="motorInputsBody"></tbody>
+      </table>
+
+      <div class="section-bar">مشخصات درها و ریل</div>
+      <table class="report-table" id="tblDoorsRailInputs">
+        <thead>
+          <tr><th>پارامتر</th><th>مقدار</th><th>واحد</th><th>شرح</th></tr>
+        </thead>
+        <tbody id="doorsRailInputsBody"></tbody>
+      </table>
+
+    </div>
+
+    <!-- ستون چپ: خروجی‌ها -->
+    <div>
+
+      <div class="section-bar">خروجی‌ها و محاسبات — ریل</div>
+      <table class="report-table" id="tblRailOutputs">
+        <thead>
+          <tr><th>پارامتر / فرمول</th><th>مقدار</th><th>واحد</th><th>وضعیت</th></tr>
+        </thead>
+        <tbody id="railOutputsBody"></tbody>
+      </table>
+
+      <div class="section-bar">خروجی‌ها و محاسبات — کابین</div>
+      <table class="report-table" id="tblCabinOutputs">
+        <thead>
+          <tr><th>پارامتر / فرمول</th><th>مقدار</th><th>واحد</th><th>وضعیت</th></tr>
+        </thead>
+        <tbody id="cabinOutputsBody"></tbody>
+      </table>
+
+      <div class="section-bar">خروجی‌ها و محاسبات — سیم‌بکسل</div>
+      <table class="report-table" id="tblRopeOutputs">
+        <thead>
+          <tr><th>پارامتر / فرمول</th><th>مقدار</th><th>واحد</th><th>وضعیت</th></tr>
+        </thead>
+        <tbody id="ropeOutputsBody"></tbody>
+      </table>
+
+      <div class="section-bar">خروجی‌ها و محاسبات — موتور</div>
+      <table class="report-table" id="tblMotorOutputs">
+        <thead>
+          <tr><th>پارامتر / فرمول</th><th>مقدار</th><th>واحد</th><th>وضعیت</th></tr>
+        </thead>
+        <tbody id="motorOutputsBody"></tbody>
+      </table>
+
+    </div>
+  </div>
+
+  <!-- فوتر -->
+  <div class="report-footer">
+    <div>محاسبات مطابق با استاندارد ۱:۱۳۹۲-۱:۶۳۰۳</div>
+    <div>تاریخ چاپ: <b id="r-date">—</b> — نسخه V6.00</div>
+    <div style="margin-top: 12px;">صحت کلیه موارد فوق مورد تأیید این شرکت می‌باشد.</div>
+    <div class="signature">
+      <div class="box">مهر و امضای مجاز شرکت عرضه‌کننده آسانسور</div>
+      <div class="box">مهر و امضای شرکت بازرسی</div>
+    </div>
+  </div>
+
+</div>
+
+<script src="../js/state.js"></script>
+<script>
+// ============================================
+// توابع کمکی
+// ============================================
+function row(param, val, unit, desc, status) {
+  const cls = status === 'ok' ? 'ok-row' : status === 'fail' ? 'fail-row' : '';
+  const badge = status === 'ok' ? '<span class="check-badge ok">OK</span>'
+    : status === 'fail' ? '<span class="check-badge fail">FAIL</span>' : '';
+  return `<tr class="${cls}">
+    <td class="param-cell">${param}</td>
+    <td class="value-cell">${val}</td>
+    <td style="text-align:center;">${unit || ''}</td>
+    <td class="desc-cell">${desc} ${badge}</td>
+  </tr>`;
+}
+
+function rowInput(param, val, unit, desc) {
+  return `<tr>
+    <td class="param-cell">${param}</td>
+    <td class="value-cell">${val}</td>
+    <td style="text-align:center;">${unit || ''}</td>
+    <td class="desc-cell">${desc}</td>
+  </tr>`;
+}
+
+function formatNum(n, decimals = 2) {
+  if (n === undefined || n === null || isNaN(n)) return '—';
+  return Number(n).toFixed(decimals);
+}
+
+// ============================================
+// بارگذاری و ساخت گزارش
+// ============================================
+function buildReport() {
+  if (typeof AppState === 'undefined') return;
+
+  const L = AppState.lift;
+  const M = AppState.motor;
+  const R = AppState.rail;
+  const Rope = AppState.rope;
+  const D = AppState.doors;
+  const P = AppState.pulleys;
+  const proj = AppState.project;
+
+  const gn = 9.81;
+  const E = 210000;
+  const K2 = 1.2;
+  const K3 = 2.0;
+
+  // K1 بر اساس نوع ترمز
+  let K1 = 2;
+  if (R.safetyGearType === 'غلطکی') K1 = 3;
+  else if (R.safetyGearType === 'لحظه ای') K1 = 5;
+
+  // ==== هدر ====
+  document.getElementById('r-fileNo').textContent = proj.fileNo || '—';
+  document.getElementById('r-nationalId').textContent = proj.nationalId || '—';
+  document.getElementById('r-date').textContent = new Date().toLocaleDateString('fa-IR');
+
+  // ==== مشخصات ریل ====
+  const RAIL_TABLE = {
+    'T45/A': { dim: '45-45-5', A: 4.25, mg: 3.34, c: 5.00, Ixx: 8.08, Wxx: 2.53, Iyy: 3.84, Wyy: 1.71, i: 0.95 },
+    'T50/A': { dim: '50-50-5', A: 4.75, mg: 3.73, c: 5.00, Ixx: 11.24, Wxx: 3.15, Iyy: 5.25, Wyy: 2.10, i: 1.05 },
+    'T70-1/A': { dim: '70-65-9', A: 9.51, mg: 7.47, c: 6.00, Ixx: 41.3, Wxx: 9.24, Iyy: 18.65, Wyy: 5.35, i: 1.40 },
+    'T70-70-9/A': { dim: '70-70-9', A: 11.25, mg: 8.83, c: 7.90, Ixx: 52.81, Wxx: 10.79, Iyy: 24.62, Wyy: 7.02, i: 1.48 },
+    'T82/A-B': { dim: '82-68-9', A: 10.90, mg: 8.55, c: 7.50, Ixx: 49.4, Wxx: 10.20, Iyy: 30.5, Wyy: 7.40, i: 1.67 },
+    'T89/A-B': { dim: '89-62-16', A: 15.70, mg: 12.30, c: 10.00, Ixx: 59.52, Wxx: 14.25, Iyy: 52.4, Wyy: 11.80, i: 1.83 },
+    'T90/A-B': { dim: '90-75-16', A: 17.25, mg: 13.55, c: 10.00, Ixx: 102, Wxx: 20.87, Iyy: 52.6, Wyy: 11.80, i: 1.75 },
+    'T114/B': { dim: '114-89-16', A: 20.85, mg: 16.37, c: 9.50, Ixx: 179, Wxx: 29.70, Iyy: 109, Wyy: 19.10, i: 2.29 },
+    'T125/B': { dim: '125-82-16', A: 22.83, mg: 17.90, c: 10.00, Ixx: 151, Wxx: 26.20, Iyy: 159, Wyy: 25.40, i: 2.57 },
+    'T140-1/B': { dim: '140-108-19', A: 35.20, mg: 27.60, c: 12.70, Ixx: 404, Wxx: 53.40, Iyy: 310, Wyy: 44.30, i: 2.97 },
+    'T127-1/B': { dim: '127-89-16', A: 22.64, mg: 17.77, c: 10.00, Ixx: 186.2, Wxx: 30.40, Iyy: 148, Wyy: 23.40, i: 2.56 },
+    'T127-2/B': { dim: '127-89-16', A: 28.63, mg: 22.48, c: 10.00, Ixx: 198.4, Wxx: 30.90, Iyy: 230, Wyy: 36.20, i: 2.63 },
+    'TXX/X': { dim: 'XX-XX-XX', A: 43.22, mg: 33.92, c: 17.50, Ixx: 457, Wxx: 68.00, Iyy: 358, Wyy: 51.20, i: 2.88 }
+  };
+  const rail = RAIL_TABLE[R.type] || RAIL_TABLE['T89/A-B'];
+  const A = rail.A * 100;
+  const Ix = rail.Ixx * 10000;
+  const Iy = rail.Iyy * 10000;
+  const Wx = rail.Wxx * 1000;
+  const Wy = rail.Wyy * 1000;
+  const i = rail.i * 10;
+  const c = rail.c;
+
+  // λ و ω
+  const lambda = R.l / i;
+  const omega = getOmega(lambda, 370);
+
+  // Fs
+  let Fs;
+  if (L.q < 2500) Fs = 0.4 * gn * L.q;
+  else if (L.type === 'مسافری') Fs = 0.6 * gn * L.q;
+  else Fs = 0.85 * gn * L.q;
+
+  // ==== خروجی ریل: A، mg، c، E، Ix، Iy، Wx، Wy، λ، ω ====
+  document.getElementById('railInputsBody').innerHTML = [
+    rowInput('A', formatNum(A, 0), 'mm²', 'سطح مقطع یک ریل کابین'),
+    rowInput('W', formatNum(rail.mg, 2), 'Kg/m', 'وزن واحد طول ریل کابین'),
+    rowInput('c', formatNum(c, 2), 'mm', 'عرض اتصال‌دهنده بال به تیغه ریل'),
+    rowInput('E', '210,000', 'N/mm²', 'مدول کشسانی'),
+    rowInput('Ix', formatNum(rail.Ixx, 2), 'cm⁴', 'ممان دوم اینرسی'),
+    rowInput('Iy', formatNum(rail.Iyy, 2), 'cm⁴', 'ممان دوم اینرسی'),
+    rowInput('Wx', formatNum(rail.Wxx, 2), 'cm³', 'مدول سطح مقطع عرضی'),
+    rowInput('Wy', formatNum(rail.Wyy, 2), 'cm³', 'مدول سطح مقطع عرضی'),
+    rowInput('λ = l/i', formatNum(lambda, 1), '-', 'ضریب لاغری'),
+    rowInput('ω', formatNum(omega, 3), '-', 'ضریب کمانش (از جدول)')
+  ].join('');
+
+  // ==== مشخصات آسانسور و کابین ====
+  document.getElementById('liftInputsBody').innerHTML = [
+    rowInput('Lift Type', L.type, '-', 'کاربری آسانسور'),
+    rowInput('Stops', L.stops, 'توقف', 'تعداد توقف (ایستگاه)'),
+    rowInput('H', formatNum(L.height, 2), 'm', 'ارتفاع حرکت (طول مسیر)'),
+    rowInput('Persons', L.persons, 'نفر', 'تعداد مسافر'),
+    rowInput('Q', L.q, 'Kg', 'ظرفیت بار نامی'),
+    rowInput('P', L.p, 'Kg', 'جرم کابین خالی و اجزای متصل به آن'),
+    rowInput('Dx', L.dx, 'mm', 'عمق کابین'),
+    rowInput('Dy', L.dy, 'mm', 'عرض کابین'),
+    rowInput('Atotal', formatNum(L.atotal, 3), 'm²', 'جمع مساحت مفید داخل کابین'),
+    rowInput('Vcar', formatNum(L.vcar, 2), 'm/s', 'سرعت نامی کابین آسانسور'),
+    rowInput('Guide Shoe', L.guideShoeType, '-', 'نوع کفشک‌های راهنما')
+  ].join('');
+
+  // ==== مشخصات موتور و فلکه ====
+  document.getElementById('motorInputsBody').innerHTML = [
+    rowInput('Motor Type', M.type, '-', 'نام سازنده / نوع موتور آسانسور'),
+    rowInput('Wout', formatNum(M.wout, 2), 'kW', 'توان خروجی موتور'),
+    rowInput('Csmax', M.csmax, 'Kg', 'حداکثر بار استاتیکی مجاز روی شافت موتور'),
+    rowInput('Mgb', M.mgb, 'Kg', 'جرم سیستم محرکه (موتور) و متعلقات'),
+    rowInput('Dt', formatNum(M.dt, 1), 'mm', 'قطر فلکه کششی موتور'),
+    rowInput('γ', formatNum(M.gamma, 1), 'درجه', 'زاویه شیار'),
+    rowInput('Groove', M.grooveType, '-', 'نوع شیار فلکه کشش'),
+    rowInput('β', formatNum(M.beta, 1), 'درجه', 'زاویه زیر برش'),
+    rowInput('ηG', formatNum(M.etaG, 0), '%', 'راندمان گیربکس'),
+    rowInput('α', formatNum(M.alpha, 1), 'درجه', 'زاویه پیچش طناب‌ها روی فلکه کششی')
+  ].join('');
+
+  // ==== مشخصات درها و ریل ====
+  const firstDoor = D.find(d => d.active) || D[0];
+  document.getElementById('doorsRailInputsBody').innerHTML = [
+    rowInput('Rail', R.type, 'mm', 'نوع ریل راهنما'),
+    rowInput('Safety Gear', R.safetyGearType, '-', 'نوع ترمز ایمنی'),
+    rowInput('l', R.l, 'mm', 'بیشترین فاصله بین دو براکت'),
+    rowInput('h', R.h, 'mm', 'فاصله عمودی بین کفشک‌های بالا و پایین'),
+    rowInput('n', R.n, 'ستون', 'تعداد ریل'),
+    rowInput('q', formatNum(R.qBalance, 1), '%', 'ضریب تعادل وزنه (بالانس)'),
+    rowInput('Maux', R.maux, 'N', 'نیروی ریل ناشی از تجهیزات جانبی'),
+    rowInput('Door 1', `${DOOR_TYPE_NAMES[firstDoor.type]} — ${firstDoor.width} mm`, '-', 'در اول (جلو)')
+  ].join('');
+
+  // ==== خروجی ریل ====
+  // حالت اول (پاراشوت)
+  const Fk = K1 * gn * (L.q + L.p) / R.n;
+  const sigmaK = (Fk + K3 * R.maux) * omega / A;
+  const Fx1 = Math.max(
+    K1 * gn * Math.abs(L.q * (R.xc + L.dx / 8) + L.p * R.xp) / (R.n * R.h),
+    K1 * gn * Math.abs(L.q * (R.xc - L.dx / 8) + L.p * R.xp) / (R.n * R.h)
+  );
+  const My1 = 3 * Fx1 * R.l / 16;
+  const sigmaY1 = My1 / Wy;
+  const Fy1 = K1 * gn * Math.abs(L.q * R.yc + L.p * R.yp) / (R.n / 2 * R.h);
+  const Mx1 = 3 * Fy1 * R.l / 16;
+  const sigmaX1 = Mx1 / Wx;
+  const sigmaM1 = sigmaX1 + sigmaY1;
+  const sigma1 = sigmaM1 + (Fk + K3 * R.maux) / A;
+  const sigmaC1 = sigmaK + 0.9 * sigmaM1;
+  const sigmaF1 = 1.85 * Fx1 / (c * c);
+  const deltaX1 = 0.7 * Fx1 * Math.pow(R.l, 3) / (48 * E * Iy);
+  const deltaY1 = 0.7 * Fy1 * Math.pow(R.l, 3) / (48 * E * Ix);
+
+  document.getElementById('railOutputsBody').innerHTML = [
+    row('Fk', formatNum(Fk, 0), 'N', 'نیروی کمانش', 'ok'),
+    row('σk', formatNum(sigmaK, 2), 'N/mm²', 'تنش کمانشی', 'ok'),
+    row('σ (پاراشوت)', formatNum(sigma1, 2), 'N/mm²', 'تنش مرکب — حد 205', sigma1 <= 205 ? 'ok' : 'fail'),
+    row('σc', formatNum(sigmaC1, 2), 'N/mm²', 'تنش کمانشی مرکب — حد 205', sigmaC1 <= 205 ? 'ok' : 'fail'),
+    row('σF', formatNum(sigmaF1, 2), 'N/mm²', 'خمش فلانج — حد 205', sigmaF1 <= 205 ? 'ok' : 'fail'),
+    row('δx', formatNum(deltaX1, 3), 'mm', 'خیز افقی — حد 5', deltaX1 <= 5 ? 'ok' : 'fail'),
+    row('δy', formatNum(deltaY1, 3), 'mm', 'خیز عمودی — حد 5', deltaY1 <= 5 ? 'ok' : 'fail')
+  ].join('');
+
+  // ==== خروجی کابین ====
+  const Amin = getMinArea(L.persons);
+  const Amax = getMaxArea(L.q);
+  const isOkArea = L.atotal >= Amin && L.atotal <= Amax;
+
+  document.getElementById('cabinOutputsBody').innerHTML = [
+    row('Atotal', formatNum(L.atotal, 3), 'm²', 'جمع مساحت مفید داخل کابین', isOkArea ? 'ok' : 'fail'),
+    row('Amin', formatNum(Amin, 3), 'm²', 'حداقل مساحت مجاز داخل کابین — حد ' + formatNum(Amin, 2), L.atotal >= Amin ? 'ok' : 'fail'),
+    row('Amax', formatNum(Amax, 3), 'm²', 'حداکثر مساحت مجاز داخل کابین — حد ' + formatNum(Amax, 2), L.atotal <= Amax ? 'ok' : 'fail')
+  ].join('');
+
+  // ==== خروجی سیم‌بکسل ====
+  const MCwt = L.p + (R.qBalance / 100) * L.q + Rope.mt * 0.5;
+  const VSR = L.vcar * Rope.r;
+
+  document.getElementById('ropeOutputsBody').innerHTML = [
+    row('MCwt', formatNum(MCwt, 1), 'kg', 'جرم وزنه تعادلی-کششی و متعلقات', 'ok'),
+    row('VSR', formatNum(VSR, 2), 'm/s', 'سرعت سیم‌بکسل روی پولی کشش', 'ok'),
+    row('mSR', formatNum(Rope.mt, 3), 'kg/m', 'جرم واحد طول سیم‌بکسل', 'ok'),
+    row('MSR', formatNum(L.height * Rope.nt * Rope.mt, 1), 'kg', 'جرم موثر طناب‌های تعلیق', 'ok')
+  ].join('');
+
+  // ==== خروجی موتور ====
+  // بار استاتیکی روی فلکه
+  const Cs = Rope.nt * ((L.p + L.q + MCwt) / Rope.r + L.height * Rope.nt * Rope.mt);
+  // راندمان‌ها
+  const etaS = L.guideShoeType === 'غلطکی' ? 0.95 : L.guideShoeType === 'لغزشی با روغن' ? 0.9 : 0.85;
+  const etaP = 0.96;
+  // Wmid
+  const qBal = R.qBalance / 100;
+  const Wmid = L.q * (1 + Math.abs(1 - 2 * qBal)) * L.vcar * gn / (2 * M.etaG / 100 * etaS * etaP) / 1000;
+  // qm(max)
+  const qm = Cs * 0.2; // تقریب
+  const Wmax = qm * VSR * gn / (1000 * M.etaG / 100 * etaS);
+
+  document.getElementById('motorOutputsBody').innerHTML = [
+    row('ηS', (etaS * 100).toFixed(0), '%', 'راندمان چاه', 'ok'),
+    row('ηP', (etaP * 100).toFixed(0), '%', 'راندمان پولی‌ها', 'ok'),
+    row('Wout', formatNum(M.wout, 2), 'kW', 'توان خروجی موتور', 'ok'),
+    row('Cs', formatNum(Cs, 0), 'Kg', 'بار استاتیکی بر محور پولی کشش', Cs <= M.csmax ? 'ok' : 'fail'),
+    row('qm(max)', formatNum(qm, 0), 'Kg', 'حداکثر بار نامتعادل روی موتور', 'ok'),
+    row('Wmid', formatNum(Wmid, 2), 'kW', 'توان مورد نیاز در میانه مسیر', Wmid <= M.wout ? 'ok' : 'fail'),
+    row('Wmax', formatNum(Wmax, 2), 'kW', 'حداکثر توان مورد نیاز موتور', Wmax <= 1.2 * M.wout ? 'ok' : 'fail')
+  ].join('');
+}
+
+// ============================================
+// توابع جدول‌ها
+// ============================================
+const DOOR_TYPE_NAMES = {
+  'bus': 'اتوبوسی', 'telescopic2': 'تلسکوپی 2 لنگه', 'telescopic3': 'تلسکوپی 3 لنگه',
+  'center2': 'سانترال 2 لنگه', 'center4': 'سانترال 4 لنگه',
+  'center6': 'سانترال 6 لنگه', 'center8': 'سانترال 8 لنگه'
+};
+
+const MIN_AREA_TABLE = [[1,0.28],[2,0.49],[3,0.60],[4,0.79],[5,0.98],[6,1.17],[7,1.31],[8,1.45],[9,1.59],[10,1.73],[11,1.87],[12,2.01],[13,2.15],[14,2.29],[15,2.43],[16,2.57],[17,2.71],[18,2.85],[19,2.99],[20,3.13]];
+const MAX_AREA_TABLE = [[100,0.37],[180,0.58],[225,0.70],[300,0.90],[375,1.10],[400,1.17],[450,1.30],[525,1.45],[600,1.60],[630,1.66],[675,1.75],[750,1.90],[800,2.00],[825,2.05],[900,2.20],[975,2.35],[1000,2.40],[1050,2.50],[1125,2.65],[1200,2.80],[1250,2.90],[1275,2.95],[1350,3.10],[1425,3.25],[1500,3.40],[1600,3.56],[2000,4.20],[2500,5.00]];
+
+function getMinArea(persons) {
+  if (persons <= 20) {
+    for (let i = 0; i < MIN_AREA_TABLE.length - 1; i++) {
+      if (persons >= MIN_AREA_TABLE[i][0] && persons <= MIN_AREA_TABLE[i+1][0]) {
+        const [p1,a1]=MIN_AREA_TABLE[i], [p2,a2]=MIN_AREA_TABLE[i+1];
+        return a1 + (a2-a1)*(persons-p1)/(p2-p1);
+      }
+    }
+    return MIN_AREA_TABLE[MIN_AREA_TABLE.length-1][1];
+  }
+  return 3.13 + (persons-20)*0.115;
+}
+function getMaxArea(q) {
+  if (q <= 2500) {
+    for (let i = 0; i < MAX_AREA_TABLE.length - 1; i++) {
+      if (q >= MAX_AREA_TABLE[i][0] && q <= MAX_AREA_TABLE[i+1][0]) {
+        const [q1,a1]=MAX_AREA_TABLE[i], [q2,a2]=MAX_AREA_TABLE[i+1];
+        return a1 + (a2-a1)*(q-q1)/(q2-q1);
+      }
+    }
+    return MAX_AREA_TABLE[MAX_AREA_TABLE.length-1][1];
+  }
+  return 5.00 + (q-2500)/100*0.16;
+}
+
+const OMEGA_370 = {
+  20:[1.04,1.04,1.04,1.05,1.05,1.06,1.06,1.07,1.07,1.08],30:[1.08,1.09,1.09,1.10,1.10,1.11,1.11,1.12,1.13,1.13],
+  40:[1.14,1.14,1.15,1.16,1.16,1.17,1.18,1.19,1.19,1.20],50:[1.21,1.22,1.23,1.23,1.24,1.25,1.26,1.27,1.28,1.29],
+  60:[1.30,1.31,1.32,1.33,1.34,1.35,1.36,1.37,1.39,1.40],70:[1.41,1.42,1.44,1.45,1.46,1.48,1.49,1.50,1.52,1.53],
+  80:[1.55,1.56,1.58,1.59,1.61,1.62,1.64,1.66,1.68,1.69],90:[1.71,1.73,1.74,1.76,1.78,1.80,1.82,1.84,1.86,1.88],
+  100:[1.90,1.92,1.94,1.96,1.98,2.00,2.02,2.05,2.07,2.09],110:[2.11,2.14,2.16,2.18,2.21,2.23,2.27,2.31,2.35,2.39],
+  120:[2.43,2.47,2.51,2.55,2.60,2.64,2.68,2.72,2.77,2.81],130:[2.85,2.90,2.94,2.99,3.03,3.08,3.12,3.17,3.22,3.26],
+  140:[3.31,3.36,3.41,3.45,3.50,3.55,3.60,3.65,3.70,3.75],150:[3.80,3.85,3.90,3.95,4.00,4.06,4.11,4.16,4.22,4.27],
+  160:[4.32,4.38,4.43,4.49,4.54,4.60,4.65,4.71,4.77,4.82],170:[4.88,4.94,5.00,5.05,5.11,5.17,5.23,5.29,5.35,5.41],
+  180:[5.47,5.53,5.59,5.66,5.72,5.78,5.84,5.91,5.97,6.03],190:[6.10,6.16,6.23,6.29,6.36,6.42,6.49,6.55,6.62,6.69],
+  200:[6.75,6.82,6.89,6.96,7.03,7.10,7.17,7.24,7.31,7.38],210:[7.45,7.52,7.59,7.66,7.73,7.81,7.88,7.95,8.03,8.10],
+  220:[8.17,8.25,8.32,8.40,8.47,8.55,8.63,8.70,8.78,8.86],230:[8.93,9.01,9.09,9.17,9.25,9.33,9.41,9.49,9.57,9.65],
+  240:[9.73,9.81,9.89,9.97,10.05,10.14,10.22,10.30,10.39,10.47],250:[10.55]
+};
+
+function getOmega(lambda, strength) {
+  const table = OMEGA_370;
+  const base = Math.floor(lambda / 10) * 10;
+  const rem = lambda - base;
+  if (rem === 0 && table[base] !== undefined) return table[base][0];
+  const row = table[base];
+  if (!row) return 1.0;
+  const col = Math.floor(rem);
+  const frac = rem - col;
+  if (col >= 9) return row[9];
+  return row[col] + (row[col + 1] - row[col]) * frac;
+}
+
+window.addEventListener('DOMContentLoaded', buildReport);
+</script>
+
+</body>
+</html>

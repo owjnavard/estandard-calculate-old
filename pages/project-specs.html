@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مشخصات پروژه</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../css/shared.css">
+
+<style>
+  .spec-card {
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid #E5E9F0;
+    padding: 18px;
+    box-shadow: 0 2px 8px rgba(15, 35, 60, 0.05);
+    margin-bottom: 18px;
+  }
+  .spec-card .card-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--navy);
+    margin: 0 0 14px 0;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--cream);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .spec-card .card-title::before {
+    content: '';
+    width: 5px;
+    height: 18px;
+    background: var(--gold);
+    border-radius: 3px;
+    display: inline-block;
+  }
+  .spec-card .card-title .icon { font-size: 16px; }
+
+  .fields-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 700px) { .fields-grid { grid-template-columns: 1fr; } }
+
+  .spec-field {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 8px;
+    background: rgba(244, 246, 249, 0.7);
+    border-radius: 8px;
+    padding: 8px 12px;
+  }
+  .spec-field label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--navy);
+    line-height: 1.5;
+  }
+  .spec-field .param {
+    font-size: 11px;
+    color: #6B7280;
+    background: #fff;
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--gray-border);
+    font-family: monospace;
+    white-space: nowrap;
+  }
+  .spec-field input,
+  .spec-field select {
+    width: 100px;
+    padding: 6px 8px;
+    border: 2px solid var(--gray-border);
+    border-radius: 8px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 12px;
+    font-family: inherit;
+    transition: border-color 0.2s;
+    background: #fff;
+  }
+  .spec-field input:focus,
+  .spec-field select:focus {
+    outline: none;
+    border-color: var(--gold);
+  }
+  .spec-field input:disabled,
+  .spec-field select:disabled {
+    background: #F0F0F0;
+    color: #9CA3AF;
+  }
+  .spec-field input.wide { width: 140px; }
+  .spec-field select.wide { width: 140px; }
+  .spec-field input.full { width: 100%; }
+  .spec-field .unit {
+    font-size: 11px;
+    color: #6B7280;
+    width: 32px;
+    text-align: center;
+  }
+  .spec-field.full-row { grid-column: 1 / -1; }
+  .spec-field.full-row input {
+    width: 100%;
+    text-align: right;
+    padding: 6px 10px;
+  }
+
+  /* راهنمای زیر فیلد */
+  .field-help {
+    grid-column: 1 / -1;
+    background: rgba(249, 184, 29, 0.12);
+    border-right: 3px solid var(--gold);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 11px;
+    color: #7D6608;
+    line-height: 1.7;
+    margin-top: 4px;
+  }
+
+  .sub-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    background: #fff;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .sub-table thead tr { background: var(--cream); color: var(--navy); }
+  .sub-table th, .sub-table td {
+    border: 1px solid var(--gray-border);
+    padding: 6px 8px;
+    text-align: center;
+  }
+  .sub-table th { font-weight: 700; font-size: 11px; }
+  .sub-table input[type="text"],
+  .sub-table input[type="number"],
+  .sub-table select {
+    width: 100%;
+    padding: 5px 6px;
+    border: 1px solid var(--gray-border);
+    border-radius: 6px;
+    font-size: 11px;
+    font-family: inherit;
+    text-align: center;
+  }
+  .sub-table input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--gold);
+    cursor: pointer;
+  }
+  .sub-table tr.disabled { opacity: 0.45; }
+
+  .save-bar {
+    position: sticky;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(8px);
+    border-radius: 12px;
+    padding: 12px 18px;
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 -4px 16px rgba(15, 35, 60, 0.08);
+    border: 1px solid #E5E9F0;
+  }
+  .save-bar .status { font-size: 12px; color: #6B7280; }
+  .save-bar .status.saved { color: var(--ok-text); font-weight: 700; }
+</style>
+</head>
+
+<body style="padding:0;">
+
+<div class="page-header">
+  <div>
+    <h2>📋 مشخصات پروژه</h2>
+    <div class="subtitle">ثبت اطلاعات پروژه و مشخصات آسانسور</div>
+  </div>
+  <span class="badge">OWJNAVARD</span>
+</div>
+
+<!-- کارت ۱: اطلاعات پروژه -->
+<div class="spec-card">
+  <h2 class="card-title"><span class="icon">📋</span> اطلاعات پروژه</h2>
+  <div class="fields-grid">
+    <div class="spec-field">
+      <label>شماره پرونده</label>
+      <span class="param">FileNo</span>
+      <input type="text" id="fileNo" value="223">
+    </div>
+    <div class="spec-field">
+      <label>شناسه ملی آسانسور</label>
+      <span class="param">NatID</span>
+      <input type="text" id="nationalId" value="9089">
+    </div>
+    <div class="spec-field">
+      <label>نام شرکت بازرسی</label>
+      <span class="param">InspCo</span>
+      <input type="text" id="inspectionCompany" value="پیام گستر پارس مهر" class="wide">
+    </div>
+    <div class="spec-field">
+      <label>آدرس و مشخصات پروژه</label>
+      <span class="param">Addr</span>
+      <input type="text" id="address" value="تهران، خیابان ایران" class="wide">
+    </div>
+  </div>
+</div>
+
+<!-- کارت ۲: مشخصات آسانسور و کابین -->
+<div class="spec-card">
+  <h2 class="card-title"><span class="icon">🛗</span> مشخصات آسانسور و کابین</h2>
+  <div class="fields-grid">
+
+    <div class="spec-field">
+      <label>کاربری آسانسور</label>
+      <span class="param">Lift Type</span>
+      <select id="liftType" class="wide">
+        <option value="مسافری" selected>مسافری</option>
+        <option value="باری-مسافری">باری-مسافری</option>
+        <option value="بارگیری با وسیله">بارگیری با وسیله</option>
+      </select>
+    </div>
+
+    <div class="spec-field">
+      <label>تعداد ایستگاه (توقف)</label>
+      <span class="param">Stops</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="stops" value="10" min="2" max="50">
+        <span class="unit">توقف</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>طول (ارتفاع) مسیر حرکت</label>
+      <span class="param">H</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="height" value="28.80" min="3" max="300" step="0.1">
+        <span class="unit">m</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>تعداد مسافر</label>
+      <span class="param">Persons</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="persons" value="6" min="1" max="50" step="1">
+        <span class="unit">نفر</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>بار نامی</label>
+      <span class="param">Q</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="q" value="450" min="100" max="10000" step="5">
+        <span class="unit">Kg</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>جرم کابین خالی و اجزای متصل به آن</label>
+      <span class="param">P</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="p" value="800" min="0" max="10000" step="10">
+        <span class="unit">Kg</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>عمق کابین</label>
+      <span class="param">Dₓ</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="dx" value="1000" min="500" max="5000">
+        <span class="unit">mm</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>عرض کابین</label>
+      <span class="param">Dᵧ</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="dy" value="1100" min="500" max="5000">
+        <span class="unit">mm</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>جمع مساحت مفید داخل کابین</label>
+      <span class="param">Atotal</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="atotal" value="1.215" min="0.1" max="100" step="0.001" disabled>
+        <span class="unit">m²</span>
+        <label class="manual-toggle" style="padding:2px 8px; font-size:11px;">
+          <input type="checkbox" id="manualAreaOn">
+          دستی
+        </label>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>سرعت نامی کابین آسانسور</label>
+      <span class="param">Vcar</span>
+      <select id="vcar" class="wide">
+        <option value="0.63">0.63</option>
+        <option value="0.75">0.75</option>
+        <option value="1">1</option>
+        <option value="1.25">1.25</option>
+        <option value="1.5">1.5</option>
+        <option value="1.6" selected>1.6</option>
+        <option value="1.75">1.75</option>
+        <option value="2">2</option>
+        <option value="2.5">2.5</option>
+        <option value="3">3</option>
+        <option value="3.5">3.5</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+      </select>
+    </div>
+
+    <div class="spec-field">
+      <label>نوع کفشک‌های راهنما</label>
+      <span class="param">Guide Shoe</span>
+      <select id="guideShoeType" class="wide">
+        <option value="لغزشی بی روغن">لغزشی بی روغن</option>
+        <option value="لغزشی با روغن" selected>لغزشی با روغن</option>
+        <option value="غلطکی">غلطکی</option>
+      </select>
+    </div>
+
+  </div>
+</div>
+
+<!-- کارت ۳: مشخصات موتور و فلکه کشش -->
+<div class="spec-card">
+  <h2 class="card-title"><span class="icon">⚙️</span> مشخصات موتور و فلکه کشش</h2>
+  <div class="fields-grid">
+
+    <div class="spec-field">
+      <label>نام سازنده / نوع موتور آسانسور</label>
+      <span class="param">Motor Type</span>
+      <input type="text" id="motorType" value="Wittur/SG8" class="wide">
+    </div>
+
+    <div class="spec-field">
+      <label>توان نامی خروجی موتور</label>
+      <span class="param">Wout</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="wout" value="11.00" min="0" max="1000" step="0.1">
+        <span class="unit">kw</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>حداکثر بار استاتیکی مجاز روی فلکه کشش</label>
+      <span class="param">Csmax</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="csmax" value="5000" min="0" max="100000" step="10">
+        <span class="unit">Kg</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>جرم سیستم محرکه (موتور) و متعلقات</label>
+      <span class="param">Mgb</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="mgb" value="600" min="0" max="100000" step="10">
+        <span class="unit">Kg</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>قطر فلکه کششی موتور</label>
+      <span class="param">Dt</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="dt" value="400" min="100" max="2000" step="10">
+        <span class="unit">mm</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>قطر فلکه فاصله‌انداز (تکی مطابق شکل روبرو)</label>
+      <span class="param">Dp</span>
+      <select id="dp" class="wide">
+        <option value="240">240</option>
+        <option value="320">320</option>
+        <option value="330">330</option>
+        <option value="400" selected>400</option>
+        <option value="410">410</option>
+        <option value="440">440</option>
+        <option value="480">480</option>
+        <option value="520">520</option>
+        <option value="540">540</option>
+        <option value="560">560</option>
+        <option value="580">580</option>
+        <option value="600">600</option>
+      </select>
+    </div>
+
+    <div class="spec-field">
+      <label>زاویه شیار فلکه کشش</label>
+      <span class="param">γ</span>
+      <select id="gamma" class="wide">
+        <option value="25" selected>25°</option>
+        <option value="30">30°</option>
+        <option value="35">35°</option>
+        <option value="36">36°</option>
+        <option value="38">38°</option>
+        <option value="40">40°</option>
+        <option value="42">42°</option>
+        <option value="45">45°</option>
+        <option value="50">50°</option>
+        <option value="55">55°</option>
+        <option value="60">60°</option>
+      </select>
+    </div>
+
+    <div class="spec-field">
+      <label>نوع شیار فلکه کشش</label>
+      <span class="param">Groove Type</span>
+      <select id="grooveType" class="wide">
+        <option value="U" selected>U شکل</option>
+        <option value="V">V شکل</option>
+      </select>
+    </div>
+
+    <div class="spec-field">
+      <label>سخت کاری شیار</label>
+      <span class="param">Hardened</span>
+      <input type="checkbox" id="grooveHardened" checked style="width:18px; height:18px; accent-color:var(--gold);">
+    </div>
+
+    <div class="spec-field">
+      <label>زاویه زیر برش فلکه کشش</label>
+      <span class="param">β</span>
+      <select id="beta" class="wide">
+        <option value="0">0°</option>
+        <option value="75">75°</option>
+        <option value="80">80°</option>
+        <option value="85">85°</option>
+        <option value="90">90°</option>
+        <option value="95">95°</option>
+        <option value="96">96°</option>
+        <option value="97" selected>97°</option>
+        <option value="100">100°</option>
+        <option value="102">102°</option>
+        <option value="105">105°</option>
+        <option value="106">106°</option>
+      </select>
+    </div>
+
+    <div class="spec-field">
+      <label>راندمان گیربکس</label>
+      <span class="param">ηG</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="etaG" value="100" min="0" max="100" step="0.1">
+        <span class="unit">%</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>فاصله افقی بکشال‌های کابین و وزنه (شکل روبرو)</label>
+      <span class="param">RDB</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="rdb" value="0" min="0" max="2000" step="10">
+        <span class="unit">mm</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>فاصله عمودی مرکز فلکه کشش تا مرکز فلکه هرزگرد</label>
+      <span class="param">hp</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="hp" value="0" min="0" max="5000" step="10">
+        <span class="unit">mm</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>تعداد پیچش طناب‌ها روی فلکه کشش</label>
+      <span class="param">α</span>
+      <select id="alpha" class="wide">
+        <option value="1">1</option>
+        <option value="2" selected>2</option>
+      </select>
+    </div>
+
+  </div>
+</div>
+
+<!-- کارت ۴: مشخصات ریل، وزنه تعادل و یراق -->
+<div class="spec-card">
+  <h2 class="card-title"><span class="icon">📏</span> مشخصات ریل، وزنه تعادل و یراق</h2>
+  <div class="fields-grid">
+
+    <div class="spec-field">
+      <label>نوع ریل راهنما</label>
+      <span class="param">Rail Type</span>
+      <select id="railType" class="wide">
+        <option value="T45/A">T45/A</option>
+        <option value="T50/A">T50/A</option>
+        <option value="T70-1/A">T70-1/A</option>
+        <option value="T70-70-9/A">T70-70-9/A</option>
+        <option value="T82/A-B">T82/A-B</option>
+        <option value="T89/A-B" selected>T89/A-B</option>
+        <option value="T90/A-B">T90/A-B</option>
+        <option value="T114/B">T114/B</option>
+        <option value="T125/B">T125/B</option>
+        <option value="T140-1/B">T140-1/B</option>
+        <option value="T127-1/B">T127-1/B</option>
+        <option value="T127-2/B">T127-2/B</option>
+        <option value="TXX/X">TXX/X</option>
+      </select>
+    </div>
+
+    <div class="spec-field">
+      <label>نوع ترمز ایمنی</label>
+      <span class="param">Safety Gear</span>
+      <select id="safetyGearType" class="wide">
+        <option value="تدریجی" selected>تدریجی</option>
+        <option value="غلطکی">غلطکی</option>
+        <option value="لحظه ای">لحظه ای</option>
+      </select>
+    </div>
+
+    <div class="spec-field">
+      <label>بیشترین فاصله بین دو براکت</label>
+      <span class="param">l</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="l" value="1800" min="0" max="5000" step="10">
+        <span class="unit">mm</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>فاصله عمودی بین کفشک‌های بالا و پایین کابین</label>
+      <span class="param">h</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="h" value="3200" min="0" max="5000" step="10">
+        <span class="unit">mm</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>تعداد ریل</label>
+      <span class="param">n</span>
+      <select id="n" class="wide">
+        <option value="2" selected>2</option>
+        <option value="4">4</option>
+      </select>
+    </div>
+
+    <div class="spec-field">
+      <label>ضریب تعادل وزنه (بالانس)</label>
+      <span class="param">q</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="qBalance" value="42.0" min="40" max="55" step="0.5">
+        <span class="unit">%</span>
+      </div>
+    </div>
+    <div class="field-help">
+      ضریب تعادل وزنه (ضریب بالانس) را بر حسب درصد وارد کنید. این مقدار می‌تواند بین ۴۰٪ تا ۵۵٪ باشد.
+      ضریب تعادل بالای ۵۰ درصد پیشنهاد نمی‌گردد، چون هم باعث احتمال افزایش لیزخوردگی در حالت کابین خالی در بالاترین توقف می‌شود و هم انرژی مصرفی آسانسور را افزایش می‌دهد.
+    </div>
+
+    <div class="spec-field">
+      <label>نیروی ریل ناشی از بار تجهیزات جانبی</label>
+      <span class="param">Maux</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="maux" value="0" min="0" max="100000" step="10">
+        <span class="unit">N</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>فاصله مرکز کابین از ریل راهنما در جهت X</label>
+      <span class="param">XC</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="xc" value="-50" min="-5000" max="5000" step="1">
+        <span class="unit">mm</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>فاصله مرکز کابین از ریل راهنما در جهت Y</label>
+      <span class="param">YC</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="yc" value="0" min="-5000" max="5000" step="1">
+        <span class="unit">mm</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>فاصله مرکز جرم کابین از ریل راهنما در جهت X</label>
+      <span class="param">XP</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="xp" value="40" min="-5000" max="5000" step="1">
+        <span class="unit">mm</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>فاصله مرکز جرم کابین از ریل راهنما در جهت Y</label>
+      <span class="param">YP</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="yp" value="40" min="-5000" max="5000" step="1">
+        <span class="unit">mm</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>فاصله مرکز آویز از ریل راهنما در جهت X</label>
+      <span class="param">XS</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="xs" value="0" min="-5000" max="5000" step="1">
+        <span class="unit">mm</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>فاصله مرکز آویز از ریل راهنما در جهت Y</label>
+      <span class="param">YS</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="ys" value="0" min="-5000" max="5000" step="1">
+        <span class="unit">mm</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>فاصله کابین از ریل راهنما در جهت X</label>
+      <span class="param">Xi</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="xi" value="1145" min="0" max="5000" step="1">
+        <span class="unit">mm</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>فاصله کابین از ریل راهنما در جهت Y</label>
+      <span class="param">Yi</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="yi" value="50" min="0" max="5000" step="1">
+        <span class="unit">mm</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- کارت ۵: مشخصات سیم بکسل، کابل تراول و زنجیر جبران -->
+<div class="spec-card">
+  <h2 class="card-title"><span class="icon">🔗</span> مشخصات سیم بکسل، کابل تراول و زنجیر جبران</h2>
+  <div class="fields-grid">
+
+    <div class="spec-field">
+      <label>نوع سیم بکسل</label>
+      <span class="param">Rope Type</span>
+      <select id="ropeType" class="wide">
+        <option value="G-Wolf F819 S-FE">G-Wolf F819 S-FE</option>
+        <option value="G-Wolf F819 W-FE" selected>G-Wolf F819 W-FE</option>
+        <option value="G-Wolf PAWO F3">G-Wolf PAWO F3</option>
+        <option value="G-Wolf PAWO F7">G-Wolf PAWO F7</option>
+        <option value="G-Wolf PAWO F7 S">G-Wolf PAWO F7 S</option>
+        <option value="DRAKO 8x19 S- FC">DRAKO 8x19 S- FC</option>
+        <option value="DRAKO 8x19 W- FC">DRAKO 8x19 W- FC</option>
+        <option value="DRAKO 210 TF">DRAKO 210 TF</option>
+        <option value="DRAKO 250 T">DRAKO 250 T</option>
+        <option value="Other 8x19S-NFC">Other 8x19S-NFC</option>
+        <option value="Other 8x19S-PWRC">Other 8x19S-PWRC</option>
+      </select>
+    </div>
+
+    <div class="spec-field">
+      <label>قطر سیم بکسل</label>
+      <span class="param">dr</span>
+      <select id="dr" class="wide">
+        <option value="6">6</option>
+        <option value="6.5">6.5</option>
+        <option value="8">8</option>
+        <option value="9">9</option>
+        <option value="10" selected>10</option>
+        <option value="11">11</option>
+        <option value="12">12</option>
+        <option value="13">13</option>
+        <option value="16">16</option>
+      </select>
+    </div>
+
+    <div class="spec-field">
+      <label>تعداد طناب‌های تعلیق (سیم بکسل‌ها)</label>
+      <span class="param">nt</span>
+      <select id="nt" class="wide">
+        <option value="3">3</option>
+        <option value="4" selected>4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+        <option value="7">7</option>
+        <option value="8">8</option>
+        <option value="9">9</option>
+        <option value="10">10</option>
+        <option value="11">11</option>
+        <option value="12">12</option>
+      </select>
+    </div>
+
+    <div class="spec-field">
+      <label>ضریب طناب‌بندی (سیستم تعلیق)</label>
+      <span class="param">r</span>
+      <select id="r" class="wide">
+        <option value="1">1</option>
+        <option value="2" selected>2</option>
+      </select>
+    </div>
+
+    <div class="spec-field">
+      <label>تعداد کابل متحرک (تراول کابین)</label>
+      <span class="param">ntc</span>
+      <select id="ntc" class="wide">
+        <option value="1" selected>1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+      </select>
+    </div>
+
+    <div class="spec-field">
+      <label>جرم واحد طول کابل متحرک (تراول کابین)</label>
+      <span class="param">MT</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="mt" value="0.45" min="0" max="20" step="0.01">
+        <span class="unit">kg/m</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>تعداد طناب/زنجیر جبران</label>
+      <span class="param">nc</span>
+      <select id="nc" class="wide">
+        <option value="0" selected>0</option>
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+        <option value="7">7</option>
+        <option value="8">8</option>
+        <option value="9">9</option>
+        <option value="10">10</option>
+      </select>
+    </div>
+
+    <div class="spec-field">
+      <label>جبران‌کننده (Comp)</label>
+      <span class="param">Comp</span>
+      <select id="comp" class="wide">
+        <option value="ندارد" selected>ندارد</option>
+        <option value="دارد">دارد</option>
+      </select>
+    </div>
+
+    <div class="spec-field">
+      <label>جرم واحد طول هر طناب/زنجیر جبران</label>
+      <span class="param">mCR</span>
+      <select id="mcr" class="wide">
+        <option value="10">10</option>
+        <option value="20">20</option>
+        <option value="30">30</option>
+        <option value="40">40</option>
+        <option value="50">50</option>
+        <option value="60">60</option>
+        <option value="70">70</option>
+        <option value="80">80</option>
+        <option value="90" selected>90</option>
+        <option value="100">100</option>
+      </select>
+    </div>
+
+    <div class="spec-field">
+      <label>نیروی اصطکاکی در چاه سمت کابین</label>
+      <span class="param">FRCar</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="frcar" value="200" min="0" max="100000" step="10">
+        <span class="unit">N</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>نیروی اصطکاکی در چاه سمت وزنه تعادل</label>
+      <span class="param">FRCwt</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="frcwt" value="100" min="0" max="100000" step="10">
+        <span class="unit">N</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>شتاب ناشی از توقف اضطراری کابین</label>
+      <span class="param">a</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="a" value="0.5" min="0" max="5" step="0.05">
+        <span class="unit">m/s²</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- کارت ۶: مشخصات فلکه‌های هرزگرد -->
+<div class="spec-card">
+  <h2 class="card-title"><span class="icon">⚙️</span> مشخصات فلکه‌های هرزگرد</h2>
+
+  <div class="fields-grid" style="margin-bottom:12px;">
+    <div class="spec-field">
+      <label>تعداد فلکه‌های با خم معکوس</label>
+      <span class="param">Npr</span>
+      <select id="npr" class="wide">
+        <option value="0" selected>0</option>
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="sub-table">
+      <thead>
+        <tr>
+          <th>محل قرارگیری فلکه</th>
+          <th>جنس فلکه</th>
+          <th>قطر فلکه (mm)</th>
+          <th>تعداد</th>
+        </tr>
+      </thead>
+      <tbody id="pulleysTbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- کارت ۷: درهای کابین -->
+<div class="spec-card">
+  <h2 class="card-title"><span class="icon">🚪</span> درهای کابین</h2>
+  <div class="table-wrap">
+    <table class="sub-table">
+      <thead>
+        <tr>
+          <th style="width:50px;">فعال</th>
+          <th style="width:130px;">موقعیت</th>
+          <th>نوع در</th>
+          <th style="width:120px;">عرض بازشو (mm)</th>
+          <th style="width:120px;">عمق آستانه (mm)</th>
+        </tr>
+      </thead>
+      <tbody id="doorsTbody"></tbody>
+    </table>
+  </div>
+  <div id="doorLimitMsg" style="display:none;" class="note-card danger">
+    ⚠️ حداکثر ۳ درب به‌صورت هم‌زمان مجاز است. برای فعال‌سازی درب چهارم، یکی از درب‌های دیگر را غیرفعال کنید.
+  </div>
+</div>
+
+<div class="save-bar">
+  <div class="status" id="saveStatus">تغییرات به‌صورت خودکار در State ذخیره می‌شود</div>
+  <button class="btn-gold" style="padding:8px 24px; font-size:13px;" onclick="saveAll()">💾 ذخیره</button>
+</div>
+
+<script src="../js/state.js"></script>
+<script>
+// ============================================
+// داده‌های درها
+// ============================================
+const DOOR_TYPES_ORDER = ['bus','telescopic2','telescopic3','center2','center4','center6','center8'];
+const DOOR_TYPES = {
+  'bus':        { name: 'اتوبوسی',         leaf: 45, rate: 0,   factor: 0    },
+  'telescopic2':{ name: 'تلسکوپی ۲ لنگه', leaf: 45, rate: 0.5, factor: 22.5 },
+  'telescopic3':{ name: 'تلسکوپی ۳ لنگه', leaf: 45, rate: 1,   factor: 45   },
+  'center2':    { name: 'سانترال ۲ لنگه', leaf: 45, rate: 0,   factor: 0    },
+  'center4':    { name: 'سانترال ۴ لنگه', leaf: 45, rate: 0.5, factor: 22.5 },
+  'center6':    { name: 'سانترال ۶ لنگه', leaf: 45, rate: 1,   factor: 45   },
+  'center8':    { name: 'سانترال ۸ لنگه', leaf: 45, rate: 1.5, factor: 67.5 }
+};
+
+// ============================================
+// داده‌های فلکه‌ها
+// ============================================
+const PULLEY_DATA = [
+  { location: 'فلکه فاصله انداز سمت کابین (ثابت)', material: 'پلیمری', diameter: 400, count: 1 },
+  { location: 'فلکه فاصله انداز سمت وزنه تعادل (ثابت)', material: 'چدنی', diameter: 400, count: 0 },
+  { location: 'فلکه هرزگرد متصل به کابین (متحرک)', material: 'پلیمری', diameter: 400, count: 2 },
+  { location: 'فلکه هرزگرد روی وزنه تعادل (متحرک)', material: 'پلیمری', diameter: 440, count: 1 }
+];
+const PULLEY_DIAMETERS = [240,320,330,400,410,440,480,520,540,560,580,600];
+const PULLEY_COUNTS = [0,1,2];
+
+// ============================================
+// ساخت جدول فلکه‌ها
+// ============================================
+function buildPulleysTable() {
+  const tbody = document.getElementById('pulleysTbody');
+  tbody.innerHTML = '';
+  PULLEY_DATA.forEach((p, idx) => {
+    const tr = document.createElement('tr');
+    const diaOpts = PULLEY_DIAMETERS.map(d =>
+      `<option value="${d}" ${d === p.diameter ? 'selected' : ''}>${d}</option>`
+    ).join('');
+    const cntOpts = PULLEY_COUNTS.map(c =>
+      `<option value="${c}" ${c === p.count ? 'selected' : ''}>${c}</option>`
+    ).join('');
+    tr.innerHTML = `
+      <td style="text-align:right; font-size:11px;">${p.location}</td>
+      <td>
+        <select id="pulley${idx}Mat" style="width:100%;">
+          <option value="پلیمری" ${p.material === 'پلیمری' ? 'selected' : ''}>پلیمری</option>
+          <option value="چدنی" ${p.material === 'چدنی' ? 'selected' : ''}>چدنی</option>
+          <option value="فولادی" ${p.material === 'فولادی' ? 'selected' : ''}>فولادی</option>
+        </select>
+      </td>
+      <td><select id="pulley${idx}Dia" style="width:100%;">${diaOpts}</select></td>
+      <td><select id="pulley${idx}Count" style="width:100%;">${cntOpts}</select></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+buildPulleysTable();
+
+// ============================================
+// ساخت جدول درها
+// ============================================
+const doorsTbody = document.getElementById('doorsTbody');
+function buildDoorsTable() {
+  doorsTbody.innerHTML = '';
+  AppState.doors.forEach((d, idx) => {
+    const i = idx + 1;
+    const tr = document.createElement('tr');
+    tr.id = 'doorRow' + i;
+    const opts = DOOR_TYPES_ORDER.map(k =>
+      `<option value="${k}" ${k === d.type ? 'selected' : ''}>${DOOR_TYPES[k].name}</option>`
+    ).join('');
+    tr.innerHTML = `
+      <td><input type="checkbox" id="door${i}on" ${d.active ? 'checked' : ''}></td>
+      <td style="font-size:11px; font-weight:700;">${d.position}</td>
+      <td>
+        <select id="door${i}Type" ${d.active ? '' : 'disabled'}>
+          ${opts}
+        </select>
+      </td>
+      <td><input type="number" id="door${i}Width" value="${d.width}" min="600" max="3000" step="50" ${d.active ? '' : 'disabled'}></td>
+      <td><input type="number" id="door${i}DD" value="${d.dd}" min="0" max="300" ${d.active ? '' : 'disabled'}></td>
+    `;
+    doorsTbody.appendChild(tr);
+  });
+  for (let i = 1; i <= 4; i++) {
+    document.getElementById('door' + i + 'on').addEventListener('change', (e) => {
+      const activeCount = [1,2,3,4].filter(k => document.getElementById('door' + k + 'on').checked).length;
+      if (e.target.checked && activeCount > 3) {
+        e.target.checked = false;
+        document.getElementById('doorLimitMsg').style.display = 'block';
+        return;
+      }
+      updateDoorStates();
+      AppState.doors[i-1].active = e.target.checked;
+    });
+    document.getElementById('door' + i + 'Type').addEventListener('change', (e) => {
+      AppState.doors[i-1].type = e.target.value;
+    });
+    document.getElementById('door' + i + 'Width').addEventListener('input', (e) => {
+      AppState.doors[i-1].width = +e.target.value;
+    });
+    document.getElementById('door' + i + 'DD').addEventListener('input', (e) => {
+      AppState.doors[i-1].dd = +e.target.value;
+    });
+  }
+  updateDoorStates();
+}
+function updateDoorStates() {
+  let count = 0;
+  for (let i = 1; i <= 4; i++) {
+    const cb = document.getElementById('door' + i + 'on');
+    const sel = document.getElementById('door' + i + 'Type');
+    const inpW = document.getElementById('door' + i + 'Width');
+    const inpD = document.getElementById('door' + i + 'DD');
+    const tr = document.getElementById('doorRow' + i);
+    const disabled = !cb.checked;
+    sel.disabled = inpW.disabled = inpD.disabled = disabled;
+    tr.classList.toggle('disabled', disabled);
+    if (cb.checked) count++;
+  }
+  document.getElementById('doorLimitMsg').style.display = count >= 3 ? 'block' : 'none';
+}
+buildDoorsTable();
+
+// ============================================
+// اتصال فیلدها به AppState
+// ============================================
+function bindField(id, path, type = 'number') {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('input', () => {
+    let val = el.value;
+    if (type === 'number') val = +val;
+    AppState.set(path, val);
+  });
+  el.addEventListener('change', () => {
+    let val = el.value;
+    if (type === 'number') val = +val;
+    AppState.set(path, val);
+  });
+}
+
+// اطلاعات پروژه
+bindField('fileNo', 'project.fileNo', 'text');
+bindField('nationalId', 'project.nationalId', 'text');
+bindField('inspectionCompany', 'project.inspectionCompany', 'text');
+bindField('address', 'project.address', 'text');
+
+// مشخصات آسانسور
+bindField('liftType', 'lift.type', 'text');
+bindField('stops', 'lift.stops');
+bindField('height', 'lift.height');
+bindField('persons', 'lift.persons');
+bindField('q', 'lift.q');
+bindField('p', 'lift.p');
+bindField('dx', 'lift.dx');
+bindField('dy', 'lift.dy');
+bindField('atotal', 'lift.atotal');
+bindField('vcar', 'lift.vcar', 'text');
+bindField('guideShoeType', 'lift.guideShoeType', 'text');
+
+// موتور و فلکه کشش
+bindField('motorType', 'motor.type', 'text');
+bindField('wout', 'motor.wout');
+bindField('csmax', 'motor.csmax');
+bindField('mgb', 'motor.mgb');
+bindField('dt', 'motor.dt');
+bindField('dp', 'motor.dp');
+bindField('gamma', 'motor.gamma');
+bindField('grooveType', 'motor.grooveType', 'text');
+bindField('beta', 'motor.beta');
+bindField('etaG', 'motor.etaG');
+bindField('rdb', 'motor.rdb');
+bindField('hp', 'motor.hp');
+bindField('alpha', 'motor.alpha');
+
+document.getElementById('grooveHardened').addEventListener('change', e => {
+  AppState.set('motor.grooveHardened', e.target.checked);
+});
+
+// ریل و وزنه تعادل
+bindField('railType', 'rail.type', 'text');
+bindField('safetyGearType', 'rail.safetyGearType', 'text');
+bindField('l', 'rail.l');
+bindField('h', 'rail.h');
+bindField('n', 'rail.n');
+bindField('qBalance', 'rail.qBalance');
+bindField('maux', 'rail.maux');
+bindField('xc', 'rail.xc');
+bindField('yc', 'rail.yc');
+bindField('xp', 'rail.xp');
+bindField('yp', 'rail.yp');
+bindField('xs', 'rail.xs');
+bindField('ys', 'rail.ys');
+bindField('xi', 'rail.xi');
+bindField('yi', 'rail.yi');
+
+// سیم بکسل و کابل
+bindField('ropeType', 'rope.type', 'text');
+bindField('dr', 'rope.dr');
+bindField('nt', 'rope.nt');
+bindField('r', 'rope.r');
+bindField('ntc', 'rope.ntc');
+bindField('mt', 'rope.mt');
+bindField('nc', 'rope.nc');
+bindField('comp', 'rope.comp', 'text');
+bindField('mcr', 'rope.mcr');
+bindField('frcar', 'rope.frCar');
+bindField('frcwt', 'rope.frCwt');
+bindField('a', 'rope.a');
+
+// فلکه‌های هرزگرد
+bindField('npr', 'pulleys.npr');
+PULLEY_DATA.forEach((p, idx) => {
+  document.getElementById('pulley' + idx + 'Mat').addEventListener('change', e => {
+    AppState.pulleys.list[idx].material = e.target.value;
+  });
+  document.getElementById('pulley' + idx + 'Dia').addEventListener('change', e => {
+    AppState.pulleys.list[idx].diameter = +e.target.value;
+  });
+  document.getElementById('pulley' + idx + 'Count').addEventListener('change', e => {
+    AppState.pulleys.list[idx].count = +e.target.value;
+  });
+});
+
+// حالت دستی مساحت
+const manualAreaOn = document.getElementById('manualAreaOn');
+const atotalInput = document.getElementById('atotal');
+manualAreaOn.addEventListener('change', () => {
+  atotalInput.disabled = !manualAreaOn.checked;
+  if (manualAreaOn.checked) atotalInput.focus();
+  AppState.set('lift.manualAreaOn', manualAreaOn.checked);
+});
+
+// ============================================
+// ذخیره
+// ============================================
+function saveAll() {
+  const status = document.getElementById('saveStatus');
+  status.textContent = '✅ تغییرات با موفقیت ذخیره شد';
+  status.classList.add('saved');
+  setTimeout(() => {
+    status.textContent = 'تغییرات به‌صورت خودکار در State ذخیره می‌شود';
+    status.classList.remove('saved');
+  }, 2500);
+}
+</script>
+
+</body>
+</html>

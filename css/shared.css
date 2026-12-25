@@ -1,0 +1,394 @@
+/* ============================================
+   Shared Styles — محاسبات کابین آسانسور
+   پالت: owjnavard.ir (سرمه‌ای + طلایی)
+   فونت: Vazirmatn
+   ============================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100..900&display=swap');
+
+/* متغیرهای رنگ */
+:root {
+  --navy: #0F233C;
+  --navy-mid: #1A355B;
+  --navy-light: #2A4A75;
+  --gold: #F9B81D;
+  --gold-light: #FAD02C;
+  --gold-dark: #D99A0B;
+  --cream: #F4F6F9;
+  --ok-bg: #DDF2E4;
+  --ok-text: #1B5E33;
+  --error-bg: #FDE8E8;
+  --error-text: #922B21;
+  --gray-border: #DDE3EC;
+}
+
+/* پایه */
+* {
+  font-family: 'Vazirmatn', 'Tahoma', sans-serif;
+  box-sizing: border-box;
+}
+body {
+  direction: rtl;
+  font-weight: 400;
+  background-color: var(--cream);
+  color: var(--navy);
+  margin: 0;
+  min-height: 100vh;
+}
+
+/* اسکرول‌بار */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--navy-mid); border-radius: 4px; }
+::-webkit-scrollbar-track { background: #E5E9F0; }
+
+/* ===== هدر صفحه ===== */
+.page-header {
+  background: var(--navy);
+  color: #fff;
+  border-radius: 16px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 4px 16px rgba(15, 35, 60, 0.2);
+}
+.page-header h2 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+}
+.page-header .subtitle {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.7);
+  margin-top: 2px;
+}
+.page-header .badge {
+  background: var(--gold);
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+/* ===== کارت ===== */
+.card {
+  background: #fff;
+  border-radius: 16px;
+  border: 1px solid #E5E9F0;
+  padding: 18px;
+  box-shadow: 0 2px 8px rgba(15, 35, 60, 0.05);
+}
+.card-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--navy);
+  margin: 0 0 12px 0;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--cream);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-title::before {
+  content: '';
+  width: 5px;
+  height: 18px;
+  background: var(--gold);
+  border-radius: 3px;
+  display: inline-block;
+}
+
+/* ===== فیلد ===== */
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  background: rgba(244, 246, 249, 0.7);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+}
+.field-row label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy);
+}
+.field-row .param {
+  font-size: 11px;
+  color: #6B7280;
+  background: #fff;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--gray-border);
+  font-family: monospace;
+}
+.field-row input,
+.field-row select {
+  width: 100px;
+  padding: 6px 8px;
+  border: 2px solid var(--gray-border);
+  border-radius: 8px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 13px;
+  font-family: inherit;
+  transition: border-color 0.2s;
+  background: #fff;
+}
+.field-row input:focus,
+.field-row select:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+.field-row input:disabled,
+.field-row select:disabled {
+  background: #F0F0F0;
+  color: #9CA3AF;
+}
+.field-row input.border-red-500,
+.field-row input.error {
+  border-color: #E74C3C;
+}
+.field-row .unit {
+  font-size: 11px;
+  color: #6B7280;
+  width: 32px;
+}
+.field-row .label-with-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ===== آیکون اطلاعات + پاپ‌اور ===== */
+.info-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--navy);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  border: 2px solid var(--navy);
+  line-height: 1;
+  transition: transform 0.15s;
+}
+.info-btn:hover { transform: scale(1.1); }
+
+.popover {
+  position: absolute;
+  z-index: 50;
+  width: 300px;
+  max-width: 85vw;
+  background: var(--navy);
+  color: #fff;
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 12px;
+  line-height: 1.9;
+  box-shadow: 0 12px 30px rgba(15, 35, 60, 0.35);
+  border: 2px solid var(--gold);
+  display: none;
+}
+.popover.show { display: block; animation: pop 0.18s ease-out; }
+@keyframes pop {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.popover::after {
+  content: '';
+  position: absolute;
+  top: -9px;
+  right: 18px;
+  border-left: 9px solid transparent;
+  border-right: 9px solid transparent;
+  border-bottom: 9px solid var(--gold);
+}
+.popover b { color: var(--gold); }
+
+/* ===== دکمه ===== */
+.btn-gold {
+  background: var(--gold);
+  color: var(--navy);
+  font-weight: 800;
+  font-size: 15px;
+  padding: 12px 40px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(249, 184, 29, 0.35);
+  transition: transform 0.2s, background 0.2s;
+  font-family: inherit;
+}
+.btn-gold:hover {
+  background: var(--gold-dark);
+  transform: translateY(-2px);
+}
+.btn-gold:active { transform: translateY(0); }
+
+/* ===== بنر وضعیت ===== */
+.status-banner {
+  padding: 16px 20px;
+  border-radius: 12px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 15px;
+  margin-bottom: 16px;
+}
+.status-banner.ok {
+  background: var(--ok-bg);
+  border: 2px solid #27AE60;
+  color: var(--ok-text);
+}
+.status-banner.fail {
+  background: var(--error-bg);
+  border: 2px solid #E74C3C;
+  color: var(--error-text);
+}
+.status-banner.warn {
+  background: #FFF8E1;
+  border: 2px solid var(--gold);
+  color: #7D6608;
+}
+
+/* ===== کارت‌های محدوده (Amin/Atotal/Amax) ===== */
+.limits-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.limit-card {
+  background: #fff;
+  border-radius: 16px;
+  border: 2px solid #E5E9F0;
+  padding: 16px;
+  text-align: center;
+  transition: all 0.2s;
+}
+.limit-card .label {
+  font-size: 11px;
+  color: #6B7280;
+  margin-bottom: 4px;
+}
+.limit-card .value {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--navy);
+}
+.limit-card .value .unit {
+  font-size: 11px;
+  color: #9CA3AF;
+  font-weight: 400;
+}
+.limit-card.active-ok {
+  border-color: #27AE60;
+  background: rgba(221, 242, 228, 0.4);
+}
+.limit-card.active-ok .value { color: var(--ok-text); }
+.limit-card.active-fail {
+  border-color: #E74C3C;
+  background: var(--error-bg);
+}
+.limit-card.active-fail .value { color: var(--error-text); }
+
+/* ===== جدول ===== */
+.table-wrap {
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid #E5E9F0;
+}
+.table-basic {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  background: #fff;
+}
+.table-basic thead tr {
+  background: var(--cream);
+  color: var(--navy);
+}
+.table-basic th,
+.table-basic td {
+  border: 1px solid var(--gray-border);
+  padding: 8px 10px;
+  text-align: center;
+}
+.table-basic th {
+  font-weight: 700;
+  font-size: 12px;
+}
+.table-basic tbody tr:hover {
+  background: rgba(244, 246, 249, 0.6);
+}
+.table-basic tr.row-a1 { background: #E8FFE8; }
+.table-basic tr.row-a2 { background: #D0F5D0; }
+.table-basic tr.row-a3 { background: #F8F9FC; }
+.table-basic tr.row-total { background: rgba(249, 184, 29, 0.2); font-weight: 800; }
+
+/* ===== کارت‌های نکته ===== */
+.note-card {
+  background: rgba(15, 35, 60, 0.05);
+  border-right: 4px solid var(--navy);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 13px;
+  color: var(--navy);
+  line-height: 1.9;
+  margin-top: 10px;
+}
+.note-card.gold {
+  background: rgba(249, 184, 29, 0.1);
+  border-right-color: var(--gold);
+}
+.note-card.success {
+  background: var(--ok-bg);
+  border-right-color: #27AE60;
+  color: var(--ok-text);
+}
+.note-card.danger {
+  background: var(--error-bg);
+  border-right-color: #E74C3C;
+  color: var(--error-text);
+}
+.note-card b { font-weight: 700; }
+
+/* ===== چک‌باکس حالت دستی ===== */
+.manual-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--navy);
+  background: #fff;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--gray-border);
+}
+.manual-toggle input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+
+/* ===== تب/دسته‌بندی ===== */
+.section-gap { margin-top: 18px; }
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 768px) {
+  .grid-2 { grid-template-columns: 1fr; }
+  .limits-grid { grid-template-columns: 1fr; }
+}
