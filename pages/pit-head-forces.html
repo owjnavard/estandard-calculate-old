@@ -7,28 +7,41 @@
 
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="../css/shared.css">
+<script src="../js/icons.js"></script>
 
 <style>
   .force-card {
-    background: #fff;
-    border-radius: 14px;
-    border: 2px solid #E5E9F0;
-    padding: 14px;
+    position: relative;
+    overflow: hidden;
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--hairline);
+    padding: 18px 16px;
     text-align: center;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    animation: rise 0.32s ease both;
   }
-  .force-card .label { font-size: 11px; color: #6B7280; margin-bottom: 4px; }
-  .force-card .value { font-size: 22px; font-weight: 800; color: var(--navy); }
-  .force-card .value .unit { font-size: 11px; color: #9CA3AF; font-weight: 400; }
-  .force-card .formula { font-size: 10px; color: #6B7280; margin-top: 4px; font-family: monospace; }
-  .force-card.ok { border-color: #27AE60; background: rgba(221,242,228,0.4); }
-  .force-card.fail { border-color: #E74C3C; background: #FDE8E8; }
+  .force-card::before {
+    content: ''; position: absolute; inset-inline: 0; top: 0; height: 3px;
+    background: linear-gradient(90deg, var(--navy), var(--navy-light));
+  }
+  .force-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .force-card .label { font-size: 11px; color: var(--ink-soft); font-weight: 600; margin-bottom: 6px; line-height: 1.7; }
+  .force-card .value { font-size: 24px; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .force-card .value .unit { font-size: 11px; color: var(--muted); font-weight: 500; }
+  .force-card .formula { font-size: 10px; color: var(--muted); margin-top: 6px; font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  .force-card.ok { border-color: #93D7AF; background: linear-gradient(180deg, #F4FCF7, #E4F8EC); }
+  .force-card.ok::before { background: linear-gradient(90deg, #1E8E52, #7AD89E); }
+  .force-card.fail { border-color: #F0B5AD; background: linear-gradient(180deg, #FEF3F1, var(--error-bg)); }
+  .force-card.fail::before { background: linear-gradient(90deg, #C0392B, #F09184); }
 </style>
 </head>
 <body style="padding:0;">
 
 <div class="page-header">
   <div>
-    <h2>🏗️ محاسبه نیروهای وارد بر کف و سقف چاه</h2>
+    <h2><span class="ic" data-icon="construction" aria-hidden="true"></span>محاسبه نیروهای وارد بر کف و سقف چاه</h2>
     <div class="subtitle">نیروهای وارد بر کف چاهک و سقف موتورخانه</div>
   </div>
   <span class="badge">OWJNAVARD</span>
@@ -36,7 +49,7 @@
 
 <!-- ورودی‌ها -->
 <div class="card" style="margin-bottom:18px;">
-  <h2 class="card-title">📥 ورودی‌های محاسبه (از مشخصات پروژه)</h2>
+  <h2 class="card-title"><span class="ic" data-icon="sliders-horizontal" aria-hidden="true"></span>ورودی‌های محاسبه (از مشخصات پروژه)</h2>
   <div class="grid-2">
     <div class="field-row">
       <label>جرم کابین خالی (P)</label>
@@ -168,7 +181,7 @@
     </div>
   </div>
   <div style="text-align:center; margin-top:14px;">
-    <button class="btn-gold" onclick="calculateForces()">🧮 محاسبه</button>
+    <button class="btn-gold" onclick="calculateForces()"><span class="ic" data-icon="calculator" aria-hidden="true"></span>محاسبه</button>
   </div>
 </div>
 
@@ -202,7 +215,7 @@
 
   <!-- جدول تفصیلی -->
   <div class="card">
-    <h2 class="card-title">📊 جزئیات محاسبات</h2>
+    <h2 class="card-title"><span class="ic" data-icon="chart-column" aria-hidden="true"></span>جزئیات محاسبات</h2>
     <div class="table-wrap">
       <table class="table-basic">
         <thead>

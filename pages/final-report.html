@@ -7,6 +7,7 @@
 
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="../css/shared.css">
+<script src="../js/icons.js"></script>
 
 <style>
   .report-container {
@@ -161,14 +162,14 @@
 
 <div class="page-header">
   <div>
-    <h2>📄 برگه نهایی</h2>
+    <h2><span class="ic" data-icon="clipboard-check" aria-hidden="true"></span>برگه نهایی</h2>
     <div class="subtitle">گزارش چاپی محاسبات استاندارد ۶۳۰۳-۱:۱۳۹۳</div>
   </div>
   <span class="badge">OWJNAVARD</span>
 </div>
 
 <div style="text-align: center; margin-bottom: 14px;">
-  <button class="btn-gold" style="padding: 10px 30px; font-size: 14px;" onclick="window.print()">🖨️ چاپ / ذخیره PDF</button>
+  <button class="btn-gold" style="padding: 10px 30px; font-size: 14px;" onclick="window.print()"><span class="ic" data-icon="printer" aria-hidden="true"></span>چاپ / ذخیره PDF</button>
 </div>
 
 <div class="report-container" id="reportContainer">

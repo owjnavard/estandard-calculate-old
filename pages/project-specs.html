@@ -7,36 +7,44 @@
 
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="../css/shared.css">
+<script src="../js/icons.js"></script>
 
 <style>
   .spec-card {
-    background: #fff;
-    border-radius: 16px;
-    border: 1px solid #E5E9F0;
-    padding: 18px;
-    box-shadow: 0 2px 8px rgba(15, 35, 60, 0.05);
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--hairline);
+    padding: 20px;
+    box-shadow: var(--shadow-sm);
     margin-bottom: 18px;
+    transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    animation: rise 0.32s ease both;
   }
-  .spec-card .card-title {
-    font-size: 14px;
-    font-weight: 800;
-    color: var(--navy);
-    margin: 0 0 14px 0;
-    padding-bottom: 8px;
-    border-bottom: 2px solid var(--cream);
-    display: flex;
-    align-items: center;
-    gap: 8px;
+  .spec-card:hover { border-color: #DAE4F0; box-shadow: var(--shadow-md); }
+  .spec-card .card-title .ic { width: 19px; height: 19px; color: var(--navy-light); }
+
+  /* نشانگر باز/بسته شدن کارت‌ها */
+  .spec-toggle .spec-chevron {
+    font-size: 0;
+    width: 24px; height: 24px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 8px;
+    border: 1px solid var(--hairline);
+    background: var(--surface-soft);
+    color: var(--navy-light);
+    transform: none;
+    transition: background 0.2s ease, color 0.2s ease;
   }
-  .spec-card .card-title::before {
+  .spec-toggle:hover .spec-chevron { background: #EEF4FB; color: var(--navy); }
+  .spec-toggle .spec-chevron::before {
     content: '';
-    width: 5px;
-    height: 18px;
-    background: var(--gold);
-    border-radius: 3px;
-    display: inline-block;
+    width: 7px; height: 7px;
+    border-right: 1.8px solid currentColor;
+    border-bottom: 1.8px solid currentColor;
+    transform: rotate(45deg) translate(-1px, -1px);
   }
-  .spec-card .card-title .icon { font-size: 16px; }
+  .spec-card.collapsed .spec-toggle .spec-chevron { transform: none; }
+  .spec-card.collapsed .spec-toggle .spec-chevron::before { transform: rotate(-45deg) translate(-1px, -1px); }
 
   .fields-grid {
     display: grid;
@@ -54,11 +62,15 @@
     display: grid;
     grid-template-columns: 1fr auto auto;
     align-items: center;
-    gap: 8px;
-    background: rgba(244, 246, 249, 0.7);
-    border-radius: 8px;
-    padding: 8px 12px;
+    gap: 10px;
+    background: var(--surface-soft);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
   }
+  .spec-field:hover { background: var(--surface); border-color: #D6E1EF; box-shadow: 0 10px 22px -18px rgba(14, 33, 56, 0.55); }
+  .spec-field:focus-within { background: var(--surface); border-color: var(--gold); box-shadow: var(--ring); }
   .spec-field label {
     font-size: 12px;
     font-weight: 600;
@@ -73,43 +85,50 @@
   .spec-popover {
     display:none; position:absolute; z-index:60; top:calc(100% + 5px); right:10px;
     width:min(340px, calc(100vw - 48px)); max-width:85vw; padding:12px 14px;
-    border:2px solid var(--gold); border-radius:10px; background:var(--navy); color:#fff;
-    box-shadow:0 10px 26px rgba(15,35,60,.28); font-size:11px; font-weight:500;
+    border:1px solid rgba(246, 181, 30, 0.6); border-radius:14px; background:var(--navy); color:#fff;
+    box-shadow:0 26px 50px -18px rgba(14,33,56,.75); font-size:11px; font-weight:500;
     line-height:1.9; text-align:right; white-space:pre-line;
   }
   .spec-popover.show { display:block; }
   .spec-field .param {
     font-size: 11px;
-    color: #6B7280;
-    background: #fff;
-    padding: 2px 7px;
-    border-radius: 4px;
-    border: 1px solid var(--gray-border);
-    font-family: monospace;
+    color: var(--navy-mid);
+    background: #ECF2F9;
+    padding: 3px 8px;
+    border-radius: 7px;
+    border: 1px solid #D9E4F1;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-weight: 500;
     white-space: nowrap;
   }
   .spec-field input,
   .spec-field select {
     width: 100px;
-    padding: 6px 8px;
-    border: 2px solid var(--gray-border);
-    border-radius: 8px;
+    padding: 7px 8px;
+    border: 1.5px solid var(--gray-border);
+    border-radius: 10px;
     text-align: center;
     font-weight: 700;
     font-size: 12px;
     font-family: inherit;
-    transition: border-color 0.2s;
-    background: #fff;
+    font-variant-numeric: tabular-nums;
+    color: var(--navy);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    background: var(--surface);
+    box-shadow: inset 0 1px 2px rgba(14, 33, 56, 0.04);
   }
   .spec-field input:focus,
   .spec-field select:focus {
     outline: none;
     border-color: var(--gold);
+    box-shadow: var(--ring);
   }
   .spec-field input:disabled,
   .spec-field select:disabled {
-    background: #F0F0F0;
-    color: #9CA3AF;
+    background: #EFF2F6;
+    color: #93A0B3;
+    border-color: #E2E8F0;
+    box-shadow: none;
   }
   .spec-field input.wide { width: 140px; }
   .spec-field select.wide { width: 140px; }
@@ -121,8 +140,8 @@
     text-align: center;
   }
   .spec-field.full-row { grid-column: 1 / -1; }
-  .spec-result { grid-column: 1 / -1; background:#fff; border:1px solid var(--gray-border); border-radius:8px; padding:8px 10px; color:var(--navy); font-size:12px; font-weight:700; line-height:1.8; }
-  .spec-reference { margin:4px 0 12px; padding:10px; border:1px solid var(--gray-border); border-radius:10px; background:#fff; text-align:center; }
+  .spec-result { grid-column: 1 / -1; background:linear-gradient(180deg,#F7FAFE,#EEF4FB); border:1px solid #DCE7F4; border-radius:12px; padding:10px 12px; color:var(--navy); font-size:12px; font-weight:700; line-height:1.8; }
+  .spec-reference { margin:4px 0 12px; padding:12px; border:1px solid var(--hairline); border-radius:14px; background:var(--surface); text-align:center; box-shadow: var(--shadow-sm); }
   .spec-reference img { display:block; max-width:min(100%, 640px); max-height:320px; object-fit:contain; margin:auto; }
   .spec-reference figcaption { margin-top:6px; color:#6B7280; font-size:11px; }
   .spec-field.full-row input {
@@ -134,12 +153,13 @@
   /* راهنمای زیر فیلد */
   .field-help {
     grid-column: 1 / -1;
-    background: rgba(249, 184, 29, 0.12);
+    background: linear-gradient(180deg, #FFFAEE, #FEF5DF);
+    border: 1px solid #F5E2B4;
     border-right: 3px solid var(--gold);
-    border-radius: 6px;
-    padding: 6px 10px;
+    border-radius: 10px;
+    padding: 8px 12px;
     font-size: 11px;
-    color: #7D6608;
+    color: #6F5305;
     line-height: 1.7;
     margin-top: 4px;
   }
@@ -152,13 +172,13 @@
     border-radius: 10px;
     overflow: hidden;
   }
-  .sub-table thead tr { background: var(--cream); color: var(--navy); }
+  .sub-table thead tr { background: linear-gradient(180deg, #F6F9FC, #EDF2F8); color: var(--navy); }
   .sub-table th, .sub-table td {
-    border: 1px solid var(--gray-border);
-    padding: 6px 8px;
+    border: 1px solid var(--hairline);
+    padding: 7px 8px;
     text-align: center;
   }
-  .sub-table th { font-weight: 700; font-size: 11px; }
+  .sub-table th { font-weight: 800; font-size: 11px; }
   .sub-table input[type="text"],
   .sub-table input[type="number"],
   .sub-table select {
@@ -180,17 +200,17 @@
 
   .save-bar {
     position: sticky;
-    bottom: 0;
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(8px);
-    border-radius: 12px;
+    bottom: 12px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(14px);
+    border-radius: 16px;
     padding: 12px 18px;
     margin-top: 18px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    box-shadow: 0 -4px 16px rgba(15, 35, 60, 0.08);
-    border: 1px solid #E5E9F0;
+    box-shadow: 0 18px 40px -24px rgba(14, 33, 56, 0.6);
+    border: 1px solid var(--hairline);
   }
   .save-bar .status { font-size: 12px; color: #6B7280; }
   .save-bar .status.saved { color: var(--ok-text); font-weight: 700; }
@@ -201,7 +221,7 @@
 
 <div class="page-header">
   <div>
-    <h2>📋 مشخصات پروژه</h2>
+    <h2><span class="ic" data-icon="clipboard-list" aria-hidden="true"></span>مشخصات پروژه</h2>
     <div class="subtitle">ثبت اطلاعات پروژه و مشخصات آسانسور</div>
   </div>
   <span class="badge">OWJNAVARD</span>
@@ -209,7 +229,7 @@
 
 <!-- کارت ۱: اطلاعات پروژه -->
 <div class="spec-card">
-  <h2 class="card-title"><span class="icon">📋</span> اطلاعات پروژه</h2>
+  <h2 class="card-title"><span class="ic" data-icon="clipboard-list" aria-hidden="true"></span>اطلاعات پروژه</h2>
   <div class="fields-grid">
     <div class="spec-field">
       <label>شماره پرونده</label>
@@ -236,7 +256,7 @@
 
 <!-- کارت ۲: مشخصات آسانسور و کابین -->
 <div class="spec-card">
-  <h2 class="card-title"><span class="icon">🛗</span> مشخصات آسانسور و کابین</h2>
+  <h2 class="card-title"><span class="ic" data-icon="building-2" aria-hidden="true"></span>مشخصات آسانسور و کابین</h2>
   <div class="fields-grid">
 
     <div class="spec-field">
@@ -381,7 +401,7 @@
 
 <!-- کارت ۳: مشخصات موتور و فلکه کشش -->
 <div class="spec-card">
-  <h2 class="card-title"><span class="icon">⚙️</span> مشخصات موتور و فلکه کشش</h2>
+  <h2 class="card-title"><span class="ic" data-icon="cog" aria-hidden="true"></span>مشخصات موتور و فلکه کشش</h2>
   <div class="fields-grid">
 
     <div class="spec-field">
@@ -558,7 +578,7 @@
 
 <!-- کارت ۴: مشخصات ریل، وزنه تعادل و فواصل مرکز جرم‌ها -->
 <div class="spec-card">
-  <h2 class="card-title"><span class="icon">📏</span> مشخصات ریل، وزنه تعادل و فواصل مرکز جرم‌ها</h2>
+  <h2 class="card-title"><span class="ic" data-icon="ruler" aria-hidden="true"></span>مشخصات ریل، وزنه تعادل و فواصل مرکز جرم‌ها</h2>
   <div class="fields-grid">
 
     <figure class="spec-reference full-row"><img src="assets/excel-reference/car-centers.png" alt="Excel reference geometry"><figcaption>&#1606;&#1605;&#1608;&#1583;&#1575;&#1585; &#1605;&#1585;&#1575;&#1705;&#1586; &#1608; &#1601;&#1608;&#1575;&#1589;&#1604; &#1705;&#1575;&#1576;&#1740;&#1606;</figcaption></figure>
@@ -714,7 +734,7 @@
 
 <!-- کارت ۵: سیم‌بکسل، کابل و زنجیر جبران -->
 <div class="spec-card">
-  <h2 class="card-title"><span class="icon">🔗</span> مشخصات سیم بکسل، کابل تراول و زنجیر جبران</h2>
+  <h2 class="card-title"><span class="ic" data-icon="cable" aria-hidden="true"></span>مشخصات سیم بکسل، کابل تراول و زنجیر جبران</h2>
   <div class="fields-grid">
 
     <div class="spec-field">
@@ -886,7 +906,7 @@
 
 <!-- کارت ۶: مشخصات فلکه‌های هرزگرد -->
 <div class="spec-card">
-  <h2 class="card-title"><span class="icon">⚙️</span> مشخصات فلکه‌های هرزگرد</h2>
+  <h2 class="card-title"><span class="ic" data-icon="disc-3" aria-hidden="true"></span>مشخصات فلکه‌های هرزگرد</h2>
 
   <div class="fields-grid" style="margin-bottom:12px;">
     <div class="spec-field">
@@ -921,7 +941,7 @@
 
 <!-- کارت ۷: درهای کابین -->
 <div class="spec-card">
-  <h2 class="card-title"><span class="icon">🚪</span> درهای کابین</h2>
+  <h2 class="card-title"><span class="ic" data-icon="door-open" aria-hidden="true"></span>درهای کابین</h2>
   <div class="table-wrap">
     <table class="sub-table">
       <thead>
@@ -937,13 +957,13 @@
     </table>
   </div>
   <div id="doorLimitMsg" style="display:none;" class="note-card danger">
-    ⚠️ حداکثر ۳ درب به‌صورت هم‌زمان مجاز است. برای فعال‌سازی درب چهارم، یکی از درب‌های دیگر را غیرفعال کنید.
+    <span class="ic" data-icon="triangle-alert" aria-hidden="true"></span>حداکثر ۳ درب به‌صورت هم‌زمان مجاز است. برای فعال‌سازی درب چهارم، یکی از درب‌های دیگر را غیرفعال کنید.
   </div>
 </div>
 
 <div class="save-bar">
   <div class="status" id="saveStatus">تغییرات به‌صورت خودکار در State ذخیره می‌شود</div>
-  <button class="btn-gold" style="padding:8px 24px; font-size:13px;" onclick="saveAll()">💾 ذخیره</button>
+  <button class="btn-gold" style="padding:8px 24px; font-size:13px;" onclick="saveAll()"><span class="ic" data-icon="save" aria-hidden="true"></span>ذخیره</button>
 </div>
 
 <script src="../js/state.js"></script>

@@ -10,6 +10,7 @@
 
 <!-- استایل مشترک -->
 <link rel="stylesheet" href="../css/shared.css">
+<script src="../js/icons.js"></script>
 </head>
 
 <body>
@@ -17,7 +18,7 @@
 <!-- ===== هدر ===== -->
 <div class="page-header">
   <div>
-    <h2>🧮 محاسبه ظرفیت کابین</h2>
+    <h2><span class="ic" data-icon="calculator" aria-hidden="true"></span>محاسبه ظرفیت کابین</h2>
     <div class="subtitle">بر اساس استاندارد ۶۳۰۳-۱:۱۳۹۳ ویرایش جدید</div>
   </div>
   <span class="badge">OWJNAVARD</span>
@@ -121,7 +122,7 @@
       </table>
     </div>
     <div id="doorLimitMsg" style="display:none;" class="note-card danger">
-      ⚠️ حداکثر ۳ درب به‌صورت هم‌زمان مجاز است. برای فعال‌سازی درب چهارم، یکی از درب‌های دیگر را غیرفعال کنید.
+      <span class="ic" data-icon="triangle-alert" aria-hidden="true"></span>حداکثر ۳ درب به‌صورت هم‌زمان مجاز است. برای فعال‌سازی درب چهارم، یکی از درب‌های دیگر را غیرفعال کنید.
     </div>
   </div>
 
@@ -144,7 +145,7 @@
 
   <!-- دکمه محاسبه -->
   <div style="text-align:center;">
-    <button class="btn-gold" onclick="calculate()">🧮 محاسبه</button>
+    <button class="btn-gold" onclick="calculate()"><span class="ic" data-icon="calculator" aria-hidden="true"></span>محاسبه</button>
   </div>
 
   <!-- نتایج -->
@@ -154,7 +155,7 @@
 
     <!-- جدول تفکیک -->
     <div class="card">
-      <h2 class="card-title">📊 تفکیک مساحت داخلی کابین</h2>
+      <h2 class="card-title"><span class="ic" data-icon="chart-column" aria-hidden="true"></span>تفکیک مساحت داخلی کابین</h2>
       <div class="table-wrap">
         <table class="table-basic">
           <thead>
