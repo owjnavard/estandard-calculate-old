@@ -11,6 +11,7 @@ const Nav = {
     'doors':     'pages/cabin-capacity.html#doors',
     'rail':      'pages/rail-calc.html',
     'rope':      'pages/rope-calc.html',
+    'rope-angle':'pages/rope-angle-calc.html',
     'forces':    'pages/pit-head-forces.html',
     'motor':     'pages/motor-gearbox.html'
   },

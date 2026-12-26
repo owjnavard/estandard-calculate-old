@@ -296,6 +296,10 @@ function calculateAreas(dx, dy, doors) {
 var personsInput = document.getElementById('persons');
 var qInput = document.getElementById('q');
 var minQText = document.getElementById('minQText');
+document.getElementById('dx').value = AppState.lift.dx;
+document.getElementById('dy').value = AppState.lift.dy;
+personsInput.value = AppState.lift.persons;
+qInput.value = AppState.lift.q;
 var qErrorMsg = document.getElementById('qErrorMsg');
 
 function enforceMinQ(showMsg = true) {
@@ -338,6 +342,9 @@ enforceMinQ(false);
 // ============================================
 var manualAreaOn = document.getElementById('manualAreaOn');
 var manualArea = document.getElementById('manualArea');
+manualAreaOn.checked = AppState.lift.manualAreaOn;
+manualArea.value = AppState.lift.atotal;
+manualArea.disabled = !manualAreaOn.checked;
 manualAreaOn.addEventListener('change', () => {
   manualArea.disabled = !manualAreaOn.checked;
   if (manualAreaOn.checked) manualArea.focus();

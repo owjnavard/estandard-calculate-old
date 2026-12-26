@@ -226,16 +226,33 @@ function calculateMotor() {
 // ============================================
 document.addEventListener('DOMContentLoaded', () => {
   if (typeof AppState !== 'undefined') {
-    document.getElementById('inP').value = AppState.lift.p;
-    document.getElementById('inQ').value = AppState.lift.q;
-    document.getElementById('inQBalance').value = AppState.rail.qBalance;
-    document.getElementById('inVcar').value = AppState.lift.vcar;
-    document.getElementById('inR').value = AppState.rope.r;
-    document.getElementById('inWr').value = AppState.rope.nt;
-    document.getElementById('inWout').value = AppState.motor.wout;
-    document.getElementById('inCsmax').value = AppState.motor.csmax;
-    document.getElementById('inEtaG').value = AppState.motor.etaG;
-    document.getElementById('inGuideShoe').value = AppState.lift.guideShoeType;
+    AppState.bindInput('inP', 'lift.p');
+    AppState.bindInput('inQ', 'lift.q');
+    AppState.bindInput('inQBalance', 'rail.qBalance');
+    AppState.bindInput('inVcar', 'lift.vcar');
+    AppState.bindInput('inR', 'rope.r');
+    AppState.bindInput('inWr', 'rope.nt');
+    AppState.bindInput('inWout', 'motor.wout');
+    AppState.bindInput('inCsmax', 'motor.csmax');
+    AppState.bindInput('inEtaG', 'motor.etaG');
+    AppState.bindInput('inGuideShoe', 'lift.guideShoeType', 'text');
+    AppState.bindInput('inMComp', 'rope.mcomp');
+    const derived = AppState.derive();
+    if (derived.mSRtotal === null) {
+      const banner = document.getElementById('statusBanner');
+      banner.className = 'status-banner fail';
+      banner.textContent = 'برای نوع و قطر انتخاب‌شدهٔ سیم‌بکسل داده مرجع موجود نیست.';
+      document.getElementById('results').style.display = 'block';
+      return;
+    }
+    document.getElementById('inMTrav').value = derived.mTrav.toFixed(2);
+    document.getElementById('inMCR').value = derived.mCR.toFixed(2);
+    document.getElementById('inMCR').readOnly = true;
+    document.getElementById('inMSR').value = derived.mSRtotal.toFixed(2);
+    document.getElementById('inMTrav').readOnly = true;
+    document.getElementById('inMSR').readOnly = true;
+    document.getElementById('inNpulley').value = derived.nPulley;
+    document.getElementById('inNpulley').readOnly = true;
   }
   calculateMotor();
 });

@@ -235,15 +235,18 @@ window.onStateUpdate = function() {
 };
 
 function loadInputsFromState() {
+  const derived = AppState.derive();
   document.getElementById('inP').value = AppState.lift.p;
   document.getElementById('inQ').value = AppState.lift.q;
   document.getElementById('inQBalance').value = AppState.rail.qBalance;
   document.getElementById('inR').value = AppState.rope.r;
   document.getElementById('inMgb').value = AppState.motor.mgb;
+  document.getElementById('inMCR').value = derived.mCR.toFixed(2);
+  document.getElementById('inMSR').value = derived.mSRtotal === null ? '' : derived.mSRtotal.toFixed(2);
   document.getElementById('inMaux').value = AppState.rail.maux;
   document.getElementById('inH').value = AppState.lift.height;
-  // mcwt از محاسبه
-  document.getElementById('inMCwt').value = (AppState.lift.p + AppState.rail.qBalance/100 * AppState.lift.q).toFixed(1);
+  document.getElementById('inMCwt').value = derived.mcwt.toFixed(2);
+  ['inMCR', 'inMSR', 'inMCwt'].forEach(id => { document.getElementById(id).readOnly = true; });
 }
 
 // ============================================
@@ -253,12 +256,20 @@ function calculateForces() {
   const P = +document.getElementById('inP').value;
   const Q = +document.getElementById('inQ').value;
   const q = +document.getElementById('inQBalance').value / 100;
-  const MCwt = +document.getElementById('inMCwt').value;
+  const derived = AppState.derive();
+  if (derived.mSRtotal === null) {
+    const banner = document.getElementById('statusBanner');
+    banner.className = 'status-banner fail';
+    banner.textContent = 'برای نوع و قطر انتخاب‌شدهٔ سیم‌بکسل داده مرجع موجود نیست.';
+    document.getElementById('results').style.display = 'block';
+    return;
+  }
+  const MCwt = derived.mcwt;
   const Mgb = +document.getElementById('inMgb').value;
-  const MCR = +document.getElementById('inMCR').value;
+  const MCR = derived.mCR;
   const MComp = +document.getElementById('inMComp').value;
   const r = +document.getElementById('inR').value;
-  const MSR = +document.getElementById('inMSR').value;
+  const MSR = derived.mSRtotal || 0;
   const K2 = +document.getElementById('inK2').value;
   const K3 = +document.getElementById('inK3').value;
   const Maux = +document.getElementById('inMaux').value;
@@ -332,7 +343,17 @@ function calculateForces() {
 // بارگذاری اولیه
 // ============================================
 window.addEventListener('DOMContentLoaded', () => {
-  if (typeof AppState !== 'undefined') loadInputsFromState();
+  if (typeof AppState !== 'undefined') {
+    loadInputsFromState();
+    AppState.bindInput('inP', 'lift.p');
+    AppState.bindInput('inQ', 'lift.q');
+    AppState.bindInput('inQBalance', 'rail.qBalance');
+    AppState.bindInput('inR', 'rope.r');
+    AppState.bindInput('inMgb', 'motor.mgb');
+    AppState.bindInput('inMComp', 'rope.mcomp');
+    AppState.bindInput('inMaux', 'rail.maux');
+    AppState.bindInput('inH', 'lift.height');
+  }
   calculateForces();
 });
 </script>

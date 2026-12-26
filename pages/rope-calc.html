@@ -199,17 +199,26 @@ function calculateRope() {
   const hP = +document.getElementById('inHp').value;
   const alpha = +document.getElementById('inAlpha').value;
   const Vcar = +document.getElementById('inVcar').value;
-  const MTrav = +document.getElementById('inMtrav').value;
+  const derived = AppState.derive();
+  const MTrav = derived.mTrav;
   const FRCar = +document.getElementById('inFrCar').value;
   const FRCwt = +document.getElementById('inFrCwt').value;
   const a = +document.getElementById('inA').value;
-  const MCR = +document.getElementById('inMcr').value;
+  const MCR = derived.mCR;
   const MComp = +document.getElementById('inMcomp').value;
   const Npr = +document.getElementById('inNpr').value;
   const Nps = +document.getElementById('inNps').value;
   const Dp = +document.getElementById('inDp').value;
   const Neqt = +document.getElementById('inNeqt').value;
   const Mp = +document.getElementById('inMp').value;
+
+  if (!(mSR > 0) || !(FSR_min > 0)) {
+    const banner = document.getElementById('statusBanner');
+    banner.className = 'status-banner fail';
+    banner.textContent = 'برای این نوع و قطر سیم‌بکسل، داده مرجع جرم واحد طول و بار گسیختگی ثبت نشده است.';
+    document.getElementById('results').style.display = 'block';
+    return;
+  }
 
   // محاسبه‌های پایه
   const MSR = H * nS * mSR;
@@ -437,24 +446,34 @@ function calculateRope() {
 // ============================================
 window.addEventListener('DOMContentLoaded', () => {
   if (typeof AppState !== 'undefined') {
-    document.getElementById('inP').value = AppState.lift.p;
-    document.getElementById('inQ').value = AppState.lift.q;
-    document.getElementById('inQBalance').value = AppState.rail.qBalance;
-    document.getElementById('inH').value = AppState.lift.height;
-    document.getElementById('inR').value = AppState.rope.r;
-    document.getElementById('inNS').value = AppState.rope.nt;
-    document.getElementById('inDr').value = AppState.rope.dr;
-    document.getElementById('inMtrav').value = AppState.rope.mt;
-    document.getElementById('inFrCar').value = AppState.rope.frCar;
-    document.getElementById('inFrCwt').value = AppState.rope.frCwt;
-    document.getElementById('inA').value = AppState.rope.a;
-    document.getElementById('inDt').value = AppState.motor.dt;
-    document.getElementById('inGrooveType').value = AppState.motor.grooveType;
-    document.getElementById('inGamma').value = AppState.motor.gamma;
-    document.getElementById('inBeta').value = AppState.motor.beta;
-    document.getElementById('inHardened').checked = AppState.motor.grooveHardened;
-    document.getElementById('inVcar').value = AppState.lift.vcar;
-    document.getElementById('inNpr').value = AppState.pulleys.npr;
+    AppState.bindInput('inP', 'lift.p');
+    AppState.bindInput('inQ', 'lift.q');
+    AppState.bindInput('inQBalance', 'rail.qBalance');
+    AppState.bindInput('inH', 'lift.height');
+    AppState.bindInput('inR', 'rope.r');
+    AppState.bindInput('inNS', 'rope.nt');
+    AppState.bindInput('inDr', 'rope.dr');
+    AppState.bindInput('inFrCar', 'rope.frCar');
+    AppState.bindInput('inFrCwt', 'rope.frCwt');
+    AppState.bindInput('inA', 'rope.a');
+    AppState.bindInput('inAlpha', 'rope.alpha');
+    AppState.bindInput('inMcomp', 'rope.mcomp');
+    AppState.bindInput('inDt', 'motor.dt');
+    AppState.bindInput('inGrooveType', 'motor.grooveType', 'text');
+    AppState.bindInput('inGamma', 'motor.gamma');
+    AppState.bindInput('inBeta', 'motor.beta');
+    AppState.bindInput('inHardened', 'motor.grooveHardened');
+    AppState.bindInput('inVcar', 'lift.vcar');
+    AppState.bindInput('inNpr', 'pulleys.npr');
+    const derived = AppState.derive();
+    document.getElementById('inMtrav').value = derived.mTrav.toFixed(2);
+    document.getElementById('inMcr').value = derived.mCR.toFixed(2);
+    document.getElementById('inMcr').readOnly = true;
+    document.getElementById('inMtrav').readOnly = true;
+    document.getElementById('inMsr').value = derived.mSR === null ? '' : derived.mSR;
+    document.getElementById('inFsrmin').value = derived.fSRmin === null ? '' : derived.fSRmin;
+    document.getElementById('inMsr').readOnly = true;
+    document.getElementById('inFsrmin').readOnly = true;
   }
   calculateRope();
 });

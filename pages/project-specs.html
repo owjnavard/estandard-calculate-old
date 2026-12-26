@@ -43,9 +43,14 @@
     grid-template-columns: repeat(2, 1fr);
     gap: 10px;
   }
+  .spec-card > [hidden] { display: none !important; }
+  .groove-diagrams { display:flex; justify-content:center; align-items:center; gap:18px; flex-wrap:wrap; }
+  .groove-diagrams img { width:min(220px, 42vw); height:140px; object-fit:contain; }
+  .mcr-calculated { display:block; grid-column:1/-1; padding:4px 10px 0; color:#526071; font-size:11px; }
   @media (max-width: 700px) { .fields-grid { grid-template-columns: 1fr; } }
 
   .spec-field {
+    position: relative;
     display: grid;
     grid-template-columns: 1fr auto auto;
     align-items: center;
@@ -60,6 +65,19 @@
     color: var(--navy);
     line-height: 1.5;
   }
+  .table-info { width:17px; height:17px; font-size:10px; vertical-align:middle; }
+  .table-wrap th { position:relative; }
+  .spec-field .label-with-info { display:flex; align-items:center; gap:7px; min-width:0; }
+  .spec-field .label-with-info label { flex:1; }
+  .spec-field .info-btn { flex:0 0 auto; width:19px; height:19px; font-size:11px; }
+  .spec-popover {
+    display:none; position:absolute; z-index:60; top:calc(100% + 5px); right:10px;
+    width:min(340px, calc(100vw - 48px)); max-width:85vw; padding:12px 14px;
+    border:2px solid var(--gold); border-radius:10px; background:var(--navy); color:#fff;
+    box-shadow:0 10px 26px rgba(15,35,60,.28); font-size:11px; font-weight:500;
+    line-height:1.9; text-align:right; white-space:pre-line;
+  }
+  .spec-popover.show { display:block; }
   .spec-field .param {
     font-size: 11px;
     color: #6B7280;
@@ -103,6 +121,10 @@
     text-align: center;
   }
   .spec-field.full-row { grid-column: 1 / -1; }
+  .spec-result { grid-column: 1 / -1; background:#fff; border:1px solid var(--gray-border); border-radius:8px; padding:8px 10px; color:var(--navy); font-size:12px; font-weight:700; line-height:1.8; }
+  .spec-reference { margin:4px 0 12px; padding:10px; border:1px solid var(--gray-border); border-radius:10px; background:#fff; text-align:center; }
+  .spec-reference img { display:block; max-width:min(100%, 640px); max-height:320px; object-fit:contain; margin:auto; }
+  .spec-reference figcaption { margin-top:6px; color:#6B7280; font-size:11px; }
   .spec-field.full-row input {
     width: 100%;
     text-align: right;
@@ -242,26 +264,28 @@
       <div style="display:flex; align-items:center; gap:6px;">
         <input type="number" id="height" value="28.80" min="3" max="300" step="0.1">
         <span class="unit">m</span>
+        <label class="manual-toggle" style="padding:2px 8px; font-size:11px;"><input type="checkbox" id="heightManual"> &#1583;&#1587;&#1578;&#1740;</label>
       </div>
     </div>
 
     <div class="spec-field">
-      <label>تعداد مسافر</label>
+      <label>ظرفیت تعداد مسافر</label>
       <span class="param">Persons</span>
       <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="persons" value="6" min="1" max="50" step="1">
+        <input type="number" id="persons" value="10" min="1" max="50" step="1">
         <span class="unit">نفر</span>
       </div>
     </div>
 
     <div class="spec-field">
-      <label>بار نامی</label>
+      <label>ظرفیت بار نامی</label>
       <span class="param">Q</span>
       <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="q" value="450" min="100" max="10000" step="5">
+        <input type="number" id="q" value="800" min="75" max="10000" step="5">
         <span class="unit">Kg</span>
       </div>
     </div>
+    <div id="capacitySyncMessage" class="capacity-sync" aria-live="polite"></div>
 
     <div class="spec-field">
       <label>جرم کابین خالی و اجزای متصل به آن</label>
@@ -276,7 +300,7 @@
       <label>عمق کابین</label>
       <span class="param">Dₓ</span>
       <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="dx" value="1000" min="500" max="5000">
+        <input type="number" id="dx" value="1350" min="500" max="5000">
         <span class="unit">mm</span>
       </div>
     </div>
@@ -285,7 +309,7 @@
       <label>عرض کابین</label>
       <span class="param">Dᵧ</span>
       <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="dy" value="1100" min="500" max="5000">
+        <input type="number" id="dy" value="1400" min="500" max="5000">
         <span class="unit">mm</span>
       </div>
     </div>
@@ -294,7 +318,7 @@
       <label>جمع مساحت مفید داخل کابین</label>
       <span class="param">Atotal</span>
       <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="atotal" value="1.215" min="0.1" max="100" step="0.001" disabled>
+        <input type="number" id="atotal" value="1.964" min="0.1" max="100" step="0.001" disabled>
         <span class="unit">m²</span>
         <label class="manual-toggle" style="padding:2px 8px; font-size:11px;">
           <input type="checkbox" id="manualAreaOn">
@@ -332,6 +356,24 @@
         <option value="لغزشی با روغن" selected>لغزشی با روغن</option>
         <option value="غلطکی">غلطکی</option>
       </select>
+    </div>
+
+    <div class="spec-field">
+      <label>اورهد (ارتفاع بالاسری)</label>
+      <span class="param">OH</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="oh" value="3700" min="0" max="20000" step="10">
+        <span class="unit">mm</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>عمق چاهک</label>
+      <span class="param">Pit</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="pitDepth" value="1400" min="0" max="10000" step="10">
+        <span class="unit">mm</span>
+      </div>
     </div>
 
   </div>
@@ -430,6 +472,14 @@
       </select>
     </div>
 
+    <figure class="spec-reference full-row groove-reference">
+      <div class="groove-diagrams">
+        <img src="assets/excel-reference/image39.png" alt="نمونه شیار فلکه کشش، نمای مقطع اول">
+        <img src="assets/excel-reference/image40.png" alt="نمونه شیار فلکه کشش، نمای مقطع دوم">
+      </div>
+      <figcaption>&#1606;&#1605;&#1608;&#1606;&#1607; &#1588;&#1705;&#1604; &#1605;&#1602;&#1591;&#1593; &#1588;&#1740;&#1575;&#1585;&#1607;&#1575;&#1740; &#1601;&#1604;&#1705;&#1607; &#1705;&#1588;&#1588; &#1575;&#1586; &#1601;&#1575;&#1740;&#1604; &#1575;&#1705;&#1587;&#1604;</figcaption>
+    </figure>
+
     <div class="spec-field">
       <label>سخت کاری شیار</label>
       <span class="param">Hardened</span>
@@ -447,7 +497,7 @@
         <option value="90">90°</option>
         <option value="95">95°</option>
         <option value="96">96°</option>
-        <option value="97" selected>97°</option>
+        <option value="97.2" selected>97.2°</option>
         <option value="100">100°</option>
         <option value="102">102°</option>
         <option value="105">105°</option>
@@ -465,10 +515,10 @@
     </div>
 
     <div class="spec-field">
-      <label>فاصله افقی بکشال‌های کابین و وزنه (شکل روبرو)</label>
+      <label>فاصله افقی بکسل‌های کابین و وزنه (شکل روبرو)</label>
       <span class="param">RDB</span>
       <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="rdb" value="0" min="0" max="2000" step="10">
+        <input type="number" id="rdb" value="700" min="0" max="2000" step="10">
         <span class="unit">mm</span>
       </div>
     </div>
@@ -477,28 +527,41 @@
       <label>فاصله عمودی مرکز فلکه کشش تا مرکز فلکه هرزگرد</label>
       <span class="param">hp</span>
       <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="hp" value="0" min="0" max="5000" step="10">
+        <input type="number" id="hp" value="800" min="0" max="5000" step="10">
         <span class="unit">mm</span>
       </div>
     </div>
 
     <div class="spec-field">
       <label>تعداد پیچش طناب‌ها روی فلکه کشش</label>
-      <span class="param">α</span>
+      <span class="param">تعداد پیچش</span>
       <select id="alpha" class="wide">
         <option value="1">1</option>
-        <option value="2" selected>2</option>
+        <option value="1" selected>1</option>
+        <option value="2">2</option>
       </select>
+    </div>
+
+    <figure class="spec-reference full-row"><img src="assets/excel-reference/rope-angle-single.png" alt="Excel rope wrap geometry"><figcaption>&#1606;&#1605;&#1608;&#1583;&#1575;&#1585; &#1607;&#1606;&#1583;&#1587;&#1607; &#1605;&#1581;&#1575;&#1587;&#1576;&#1607; &#1586;&#1575;&#1608;&#1740;&#1607; &#1662;&#1740;&#1670;&#1588;</figcaption></figure>
+    <div class="spec-field">
+      <label>زاویه پیچش طناب‌ها روی فلکه کشش</label>
+      <span class="param">α</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="ropeAlpha" value="180" min="1" max="720" step="1">
+        <label class="manual-toggle" style="padding:2px 8px; font-size:11px;"><input type="checkbox" id="alphaManual"> &#1583;&#1587;&#1578;&#1740;</label>
+        <span class="unit">درجه</span>
+      </div>
     </div>
 
   </div>
 </div>
 
-<!-- کارت ۴: مشخصات ریل، وزنه تعادل و یراق -->
+<!-- کارت ۴: مشخصات ریل، وزنه تعادل و فواصل مرکز جرم‌ها -->
 <div class="spec-card">
-  <h2 class="card-title"><span class="icon">📏</span> مشخصات ریل، وزنه تعادل و یراق</h2>
+  <h2 class="card-title"><span class="icon">📏</span> مشخصات ریل، وزنه تعادل و فواصل مرکز جرم‌ها</h2>
   <div class="fields-grid">
 
+    <figure class="spec-reference full-row"><img src="assets/excel-reference/car-centers.png" alt="Excel reference geometry"><figcaption>&#1606;&#1605;&#1608;&#1583;&#1575;&#1585; &#1605;&#1585;&#1575;&#1705;&#1586; &#1608; &#1601;&#1608;&#1575;&#1589;&#1604; &#1705;&#1575;&#1576;&#1740;&#1606;</figcaption></figure>
     <div class="spec-field">
       <label>نوع ریل راهنما</label>
       <span class="param">Rail Type</span>
@@ -563,10 +626,6 @@
         <input type="number" id="qBalance" value="42.0" min="40" max="55" step="0.5">
         <span class="unit">%</span>
       </div>
-    </div>
-    <div class="field-help">
-      ضریب تعادل وزنه (ضریب بالانس) را بر حسب درصد وارد کنید. این مقدار می‌تواند بین ۴۰٪ تا ۵۵٪ باشد.
-      ضریب تعادل بالای ۵۰ درصد پیشنهاد نمی‌گردد، چون هم باعث احتمال افزایش لیزخوردگی در حالت کابین خالی در بالاترین توقف می‌شود و هم انرژی مصرفی آسانسور را افزایش می‌دهد.
     </div>
 
     <div class="spec-field">
@@ -653,7 +712,7 @@
   </div>
 </div>
 
-<!-- کارت ۵: مشخصات سیم بکسل، کابل تراول و زنجیر جبران -->
+<!-- کارت ۵: سیم‌بکسل، کابل و زنجیر جبران -->
 <div class="spec-card">
   <h2 class="card-title"><span class="icon">🔗</span> مشخصات سیم بکسل، کابل تراول و زنجیر جبران</h2>
   <div class="fields-grid">
@@ -694,7 +753,7 @@
 
     <div class="spec-field">
       <label>تعداد طناب‌های تعلیق (سیم بکسل‌ها)</label>
-      <span class="param">nt</span>
+      <span class="param">ns</span>
       <select id="nt" class="wide">
         <option value="3">3</option>
         <option value="4" selected>4</option>
@@ -720,7 +779,7 @@
 
     <div class="spec-field">
       <label>تعداد کابل متحرک (تراول کابین)</label>
-      <span class="param">ntc</span>
+      <span class="param">nt</span>
       <select id="ntc" class="wide">
         <option value="1" selected>1</option>
         <option value="2">2</option>
@@ -756,7 +815,7 @@
     </div>
 
     <div class="spec-field">
-      <label>جبران‌کننده (Comp)</label>
+      <label>طناب/زنجیر جبران</label>
       <span class="param">Comp</span>
       <select id="comp" class="wide">
         <option value="ندارد" selected>ندارد</option>
@@ -767,18 +826,32 @@
     <div class="spec-field">
       <label>جرم واحد طول هر طناب/زنجیر جبران</label>
       <span class="param">mCR</span>
-      <select id="mcr" class="wide">
-        <option value="10">10</option>
-        <option value="20">20</option>
-        <option value="30">30</option>
-        <option value="40">40</option>
-        <option value="50">50</option>
-        <option value="60">60</option>
-        <option value="70">70</option>
-        <option value="80">80</option>
-        <option value="90" selected>90</option>
-        <option value="100">100</option>
-      </select>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <select id="mcr" class="wide"><option value="0.5">0.5</option><option value="0.8">0.8</option><option value="1">1</option><option value="1.2">1.2</option><option value="1.5">1.5</option><option value="1.8">1.8</option><option value="2.2">2.2</option><option value="3">3</option><option value="3.2">3.2</option><option value="4.2">4.2</option></select>
+        <span class="unit">kg/m</span>
+      </div>
+      <small id="mcrCalculated" class="mcr-calculated" aria-live="polite"></small>
+    </div>
+
+    <div class="spec-field"><label>&#1583;&#1585;&#1589;&#1583; &#1608;&#1575;&#1602;&#1593;&#1740; &#1580;&#1576;&#1585;&#1575;&#1606;</label><span class="param">F63</span><output id="compActual" class="spec-result">&#8212;</output></div>
+    <div class="spec-field full-row"><label>&#1608;&#1590;&#1593;&#1740;&#1578; &#1608;&#1586;&#1606; &#1580;&#1576;&#1585;&#1575;&#1606;</label><span class="param">F64</span><output id="compStatus" class="spec-result">&#8212;</output></div>
+    <div class="spec-field"><label>&#1583;&#1585;&#1589;&#1583; &#1580;&#1576;&#1585;&#1575;&#1606; &#1605;&#1608;&#1585;&#1583; &#1606;&#1740;&#1575;&#1586;</label><span class="param">G63</span><input type="number" id="compTarget" class="wide" min="10" max="100" step="1" value="90"></div>
+    <div class="spec-field">
+      <label>جرم وسیله تأمین کشش شامل جرم فلکه‌ها</label>
+      <span class="param">MComp</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="mcomp" value="0" min="0" max="100000" step="0.1">
+        <span class="unit">kg</span>
+      </div>
+    </div>
+
+    <div class="spec-field">
+      <label>جرم کاهش‌یافته فلکه‌ی کشش طناب جبران</label>
+      <span class="param">mPTD</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="mptd" value="0" min="0" max="100000" step="0.1">
+        <span class="unit">kg</span>
+      </div>
     </div>
 
     <div class="spec-field">
@@ -835,10 +908,10 @@
     <table class="sub-table">
       <thead>
         <tr>
-          <th>محل قرارگیری فلکه</th>
-          <th>جنس فلکه</th>
-          <th>قطر فلکه (mm)</th>
-          <th>تعداد</th>
+          <th>محل قرارگیری فلکه <button type="button" class="info-btn table-info" data-table-help="موقعیت فلکه را مطابق چیدمان آسانسور انتخاب کنید.">i</button></th>
+          <th>جنس فلکه <button type="button" class="info-btn table-info" data-table-help="جنس فلکه را مطابق مشخصات سازنده انتخاب کنید.">i</button></th>
+          <th>قطر فلکه (mm) <button type="button" class="info-btn table-info" data-table-help="قطر فلکه را بر حسب میلی‌متر انتخاب کنید. در اکسل برای فلکه‌های فاصله‌انداز، قطر باید دست‌کم ۴۰ برابر قطر سیم‌بکسل باشد.">i</button></th>
+          <th>تعداد <button type="button" class="info-btn table-info" data-table-help="تعداد فلکه‌های هر ردیف را وارد کنید. تعداد فلکه ثابت سمت کابین و سمت وزنه، و فلکه‌های متحرک متصل به کابین یا وزنه در شیت اکسل هر کدام راهنمای جدا دارند.">i</button></th>
         </tr>
       </thead>
       <tbody id="pulleysTbody"></tbody>
@@ -853,11 +926,11 @@
     <table class="sub-table">
       <thead>
         <tr>
-          <th style="width:50px;">فعال</th>
+          <th style="width:50px;">فعال <button type="button" class="info-btn table-info" data-table-help="برای منظور کردن این در در مساحت مفید کابین، آن را فعال کنید.">i</button></th>
           <th style="width:130px;">موقعیت</th>
-          <th>نوع در</th>
-          <th style="width:120px;">عرض بازشو (mm)</th>
-          <th style="width:120px;">عمق آستانه (mm)</th>
+          <th>نوع در <button type="button" class="info-btn table-info" data-table-help="نوع بازشوی این در کابین را از فهرست انتخاب کنید.">i</button></th>
+          <th style="width:120px;">عرض بازشو (mm) <button type="button" class="info-btn table-info" data-table-help="برای محاسبه مساحت جلوی آستانه، در را فعال و عرض بازشوی آن را بر حسب میلی‌متر وارد کنید.">i</button></th>
+          <th style="width:120px;">عمق آستانه (mm) <button type="button" class="info-btn table-info" data-table-help="عمق آستانه جلوی این در کابین را بر حسب میلی‌متر وارد کنید.">i</button></th>
         </tr>
       </thead>
       <tbody id="doorsTbody"></tbody>
@@ -892,12 +965,7 @@ const DOOR_TYPES = {
 // ============================================
 // داده‌های فلکه‌ها
 // ============================================
-const PULLEY_DATA = [
-  { location: 'فلکه فاصله انداز سمت کابین (ثابت)', material: 'پلیمری', diameter: 400, count: 1 },
-  { location: 'فلکه فاصله انداز سمت وزنه تعادل (ثابت)', material: 'چدنی', diameter: 400, count: 0 },
-  { location: 'فلکه هرزگرد متصل به کابین (متحرک)', material: 'پلیمری', diameter: 400, count: 2 },
-  { location: 'فلکه هرزگرد روی وزنه تعادل (متحرک)', material: 'پلیمری', diameter: 440, count: 1 }
-];
+const PULLEY_DATA = AppState.pulleys.list;
 const PULLEY_DIAMETERS = [240,320,330,400,410,440,480,520,540,560,580,600];
 const PULLEY_COUNTS = [0,1,2];
 
@@ -921,7 +989,6 @@ function buildPulleysTable() {
         <select id="pulley${idx}Mat" style="width:100%;">
           <option value="پلیمری" ${p.material === 'پلیمری' ? 'selected' : ''}>پلیمری</option>
           <option value="چدنی" ${p.material === 'چدنی' ? 'selected' : ''}>چدنی</option>
-          <option value="فولادی" ${p.material === 'فولادی' ? 'selected' : ''}>فولادی</option>
         </select>
       </td>
       <td><select id="pulley${idx}Dia" style="width:100%;">${diaOpts}</select></td>
@@ -1004,15 +1071,17 @@ buildDoorsTable();
 function bindField(id, path, type = 'number') {
   const el = document.getElementById(id);
   if (!el) return;
+  const current = AppState.get(path);
+  if (current !== undefined && current !== null) el.value = current;
   el.addEventListener('input', () => {
     let val = el.value;
-    if (type === 'number') val = +val;
-    AppState.set(path, val);
+    if (type === 'number') val = val === '' ? null : +val;
+    if (val !== null) AppState.set(path, val);
   });
   el.addEventListener('change', () => {
     let val = el.value;
-    if (type === 'number') val = +val;
-    AppState.set(path, val);
+    if (type === 'number') val = val === '' ? null : +val;
+    if (val !== null) AppState.set(path, val);
   });
 }
 
@@ -1034,6 +1103,8 @@ bindField('dy', 'lift.dy');
 bindField('atotal', 'lift.atotal');
 bindField('vcar', 'lift.vcar', 'text');
 bindField('guideShoeType', 'lift.guideShoeType', 'text');
+bindField('oh', 'lift.oh');
+bindField('pitDepth', 'lift.pitDepth');
 
 // موتور و فلکه کشش
 bindField('motorType', 'motor.type', 'text');
@@ -1050,6 +1121,7 @@ bindField('rdb', 'motor.rdb');
 bindField('hp', 'motor.hp');
 bindField('alpha', 'motor.alpha');
 
+document.getElementById('grooveHardened').checked = AppState.motor.grooveHardened;
 document.getElementById('grooveHardened').addEventListener('change', e => {
   AppState.set('motor.grooveHardened', e.target.checked);
 });
@@ -1081,12 +1153,146 @@ bindField('mt', 'rope.mt');
 bindField('nc', 'rope.nc');
 bindField('comp', 'rope.comp', 'text');
 bindField('mcr', 'rope.mcr');
+bindField('mcomp', 'rope.mcomp');
+bindField('mptd', 'rope.mptd');
+bindField('ropeAlpha', 'rope.alpha');
 bindField('frcar', 'rope.frCar');
 bindField('frcwt', 'rope.frCwt');
 bindField('a', 'rope.a');
 
 // فلکه‌های هرزگرد
 bindField('npr', 'pulleys.npr');
+
+// راهنمای ورودی‌ها، استخراج‌شده از پیام‌های راهنمای شیت «ورودی ها» در فایل EN-81 V6.00+fani
+const FIELD_HELP = {
+  fileNo: 'شماره پرونده پروژه را برای شناسایی این محاسبه وارد کنید.',
+  nationalId: 'شناسه ملی آسانسور را مطابق پرونده بازرسی وارد کنید.',
+  inspectionCompany: 'نام شرکت بازرسی آسانسور را وارد کنید.',
+  address: 'آدرس و مشخصات شناسایی پروژه را وارد کنید.',
+  liftType: 'نوع کاربری آسانسور را انتخاب کنید: مسافری برای جابه‌جایی مسافر، باری‌ـ‌مسافری برای جابه‌جایی بار، یا بارگیری با وسیله سنگین در صورتی که وزن وسیله در بار نامی منظور نشده باشد.',
+  stops: 'تعداد ایستگاه‌ها را مشخص کنید. ارتفاع مسیر با فرض متوسط ۳٫۲ متر برای هر طبقه برآورد می‌شود و می‌توانید طول مسیر را جداگانه اصلاح کنید.',
+  height: 'ارتفاع مسیر حرکت، یعنی فاصله عمودی آستانه پایین‌ترین ایستگاه تا آستانه بالاترین ایستگاه را بر حسب متر وارد کنید.',
+  persons: 'حداکثر تعداد مسافر مجاز را وارد کنید. این مقدار حداقل مساحت مجاز داخل کابین را تعیین می‌کند.',
+  q: 'حداکثر بار نامی مجاز را بر حسب کیلوگرم وارد کنید. مقدار باید دست‌کم برابر تعداد مسافر ضرب‌در ۷۵ کیلوگرم باشد و حداکثر مساحت مجاز کابین را تعیین می‌کند.',
+  p: 'جرم کابین خالی و اجزایی را که همواره همراه کابین هستند، از جمله یوک و درهای کابین، بر حسب کیلوگرم وارد کنید.',
+  dx: 'عمق داخل کابین را بر حسب میلی‌متر وارد کنید.',
+  dy: 'عرض داخل کابین را بر حسب میلی‌متر وارد کنید.',
+  atotal: 'برای کابین غیرمستطیل، مجموع مساحت مفید داخل کابین، جلوی آستانه درها و فرورفتگی لته کندرو را دستی وارد کنید. برای محاسبه خودکار، حالت ورود دستی را خاموش کنید.',
+  vcar: 'سرعت نامی‌ای را که آسانسور برای آن طراحی شده بر حسب متر بر ثانیه انتخاب کنید.',
+  guideShoeType: 'نوع کفشک راهنمای کابین را انتخاب کنید.',
+  oh: 'ارتفاع بالاسری چاه را بر حسب میلی‌متر وارد کنید.',
+  pitDepth: 'عمق چاهک را بر حسب میلی‌متر وارد کنید.',
+  motorType: 'نام سازنده و نوع موتور را وارد کنید. این مقدار در محاسبات اثر ندارد و فقط برای ثبت مشخصات است.',
+  wout: 'توان نامی خروجی موتور را از روی پلاک مشخصات، بر حسب کیلووات وارد کنید.',
+  csmax: 'حداکثر بار استاتیکی مجاز روی فلکه کشش را از کاتالوگ سازنده، بر حسب کیلوگرم وارد کنید.',
+  mgb: 'جرم موتور یا گیربکس، فلکه‌های فاصله‌انداز و پایه موتور را بر حسب کیلوگرم وارد کنید. این مقدار برای بار سقف چاه استفاده می‌شود.',
+  dt: 'قطر فلکه کشش موتور را بر حسب میلی‌متر وارد کنید. قطر فلکه باید دست‌کم ۴۰ برابر قطر سیم‌بکسل باشد؛ نسبت کمتر نیازمند ارجاع مدارک فنی است.',
+  dp: 'قطر فلکه فاصله‌انداز را بر حسب میلی‌متر وارد کنید. قطر فلکه باید دست‌کم ۴۰ برابر قطر سیم‌بکسل باشد.',
+  gamma: 'زاویه شیار فلکه کشش را مطابق مشخصات فلکه انتخاب کنید.',
+  grooveType: 'نوع شیار فلکه کشش را انتخاب کنید.',
+  grooveHardened: 'اگر سطح شیار فلکه سخت‌کاری شده است، این گزینه را فعال کنید.',
+  beta: 'زاویه زیر‌بُرش شیار فلکه کشش را مطابق مشخصات فلکه انتخاب کنید.',
+  etaG: 'راندمان گیربکس را بر حسب درصد وارد کنید. برای موتور گیرلس مقدار ۱۰۰ درصد قرار دهید.',
+  rdb: 'فاصله افقی بین بکسل‌های کابین و وزنه را مطابق چیدمان فلکه‌ها بر حسب میلی‌متر وارد کنید.',
+  hp: 'فاصله عمودی مرکز فلکه کشش تا مرکز فلکه فاصله‌انداز را بر حسب میلی‌متر وارد کنید.',
+  alpha: 'تعداد دفعات پیچش طناب روی فلکه کشش و فلکه فاصله‌انداز را انتخاب کنید: پیچش تکی ۱ و پیچش دوبل ۲.',
+  ropeAlpha: 'زاویه پیچش طناب‌ها روی فلکه کشش را بر حسب درجه وارد کنید. اگر چیدمان فلکه‌ها مطابق حالت پیش‌فرض نیست، زاویه را دستی تعیین کنید.',
+  railType: 'نوع و اندازه ریل راهنمای کابین را انتخاب کنید.',
+  safetyGearType: "نوع پاراشوت (ترمز ايمني) استفاده شده برای کابین را از لیست انتخاب كنيد.",
+  l: "بیشترین فاصله عمودی بین دو براکت متوالی ریل‌های کابین را بر حسب میلیمتر وارد کنید.",
+  h: "فاصله عمودی بین کفشکهای راهنمای بالا و پایین کابین را بر حسب میلیمتر وارد کنید.",
+  n: "تعداد ستون ریل نصب شده برای کابین که دارای پاراشوت میباشند را وارد کنید. این تعداد 2 یا 4 میتواند باشد.",
+  qBalance: "ضریب تعادل وزنه (ضریب بالانس) را بر حسب درصد وارد کنید. این مقدار میتواند بین %40 تا %55 باشد. \n\nضریب تعادل بالای %50 توصیه نمیشود چون هم باعث افزایش احتمال لیزخوردگی در حالت کابین خالی در بالاترین توقف شده و هم انرژی مصرفی آسانسور را افزایش میدهد.",
+  maux: "حداکثر نیروی استاتیکی ناشی از بارهای تجیزات جانبی بر روی ریل کابین (در صورت نصب موتور، سیم بکسل و.. بر روی ریل) را بر حسب نیوتن وارد کنید.",
+  xc: "فاصله مرکز سطح داخل کابین (محل برخورد اقطار مستطیل کف، در کابین مستطیل شکل) از مرکز ریل‌های کابین در جهت X (عمود بر تیغه ریل کابین، مطابق شکل روبرو) را بر حسب میلیمتر وارد کنید.",
+  yc: "فاصله مرکز سطح داخل کابین (محل برخورد اقطار مستطیل کف، در کابین مستطیل شکل)  از مرکز ریل‌های کابین در جهت Y (موازی با تیغه ریل کابین، مطابق شکل روبرو) را بر حسب میلیمتر وارد کنید.",
+  xp: "فاصله مرکز جرم کابین و متعلقات آن (شامل یوک، پاراشوت و ..) از مرکز ریل‌های کابین در جهت X (عمود بر تیغه ریل کابین، مطابق شکل روبرو) را بر حسب میلیمتر وارد کنید.\n\nاین فاصله بر اساس خوداظهاری عرضه کننده/سازنده آسانسور می باشد.",
+  yp: "فاصله مرکز جرم کابین و متعلقات آن (شامل یوک، پاراشوت و ..) از مرکز ریل‌های کابین در جهت Y (موازی با تیغه ریل کابین، مطابق شکل روبرو) را بر حسب میلیمتر وارد کنید.\n\nاین فاصله بر اساس خوداظهاری عرضه کننده/سازنده آسانسور می باشد.",
+  xs: "فاصله مرکز آویز (مرکز اتصال سیم بکسلها به کابین) از مرکز ریل‌های کابین در جهت X مطابق شکل روبرو را بر حسب میلیمتر وارد کنید.",
+  ys: "فاصله مرکز آویز (مرکز اتصال سیم بکسلها به کابین) از مرکز ریل‌های کابین در جهت Y مطابق شکل روبرو را بر حسب میلیمتر وارد کنید.",
+  xi: "فاصله مرکز آستانه در از مرکز ریل‌های کابین در جهت X مطابق شکل روبرو را بر حسب میلیمتر وارد کنید.\n\nاگر کابین بیش از یک در ورودی دارد، باید بازای هر در، یک بار X و Y آن وارد شده و محاسبات ریل هنگام بارگیری از آن در، انجام شود، بدترین حالت بارگذاری ملاک است.",
+  yi: "فاصله مرکز آستانه در از مرکز ریل‌های کابین در جهت Y مطابق شکل روبرو را بر حسب میلیمتر وارد کنید.\n\nاگر کابین بیش از یک در ورودی دارد، باید بازای هر در، یک بار X و Y آن وارد شده و محاسبات ریل هنگام بارگیری از آن در، انجام شود، بدترین حالت بارگذاری ملاک است.",
+  ropeType: 'نوع سیم‌بکسل سیستم آویز را انتخاب کنید. اگر نوع موردنظر در فهرست نیست، مشخصات آن را در جدول سیم‌بکسل‌ها ثبت کنید.',
+  dr: "قطر نامی سیم بکسل را بر حسب میلیمتر وارد کنید.\n\nدر صورتی‌که قطر سیم بکسل کمتر از 8 میلیمتر است یا نسبت قطر فلکه(ها) به قطر سیم بکسل کمتر از 40 است، محاسبات برای تایید باید همراه با گواهینامه‌ها و مدارک فنی سیم بکسل به کمیته فنی ارجاع داده شود.",
+  nt: 'تعداد طناب‌های تعلیق (سیم‌بکسل‌ها) را وارد کنید.',
+  r: "ضریب طناب بندی سیستم آویز (ضریب تعلیق) را از لیست وارد کنید.\nبرای نسبت یک به یک، عدد 1 و برای نسبت دو به یک، عدد 2 را انتخاب کنید. ",
+  ntc: "تعداد کابل متحرک (تراول کابل) استفاده شده را وارد کنید.",
+  mt: "جرم هر متر یک کابل متحرک (تراول کابل) را بر حسب کیلوگرم وارد کنید.",
+  nc: "تعداد سیم بکسل/زنجیر استفاده شده برای جبران وزن سیم بکسل تعلیق را وارد کنید و در صورت عدم استفاده از سیم بکسل/زنجیر جبران، آن را صفر بگذارید.\n\nبرای جبران %100 در سیستم 2:1، مجموع جرم در واحد طول زنجیرهای جبران باید دو برابر سیم بکسل‌های تعلیق باشد.\n",
+  comp: 'مشخص کنید طناب یا زنجیر جبران در این آسانسور استفاده شده است یا خیر.',
+  mcr: "جرم واحد طول به‌صورت زنده از جرم واحد طول سیم‌بکسل تعلیق، تعداد طناب‌های تعلیق، ضریب طناب‌بندی، درصد جبران و تعداد طناب/زنجیر جبران محاسبه می‌شود و نزدیک‌ترین گزینه از فهرست انتخاب می‌شود. در صورت نیاز می‌توانید مقدار را از همین فهرست تغییر دهید.",
+  compTarget: " \u0628\u0631\u0627\u06cc \u062c\u0628\u0631\u0627\u0646 \u062c\u0631\u0645 \u0633\u06cc\u0645 \u0628\u06a9\u0633\u0644\u0647\u0627\u06cc \u062a\u0639\u0644\u06cc\u0642\u060c \u062f\u0631\u0635\u062f \u062c\u0628\u0631\u0627\u0646 \u0645\u0648\u0631\u062f \u0646\u06cc\u0627\u0632 \u0631\u0627 \u0648\u0627\u0631\u062f \u06a9\u0646\u06cc\u062f \u062a\u0627 \u0645\u062c\u0645\u0648\u0639 \u062c\u0631\u0645 \u0645\u0648\u0631\u062f \u0646\u06cc\u0627\u0632 \u0628\u0631\u0627\u06cc \u0627\u06cc\u0646 \u062f\u0631\u0635\u062f \u062c\u0628\u0631\u0627\u0646 \u067e\u06cc\u0634\u0646\u0647\u0627\u062f \u062f\u0627\u062f\u0647 \u0634\u0648\u062f. \n\n \u0627\u06cc\u0646 \u0645\u0642\u062f\u0627\u0631 \u0641\u0642\u0637 \u0628\u0639\u0646\u0648\u0627\u0646 \u0631\u0627\u0647\u0646\u0645\u0627 \u0648 \u067e\u06cc\u0634\u0646\u0647\u0627\u062f \u0627\u0633\u062a \u0648 \u062c\u0631\u0645 \u0648\u0627\u0642\u0639\u06cc \u0647\u0631 \u0645\u062a\u0631 \u0632\u0646\u062c\u06cc\u0631 \u062c\u0628\u0631\u0627\u0646 \u0628\u0627\u06cc\u062f \u062f\u0631 \u0631\u062f\u06cc\u0641 \u0628\u0639\u062f \u067e\u0631 \u0634\u0648\u062f.",
+  mcomp: "جرم وسیله تأمین کشش شامل مجموع جرم فلکه‌ها و وزنه آنها را بر حسب کیلوگرم وارد کنید.\n\nدر صورت عدم استفاده از سیم بکسل برای جبران، این مقدار را صفر بگذارید.",
+  mptd: "در صورت استفاده از سیم بکسل برای جبران، مجموع جرم کاهش‌یافته فلکه‌(ها)ی کشش آن را بر حسب کیلوگرم وارد کنید.\n\nدر صورت عدم استفاده از سیم بکسل برای جبران، این مقدار را صفر بگذارید.",
+  frcar: "نیروی ناشی از اصطکاک سمت کابین (بین کقشک‌های کابین و ریل) را بر حسب نیوتن وارد کنید. این نیرو بیش از 6% بار نامتعادل نمی‌باشد.\n\nدر صورتیکه مقدار این نیرو را نمیدانید برای اطمینان آن را صفر بگذارید.",
+  frcwt: "نیروی اصطکاک سمت وزنه تعادل (بین کفشک‌های وزنه تعادل و ریل آن) را برحسب نیوتن وارد کنید. این نیرو بیش از 3% بار نامتعادل نمی‌باشد\n\nدر صورتیکه مقدار این نیرو را نمیدانید برای اطمینان آن را صفر بگذارید.",
+  a: "شتاب ناشی از توقف اضطراری کابین (در اثر قطع ناگهانی برق یا قطع سری ایمنی در هنگام حرکت عادی) را بر حسب متر بر مجذور ثانیه وارد کنید.\n\nاین مقدار باید m/s2 0.5 یا بیشتر باشد و در صورت استفاده از بافر کاهش یافته m/s2 0.8 یا بیشتر باشد.",
+  npr: 'تعداد فلکه‌های هرزگردی را وارد کنید که خم معکوس دارند؛ یعنی جهت خم آن‌ها نسبت به خم قبلی برعکس است و فاصله دو خم کمتر از ۲۰۰ برابر قطر سیم‌بکسل است.'
+};
+
+function addFieldHelp(field, message) {
+  const input = document.getElementById(field);
+  const container = input && input.closest('.spec-field');
+  const label = container && container.querySelector('label');
+  if (!label || !container || container.querySelector('.spec-popover')) return;
+
+  const labelRow = document.createElement('div');
+  labelRow.className = 'label-with-info';
+  label.parentNode.insertBefore(labelRow, label);
+  labelRow.appendChild(label);
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'info-btn';
+  button.textContent = 'i';
+  button.setAttribute('aria-label', `راهنمای ${label.textContent.trim()}`);
+  button.setAttribute('aria-expanded', 'false');
+  labelRow.appendChild(button);
+
+  const popup = document.createElement('div');
+  popup.className = 'spec-popover';
+  popup.setAttribute('role', 'tooltip');
+  popup.textContent = message;
+  container.appendChild(popup);
+  button.addEventListener('click', event => {
+    event.preventDefault();
+    event.stopPropagation();
+    const wasOpen = popup.classList.contains('show');
+    document.querySelectorAll('.spec-popover.show').forEach(open => open.classList.remove('show'));
+  document.querySelectorAll('.table-popover').forEach(open => open.remove());
+    document.querySelectorAll('.spec-field .info-btn[aria-expanded="true"]').forEach(open => open.setAttribute('aria-expanded', 'false'));
+    if (!wasOpen) {
+      popup.classList.add('show');
+      button.setAttribute('aria-expanded', 'true');
+    }
+  });
+}
+Object.entries(FIELD_HELP).forEach(([field, message]) => addFieldHelp(field, message));
+document.querySelectorAll('[data-table-help]').forEach(button => {
+  button.addEventListener('click', event => {
+    event.preventDefault();
+    event.stopPropagation();
+    const old = document.querySelector('.table-popover.show');
+    if (old) old.remove();
+    const popup = document.createElement('div');
+    popup.className = 'spec-popover table-popover show';
+    popup.textContent = button.dataset.tableHelp;
+    const rect = button.getBoundingClientRect();
+    popup.style.position = 'fixed';
+    popup.style.top = `${rect.bottom + 6}px`;
+    popup.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - 352))}px`;
+    document.body.appendChild(popup);
+  });
+});
+
+document.addEventListener('click', () => {
+  document.querySelectorAll('.spec-popover.show').forEach(open => open.classList.remove('show'));
+  document.querySelectorAll('.table-popover').forEach(open => open.remove());
+  document.querySelectorAll('.spec-field .info-btn[aria-expanded="true"]').forEach(open => open.setAttribute('aria-expanded', 'false'));
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') document.dispatchEvent(new MouseEvent('click'));
+});
 PULLEY_DATA.forEach((p, idx) => {
   document.getElementById('pulley' + idx + 'Mat').addEventListener('change', e => {
     AppState.pulleys.list[idx].material = e.target.value;
@@ -1101,6 +1307,8 @@ PULLEY_DATA.forEach((p, idx) => {
 
 // حالت دستی مساحت
 const manualAreaOn = document.getElementById('manualAreaOn');
+manualAreaOn.checked = AppState.lift.manualAreaOn;
+document.getElementById('atotal').disabled = !manualAreaOn.checked;
 const atotalInput = document.getElementById('atotal');
 manualAreaOn.addEventListener('change', () => {
   atotalInput.disabled = !manualAreaOn.checked;
@@ -1111,6 +1319,61 @@ manualAreaOn.addEventListener('change', () => {
 // ============================================
 // ذخیره
 // ============================================
+// Project field synchronization from the requested rules
+function updateProjectSynchronizers(){
+ const stops=document.getElementById('stops'),height=document.getElementById('height'),heightManual=document.getElementById('heightManual');
+ heightManual.checked=Boolean(AppState.lift.heightManual);
+ const refreshHeight=()=>{if(heightManual.checked)return;const meters=Math.max(0,(Number(stops.value)-1)*3.2);height.value=meters.toFixed(1);AppState.set('lift.height',meters);};
+ stops.addEventListener('change',refreshHeight);
+ height.addEventListener('input',()=>{heightManual.checked=true;AppState.set('lift.heightManual',true);});
+ heightManual.addEventListener('change',()=>{AppState.set('lift.heightManual',heightManual.checked);if(!heightManual.checked)refreshHeight();});
+ const persons=document.getElementById('persons'),q=document.getElementById('q'),message=document.getElementById('capacitySyncMessage');
+ persons.addEventListener('change',()=>{const n=Math.max(1,Math.round(Number(persons.value)||1));persons.value=n;q.value=n*75;AppState.set('lift.persons',n);AppState.set('lift.q',n*75);message.textContent='';});
+ q.addEventListener('change',()=>{const load=Number(q.value);if(!Number.isFinite(load)||load<75)return;const before=Number(persons.value)||1,after=Math.max(1,Math.floor(load/75));if(after!==before){persons.value=after;AppState.set('lift.persons',after);message.innerHTML='&#1576;&#1575; &#1578;&#1594;&#1740;&#1740;&#1585; &#1592;&#1585;&#1601;&#1740;&#1578; &#1576;&#1575;&#1585; &#1606;&#1575;&#1605;&#1740; &#1576;&#1607 '+load+' kg&#1548; &#1578;&#1593;&#1583;&#1575;&#1583; &#1605;&#1587;&#1575;&#1601;&#1585; &#1575;&#1586; '+before+' &#1576;&#1607 '+after+' &#1606;&#1601;&#1585; &#1578;&#1594;&#1740;&#1740;&#1585; &#1705;&#1585;&#1583.';}else message.textContent='';AppState.set('lift.q',load);});
+}
+updateProjectSynchronizers();
+
+const mcrOptions=[0.5,0.8,1,1.2,1.5,1.8,2.2,3,3.2,4.2];
+const mcrField=document.getElementById('mcr');
+if(!mcrOptions.includes(Number(mcrField.value))){mcrField.value='3.2';AppState.set('rope.mcr',3.2);}
+function closestMcrOption(value){return mcrOptions.reduce((best,item)=>Math.abs(item-value)<Math.abs(best-value)?item:best,mcrOptions[0]);}
+function updateCompensationFields(recalculateMcr=false){
+ const nc=document.getElementById('nc'),comp=document.getElementById('comp'),targetField=document.getElementById('compTarget'),count=Number(nc.value)||0,enabled=count>0;
+ comp.value=enabled?'\u062f\u0627\u0631\u062f':'\u0646\u062f\u0627\u0631\u062f';comp.disabled=true;['mcr','mptd','mcomp'].forEach(id=>document.getElementById(id).disabled=!enabled);targetField.disabled=!enabled;
+ AppState.set('rope.comp',enabled?'\u062f\u0627\u0631\u062f':'\u0646\u062f\u0627\u0631\u062f');let result=AppState.derive();
+ if(enabled&&recalculateMcr&&result.mcrSuggested!==null){mcrField.value=String(closestMcrOption(result.mcrSuggested));AppState.set('rope.mcr',Number(mcrField.value));result=AppState.derive();}
+ document.getElementById('compActual').textContent=enabled&&result.compActual!==null?result.compActual.toFixed(1)+'%':String.fromCharCode(8212);
+ document.getElementById('mcrCalculated').textContent=enabled&&result.mcrSuggested!==null?'محاسبه فرمول: '+result.mcrSuggested.toFixed(3)+' kg/m؛ مقدار انتخابی: '+mcrField.value+' kg/m':'';
+ document.getElementById('compStatus').textContent=!enabled?String.fromCharCode(8212):result.compWarning?"<-Warning-> \u0648\u0632\u0646 \u0632\u0646\u062c\u06cc\u0631 \u062c\u0628\u0631\u0627\u0646(\u0647\u0627) \u0628\u06cc\u0634 \u0627\u0632 \u0648\u0632\u0646 \u0633\u06cc\u0645 \u0628\u06a9\u0633\u0644\u0647\u0627 \u0627\u0633\u062a":"<-OK-> ";
+}
+const compTargetField=document.getElementById('compTarget');
+compTargetField.value=AppState.rope.compTarget;
+const updateCompTarget=event=>{const value=event.target.value;if(value==='')return;const pct=Math.min(100,Math.max(10,Number(value)||90));AppState.set('rope.compTarget',pct);updateCompensationFields(true);};
+compTargetField.addEventListener('input',updateCompTarget);
+compTargetField.addEventListener('change',event=>{event.target.value=Math.min(100,Math.max(10,Number(event.target.value)||90));updateCompTarget(event);});
+['ropeType','dr','nt','r','nc'].forEach(id=>document.getElementById(id).addEventListener('input',()=>updateCompensationFields(true)));
+mcrField.addEventListener('change',()=>{AppState.set('rope.mcr',Number(mcrField.value));updateCompensationFields(false);});
+['mptd','mcomp'].forEach(id=>document.getElementById(id).addEventListener('change',()=>updateCompensationFields(false)));
+updateCompensationFields(Number(document.getElementById('nc').value)>0);
+
+// Accessible collapsible groups
+const accordionStyle=document.createElement('style');accordionStyle.textContent='.spec-toggle{display:flex;align-items:center;gap:8px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:right;cursor:pointer}.spec-toggle .spec-chevron{margin-right:auto;transition:transform .2s}.spec-card.collapsed .spec-chevron{transform:rotate(-90deg)}';document.head.appendChild(accordionStyle);
+document.querySelectorAll('.spec-card').forEach(card=>{const heading=card.querySelector('.card-title');if(!heading)return;const button=document.createElement('button');button.type='button';button.className='spec-toggle';button.setAttribute('aria-expanded','true');button.innerHTML=heading.innerHTML+'<span class="spec-chevron" aria-hidden="true">&#8964;</span>';heading.replaceChildren(button);button.addEventListener('click',()=>{const open=button.getAttribute('aria-expanded')==='true';button.setAttribute('aria-expanded',String(!open));card.classList.toggle('collapsed',open);Array.from(card.children).filter(child=>child!==heading).forEach(child=>child.hidden=open);});});
+
+function updateWrapAngleUI(){
+ const manual=document.getElementById('alphaManual'), angle=document.getElementById('ropeAlpha');
+ manual.checked=Boolean(AppState.motor.alphaManual);
+ ['dp','rdb','hp'].forEach(id=>document.getElementById(id).disabled=manual.checked);
+ angle.disabled=!manual.checked;
+ if(!manual.checked){const calculated=AppState.calculateWrapAngle();if(calculated!==null){angle.value=calculated;AppState.set('rope.alpha',calculated);}}
+ const figure=document.querySelector('.spec-reference img[alt="Excel rope wrap geometry"]');
+ if(figure)figure.src=Number(AppState.motor.alpha)===2?'assets/excel-reference/rope-angle-double.png':'assets/excel-reference/rope-angle-single.png';
+}
+['dt','dp','rdb','hp','alpha'].forEach(id=>document.getElementById(id).addEventListener('change',updateWrapAngleUI));
+document.getElementById('alphaManual').addEventListener('change',event=>{AppState.set('motor.alphaManual',event.target.checked);updateWrapAngleUI();});
+document.getElementById('ropeAlpha').addEventListener('change',event=>{if(AppState.motor.alphaManual)AppState.set('rope.alpha',Number(event.target.value));});
+updateWrapAngleUI();
+
 function saveAll() {
   const status = document.getElementById('saveStatus');
   status.textContent = '✅ تغییرات با موفقیت ذخیره شد';

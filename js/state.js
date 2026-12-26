@@ -17,15 +17,18 @@ const AppState = {
     type: 'مسافری',
     stops: 10,
     height: 28.80,
-    persons: 6,
-    q: 450,
+    heightManual: false,
+    persons: 10,
+    q: 800,
     p: 800,
-    dx: 1000,
-    dy: 1100,
-    atotal: 1.215,
+    dx: 1350,
+    dy: 1400,
+    atotal: 1.964,
     manualAreaOn: false,
     vcar: 1.6,
-    guideShoeType: 'لغزشی با روغن'
+    guideShoeType: 'لغزشی با روغن',
+    oh: 3700,
+    pitDepth: 1400
   },
 
   // ===== موتور و فلکه کشش =====
@@ -39,11 +42,12 @@ const AppState = {
     gamma: 25,
     grooveType: 'U',
     grooveHardened: true,
-    beta: 97,
+    beta: 97.2,
     etaG: 100,
-    rdb: 0,
-    hp: 0,
-    alpha: 2
+    rdb: 700,
+    hp: 800,
+    alpha: 1,
+    alphaManual: false
   },
 
   // ===== ریل و وزنه تعادل =====
@@ -75,7 +79,11 @@ const AppState = {
     mt: 0.45,
     nc: 0,
     comp: 'ندارد',
-    mcr: 90,
+    mcr: 3.2,
+    compTarget: 90,
+    mcomp: 0,
+    mptd: 0,
+    alpha: 159,
     frCar: 200,
     frCwt: 100,
     a: 0.5
@@ -132,7 +140,185 @@ AppState._notify = function(path, value) {
   }
 };
 
+AppState.calculateWrapAngle = function() {
+  const dt=Number(this.motor.dt), dp=Number(this.motor.dp), rdb=Number(this.motor.rdb), hp=this.motor.hp===''?null:Number(this.motor.hp), wraps=Number(this.motor.alpha)||1;
+  const lp=rdb-(dt+dp)/2, halfDiff=dt/2-dp/2, den=lp*lp+(hp===null?0:hp*hp);
+  const excelRound=value=>Math.sign(value)*Math.floor(Math.abs(value)+0.5);
+  let alpha1=180, alpha2=180;
+  if(hp!==null){
+    const arg=(lp*Math.sqrt(lp*lp+hp*hp-halfDiff*halfDiff)-hp*halfDiff)/(lp*lp+hp*hp);
+    if(!Number.isFinite(arg)||Math.abs(arg)>1||den<=0)return null;
+    alpha1=excelRound((Math.PI-Math.asin(arg))*180/Math.PI);
+    alpha2=180+excelRound(2*Math.atan((dt-dp)/Math.sqrt(den))*180/Math.PI);
+  }
+  return alpha1+alpha2*(wraps-1);
+};
+
 // ============================================
+const BRANDS = [
+  { key: 'F819_SFC',  name: 'G-Wolf F819 S-FE',  brand: 'گوستاو ولف',  desc: '8x19 سیل با مغز کنفی' },
+  { key: 'F819_WFC',  name: 'G-Wolf F819 W-FE',  brand: 'گوستاو ولف',  desc: '8x19 وارینگتون با مغز کنفی' },
+  { key: 'PAWO_F3',   name: 'G-Wolf PAWO F3',    brand: 'گوستاو ولف',  desc: '8x19 سیل با مغز نیمه فولادی' },
+  { key: 'PAWO_F7',   name: 'G-Wolf PAWO F7',    brand: 'گوستاو ولف',  desc: '8x19 وارینگتون با مغز نیمه فولادی' },
+  { key: 'PAWO_F7S',  name: 'G-Wolf PAWO F7 S',  brand: 'گوستاو ولف',  desc: '8x19 وارینگتون با مغز فولادی' },
+  { key: 'DRAKO_SFC', name: 'DRAKO 8x19 S- FC',  brand: 'فایفر دراکو', desc: '8x19 سیل با مغز کنفی' },
+  { key: 'DRAKO_WFC', name: 'DRAKO 8x19 W- FC',  brand: 'فایفر دراکو', desc: '8x19 وارینگتون با مغز کنفی' },
+  { key: 'DRAKO_210', name: 'DRAKO 210 TF',      brand: 'فایفر دراکو', desc: '8x19 وارینگتون با مغز نیمه فولادی' },
+  { key: 'DRAKO_250', name: 'DRAKO 250 T',       brand: 'فایفر دراکو', desc: '8x19 وارینگتون با مغز فولادی' },
+  { key: 'OTHER_NFC', name: 'Other 8x19S-NFC',   brand: 'انواع دیگر',  desc: '8x19 سیل با مغز کنفی' },
+  { key: 'OTHER_PWRC',name: 'Other 8x19S-PWRC',  brand: 'انواع دیگر',  desc: '8x19 سیل با مغز فولادی' }
+];
+
+// نگاشت دقیق مطابق تصاویر تأییدشده:
+// - قطر 6:   PAWO F7 S = 0.153/25.9، DRAKO 250 T = 0.164/26.8، Other 8x19S-PWRC = 0.153/25.9
+// - قطر 6.5: PAWO F7 S = 0.170/31.5، DRAKO 250 T = 0.179/31.5، Other 8x19S-PWRC = 0.170/31.5
+// - Other 8x19S-NFC در قطر 6 و 6.5 خالی است.
+const ROPE_DATA = [
+  { dr: 6,   data: {
+    PAWO_F7S:   [0.153, 25.9],
+    DRAKO_250:  [0.164, 26.8],
+    OTHER_PWRC: [0.153, 25.9]
+  }},
+  { dr: 6.5, data: {
+    PAWO_F7S:   [0.170, 31.5],
+    DRAKO_250:  [0.179, 31.5],
+    OTHER_PWRC: [0.170, 31.5]
+  }},
+  { dr: 8,   data: {
+    F819_SFC:   [0.215, 30.5],
+    F819_WFC:   [0.230, 32.0],
+    PAWO_F3:    [0.243, 38.0],
+    PAWO_F7:    [0.258, 40.6],
+    PAWO_F7S:   [0.280, 44.6],
+    DRAKO_SFC:  [0.215, 30.4],
+    DRAKO_WFC:  [0.222, 31.6],
+    DRAKO_210:  [0.250, 40.0],
+    DRAKO_250:  [0.273, 43.3],
+    OTHER_NFC:  [0.217, 30.5],
+    OTHER_PWRC: [0.262, 40.4]
+  }},
+  { dr: 9,   data: {
+    F819_SFC:   [0.270, 38.4],
+    F819_WFC:   [0.290, 40.7],
+    PAWO_F3:    [0.307, 48.3],
+    PAWO_F7:    [0.329, 51.8],
+    PAWO_F7S:   [0.356, 56.0],
+    DRAKO_SFC:  [0.270, 38.4],
+    DRAKO_WFC:  [0.329, 51.8],
+    DRAKO_210:  [0.270, 38.4],
+    DRAKO_250:  [0.356, 56.0],
+    OTHER_NFC:  [0.270, 38.4],
+    OTHER_PWRC: [0.356, 56.0]
+  }},
+  { dr: 10,  data: {
+    F819_SFC:   [0.340, 48.2],
+    F819_WFC:   [0.350, 50.0],
+    PAWO_F3:    [0.385, 60.5],
+    PAWO_F7:    [0.403, 63.4],
+    PAWO_F7S:   [0.436, 69.5],
+    DRAKO_SFC:  [0.337, 47.4],
+    DRAKO_WFC:  [0.347, 49.4],
+    DRAKO_210:  [0.390, 61.3],
+    DRAKO_250:  [0.423, 67.7],
+    OTHER_NFC:  [0.336, 47.2],
+    OTHER_PWRC: [0.411, 63.4]
+  }},
+  { dr: 11,  data: {
+    F819_SFC:   [0.411, 58.4],
+    F819_WFC:   [0.420, 60.2],
+    PAWO_F3:    [0.465, 73.4],
+    PAWO_F7:    [0.485, 76.8],
+    PAWO_F7S:   [0.523, 83.1],
+    DRAKO_SFC:  [0.410, 57.4],
+    DRAKO_WFC:  [0.420, 59.7],
+    DRAKO_210:  [0.470, 76.1],
+    DRAKO_250:  [0.512, 81.9],
+    OTHER_NFC:  [0.416, 58.6],
+    OTHER_PWRC: [0.504, 77.4]
+  }},
+  { dr: 12,  data: {
+    F819_SFC:   [0.488, 69.2],
+    F819_WFC:   [0.500, 71.3],
+    PAWO_F3:    [0.546, 86.8],
+    PAWO_F7:    [0.569, 90.7],
+    PAWO_F7S:   [0.619, 98.9],
+    DRAKO_SFC:  [0.485, 68.3],
+    DRAKO_WFC:  [0.500, 71.1],
+    DRAKO_210:  [0.580, 88.3],
+    DRAKO_250:  [0.610, 97.4],
+    OTHER_NFC:  [0.506, 71.0],
+    OTHER_PWRC: [0.609, 93.4]
+  }},
+  { dr: 13,  data: {
+    F819_SFC:   [0.579, 80.7],
+    F819_WFC:   [0.580, 82.5],
+    PAWO_F3:    [0.650, 103.1],
+    PAWO_F7:    [0.671, 105.0],
+    PAWO_F7S:   [0.727, 116.0],
+    DRAKO_SFC:  [0.569, 80.2],
+    DRAKO_WFC:  [0.586, 83.4],
+    DRAKO_210:  [0.660, 106.0],
+    DRAKO_250:  [0.715, 114.0],
+    OTHER_NFC:  [0.582, 81.9],
+    OTHER_PWRC: [0.706, 108.9]
+  }},
+  { dr: 16,  data: {
+    F819_SFC:   [0.871, 121.0],
+    F819_WFC:   [0.890, 126.1],
+    PAWO_F3:    [0.981, 154.8],
+    PAWO_F7:    [1.016, 160.4],
+    PAWO_F7S:   [1.100, 176.1],
+    DRAKO_SFC:  [0.861, 121.0],
+    DRAKO_WFC:  [0.888, 126.0],
+    DRAKO_210:  [1.000, 156.0],
+    DRAKO_250:  [1.083, 173.0],
+    OTHER_NFC:  [0.872, 122.5],
+    OTHER_PWRC: [1.065, 163.6]
+  }}
+];
+
+AppState.ropeReference = { BRANDS, ROPE_DATA };
+
+AppState.bindInput = function(id, path, type = 'number') {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const current = this.get(path);
+  if (current !== undefined && current !== null) {
+    if (el.type === 'checkbox') el.checked = Boolean(current);
+    else el.value = current;
+  }
+  const update = () => {
+    if (el.type === 'checkbox') return this.set(path, el.checked);
+    if (type === 'text') return this.set(path, el.value);
+    if (el.value.trim() === '') return;
+    const value = Number(el.value);
+    if (Number.isFinite(value)) this.set(path, value);
+  };
+  el.addEventListener('input', update);
+  el.addEventListener('change', update);
+};
+
+AppState.derive = function() {
+  const lift = this.lift;
+  const rope = this.rope;
+  const brand = this.ropeReference.BRANDS.find(item => item.name === rope.type);
+  const row = this.ropeReference.ROPE_DATA.find(item => Number(item.dr) === Number(rope.dr));
+  const ropeSpec = brand && row ? row.data[brand.key] : null;
+  const mSR = ropeSpec ? Number(ropeSpec[0]) : null;
+  const fSRmin = ropeSpec ? Number(ropeSpec[1]) : null;
+  const mSRtotal = mSR === null ? null : Number(lift.height) * Number(rope.nt) * mSR;
+  const mTrav = 0.5 * Number(lift.height) * Number(rope.mt) * Number(rope.ntc);
+  const mCR = Number(lift.height) * Number(rope.nc) * Number(rope.mcr);
+  const qBalance = Number(this.rail.qBalance) / 100;
+  const mcwt = Number(lift.p) + qBalance * Number(lift.q) + mTrav / 2;
+  const nPulley = this.pulleys.list.reduce((sum, pulley) => sum + Number(pulley.count || 0), 0);
+  const compActual = mSR && Number(rope.nc) > 0 ? Number(rope.nc) * Number(rope.mcr) / (mSR * Number(rope.nt) * Number(rope.r)) * 100 : null;
+  const compWarning = mSR && Number(rope.nc) > 0 ? Number(rope.mcr) * Number(rope.nc) / Number(rope.r) > mSR * Number(rope.nt) : false;
+  // Excel source F63: ROUND(nc*mcr/(msr*nS*r)*100,1); solve this exact ratio for target mCR.
+  const mcrSuggested = mSR && Number(rope.nc) > 0 ? mSR * Number(rope.nt) * Number(rope.r) * Number(rope.compTarget) / 100 / Number(rope.nc) : null;
+  const wrapAngle = this.motor.alphaManual ? Number(rope.alpha) : this.calculateWrapAngle();
+  return { mSR, mSRtotal, fSRmin, mTrav, mCR, mcwt, nPulley, compActual, compWarning, mcrSuggested, wrapAngle };
+};
 // توابع کمکی مشترک
 // ============================================
 function interpolate(table, x) {

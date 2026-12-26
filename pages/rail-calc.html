@@ -518,25 +518,25 @@ function checkDelta(values) {
 // ============================================
 window.addEventListener('DOMContentLoaded', () => {
   if (typeof AppState !== 'undefined') {
-    document.getElementById('inP').value = AppState.lift.p;
-    document.getElementById('inQ').value = AppState.lift.q;
-    document.getElementById('inDX').value = AppState.lift.dx;
-    document.getElementById('inDY').value = AppState.lift.dy;
-    document.getElementById('inL').value = AppState.rail.l;
-    document.getElementById('inH').value = AppState.rail.h;
-    document.getElementById('inN').value = AppState.rail.n;
-    document.getElementById('inMaux').value = AppState.rail.maux;
-    document.getElementById('inXC').value = AppState.rail.xc;
-    document.getElementById('inYC').value = AppState.rail.yc;
-    document.getElementById('inXP').value = AppState.rail.xp;
-    document.getElementById('inYP').value = AppState.rail.yp;
-    document.getElementById('inXS').value = AppState.rail.xs;
-    document.getElementById('inYS').value = AppState.rail.ys;
-    document.getElementById('inXi').value = AppState.rail.xi;
-    document.getElementById('inYi').value = AppState.rail.yi;
-    document.getElementById('inSafetyGear').value = AppState.rail.safetyGearType;
-    document.getElementById('inRailType').value = AppState.rail.type;
-    document.getElementById('inLiftType').value = AppState.lift.type;
+    AppState.bindInput('inP', 'lift.p');
+    AppState.bindInput('inQ', 'lift.q');
+    AppState.bindInput('inDX', 'lift.dx');
+    AppState.bindInput('inDY', 'lift.dy');
+    AppState.bindInput('inL', 'rail.l');
+    AppState.bindInput('inH', 'rail.h');
+    AppState.bindInput('inN', 'rail.n');
+    AppState.bindInput('inMaux', 'rail.maux');
+    AppState.bindInput('inXC', 'rail.xc');
+    AppState.bindInput('inYC', 'rail.yc');
+    AppState.bindInput('inXP', 'rail.xp');
+    AppState.bindInput('inYP', 'rail.yp');
+    AppState.bindInput('inXS', 'rail.xs');
+    AppState.bindInput('inYS', 'rail.ys');
+    AppState.bindInput('inXi', 'rail.xi');
+    AppState.bindInput('inYi', 'rail.yi');
+    AppState.bindInput('inSafetyGear', 'rail.safetyGearType', 'text');
+    AppState.bindInput('inRailType', 'rail.type', 'text');
+    AppState.bindInput('inLiftType', 'lift.type', 'text');
   }
   calculateRail();
 });
