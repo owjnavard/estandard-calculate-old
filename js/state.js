@@ -42,7 +42,7 @@ const AppState = {
     gamma: 25,
     grooveType: 'U',
     grooveHardened: true,
-    beta: 97.2,
+    beta: 97,
     etaG: 100,
     rdb: 700,
     hp: 800,

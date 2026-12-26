@@ -517,7 +517,7 @@
         <option value="90">90°</option>
         <option value="95">95°</option>
         <option value="96">96°</option>
-        <option value="97.2" selected>97.2°</option>
+        <option value="97" selected>97°</option>
         <option value="100">100°</option>
         <option value="102">102°</option>
         <option value="105">105°</option>
@@ -1141,10 +1141,17 @@ bindField('rdb', 'motor.rdb');
 bindField('hp', 'motor.hp');
 bindField('alpha', 'motor.alpha');
 
-document.getElementById('grooveHardened').checked = AppState.motor.grooveHardened;
-document.getElementById('grooveHardened').addEventListener('change', e => {
+const grooveHardenedInput = document.getElementById('grooveHardened');
+const betaSelect = document.getElementById('beta');
+function syncBetaAvailability() {
+  betaSelect.disabled = grooveHardenedInput.checked;
+}
+grooveHardenedInput.checked = AppState.motor.grooveHardened;
+grooveHardenedInput.addEventListener('change', e => {
   AppState.set('motor.grooveHardened', e.target.checked);
+  syncBetaAvailability();
 });
+syncBetaAvailability();
 
 // ریل و وزنه تعادل
 bindField('railType', 'rail.type', 'text');
