@@ -52,8 +52,6 @@
     gap: 10px;
   }
   .spec-card > [hidden] { display: none !important; }
-  .groove-diagrams { display:flex; justify-content:center; align-items:center; gap:18px; flex-wrap:wrap; }
-  .groove-diagrams img { width:min(220px, 42vw); height:140px; object-fit:contain; }
   .mcr-calculated { display:block; grid-column:1/-1; padding:4px 10px 0; color:#526071; font-size:11px; }
   @media (max-width: 700px) { .fields-grid { grid-template-columns: 1fr; } }
 
@@ -214,6 +212,86 @@
   }
   .save-bar .status { font-size: 12px; color: #6B7280; }
   .save-bar .status.saved { color: var(--ok-text); font-weight: 700; }
+
+  /* ===== انتخاب نوع شیار فلکه کشش از روی تصویر مقطع ===== */
+  .fields-grid > .full-row { grid-column: 1 / -1; }
+  .spec-field.groove-type-field {
+    display: flex; flex-direction: column; align-items: stretch; gap: 12px;
+    padding: 14px 16px 12px;
+  }
+  .groove-header { display: flex; align-items: center; gap: 10px; }
+  .groove-options { display: flex; justify-content: center; align-items: stretch; gap: 14px; flex-wrap: wrap; }
+  .groove-option {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    width: min(196px, 40vw); padding: 12px 12px 10px;
+    border: 1.5px solid var(--gray-border); border-radius: 14px; background: var(--surface);
+    cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, transform 0.2s ease;
+  }
+  .groove-option img { display: block; height: 120px; width: auto; max-width: 100%; object-fit: contain; }
+  .groove-type-field .groove-option input {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: 0;
+    opacity: 0; border: 0; pointer-events: none;
+  }
+  .groove-option:hover { border-color: #D7B05A; transform: translateY(-1px); }
+  .groove-option:has(input:checked) {
+    border-color: var(--gold);
+    background: linear-gradient(180deg, #FFFBEF, #FFF4DA);
+    box-shadow: 0 14px 26px -20px rgba(200, 139, 7, 0.95);
+  }
+  .groove-option:has(input:focus-visible) { box-shadow: var(--ring); }
+  .groove-label { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; color: var(--navy); }
+  .groove-radio {
+    position: relative; flex: none; width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid #B9C7D8; background: #fff;
+  }
+  .groove-option:has(input:checked) .groove-radio { border-color: var(--gold-dark); }
+  .groove-option:has(input:checked) .groove-radio::after {
+    content: ''; position: absolute; inset: 2.5px; border-radius: 50%; background: var(--gold-dark);
+  }
+  .groove-caption { margin: 0; text-align: center; font-size: 11px; color: var(--muted); line-height: 1.8; }
+
+  /* ===== پنل نمودار مراکز و فواصل کابین ===== */
+  .centers-panel {
+    display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    gap: 14px; align-items: start;
+  }
+  .spec-reference.centers-figure { margin: 0; padding: 12px; }
+  .centers-canvas { position: relative; display: block; max-width: 430px; margin: 0 auto; }
+  .spec-reference.centers-figure img { width: 100%; height: auto; max-width: 100%; max-height: none; margin: 0; }
+  .centers-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .centers-overlay .dim rect {
+    fill: transparent; stroke: transparent; stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+    transition: fill 0.18s ease, stroke 0.18s ease;
+  }
+  .centers-overlay .dim.is-active rect { fill: rgba(220, 38, 38, 0.16); stroke: #DC2626; }
+  .centers-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+
+  /* ===== کامنت‌های خواندنی درصد و وضعیت جبران ===== */
+  .spec-comment {
+    margin: 0; padding: 10px 14px; border-radius: 10px;
+    border: 1px dashed #D3E0EF; background: linear-gradient(180deg, #F8FAFD, #EEF4FB);
+    display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline;
+    font-size: 12px; color: var(--ink-soft); line-height: 1.9;
+  }
+  .spec-comment-label { font-weight: 700; color: var(--navy-mid); }
+  .spec-comment-value { font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
+
+  /* ===== فیلد mCR به همراه باکس انتخاب درصد جبران ===== */
+  .mcr-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .spec-field .pct-select {
+    width: 78px; padding: 7px 4px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px;
+  }
+  @media (max-width: 700px) {
+    .spec-field.mcr-field { grid-template-columns: minmax(0, 1fr); }
+    .spec-field.mcr-field > .param { justify-self: start; }
+  }
+
+  @media (max-width: 900px) {
+    .centers-panel { grid-template-columns: minmax(0, 1fr); }
+  }
 </style>
 </head>
 
@@ -483,22 +561,29 @@
       </select>
     </div>
 
-    <div class="spec-field">
-      <label>نوع شیار فلکه کشش</label>
-      <span class="param">Groove Type</span>
-      <select id="grooveType" class="wide">
+    <div class="spec-field full-row groove-type-field">
+      <div class="groove-header">
+        <label>نوع شیار فلکه کشش</label>
+        <span class="param">Groove Type</span>
+      </div>
+      <div class="groove-options" role="radiogroup" aria-label="نوع شیار فلکه کشش">
+        <label class="groove-option">
+          <input type="radio" name="grooveTypeChoice" value="V">
+          <img src="assets/excel-reference/image39.png" alt="نمای مقطع شیار V فلکه کشش">
+          <span class="groove-label"><span class="groove-radio" aria-hidden="true"></span>V شکل</span>
+        </label>
+        <label class="groove-option">
+          <input type="radio" name="grooveTypeChoice" value="U" checked>
+          <img src="assets/excel-reference/image40.png" alt="نمای مقطع شیار U فلکه کشش">
+          <span class="groove-label"><span class="groove-radio" aria-hidden="true"></span>U شکل</span>
+        </label>
+      </div>
+      <p class="groove-caption">برای انتخاب نوع شیار، روی تصویر مقطع مورد نظر کلیک کنید. نمونه شکل مقطع شیارهای فلکه کشش از فایل اکسل</p>
+      <select id="grooveType" hidden>
         <option value="U" selected>U شکل</option>
         <option value="V">V شکل</option>
       </select>
     </div>
-
-    <figure class="spec-reference full-row groove-reference">
-      <div class="groove-diagrams">
-        <img src="assets/excel-reference/image39.png" alt="نمونه شیار فلکه کشش، نمای مقطع اول">
-        <img src="assets/excel-reference/image40.png" alt="نمونه شیار فلکه کشش، نمای مقطع دوم">
-      </div>
-      <figcaption>&#1606;&#1605;&#1608;&#1606;&#1607; &#1588;&#1705;&#1604; &#1605;&#1602;&#1591;&#1593; &#1588;&#1740;&#1575;&#1585;&#1607;&#1575;&#1740; &#1601;&#1604;&#1705;&#1607; &#1705;&#1588;&#1588; &#1575;&#1586; &#1601;&#1575;&#1740;&#1604; &#1575;&#1705;&#1587;&#1604;</figcaption>
-    </figure>
 
     <div class="spec-field">
       <label>سخت کاری شیار</label>
@@ -556,7 +641,6 @@
       <label>تعداد پیچش طناب‌ها روی فلکه کشش</label>
       <span class="param">تعداد پیچش</span>
       <select id="alpha" class="wide">
-        <option value="1">1</option>
         <option value="1" selected>1</option>
         <option value="2">2</option>
       </select>
@@ -581,7 +665,6 @@
   <h2 class="card-title"><span class="ic" data-icon="ruler" aria-hidden="true"></span>مشخصات ریل، وزنه تعادل و فواصل مرکز جرم‌ها</h2>
   <div class="fields-grid">
 
-    <figure class="spec-reference full-row"><img src="assets/excel-reference/car-centers.png" alt="Excel reference geometry"><figcaption>&#1606;&#1605;&#1608;&#1583;&#1575;&#1585; &#1605;&#1585;&#1575;&#1705;&#1586; &#1608; &#1601;&#1608;&#1575;&#1589;&#1604; &#1705;&#1575;&#1576;&#1740;&#1606;</figcaption></figure>
     <div class="spec-field">
       <label>نوع ریل راهنما</label>
       <span class="param">Rail Type</span>
@@ -657,75 +740,96 @@
       </div>
     </div>
 
-    <div class="spec-field">
-      <label>فاصله مرکز کابین از ریل راهنما در جهت X</label>
-      <span class="param">XC</span>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="xc" value="-50" min="-5000" max="5000" step="1">
-        <span class="unit">mm</span>
-      </div>
-    </div>
+    <div class="centers-panel full-row">
+      <figure class="spec-reference centers-figure">
+        <div class="centers-canvas">
+          <img src="assets/excel-reference/car-centers.png" alt="نمودار مراکز و فواصل کابین">
+          <svg class="centers-overlay" viewBox="0 0 488 514" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <g class="dim" data-dim="xs"><rect x="62" y="304" width="102" height="26" rx="6"/></g>
+            <g class="dim" data-dim="xi"><rect x="62" y="336" width="108" height="27" rx="6"/></g>
+            <g class="dim" data-dim="xp"><rect x="62" y="366" width="116" height="28" rx="6"/></g>
+            <g class="dim" data-dim="xc"><rect x="62" y="398" width="136" height="28" rx="6"/></g>
+            <g class="dim" data-dim="yp"><rect x="282" y="136" width="34" height="106" rx="6"/></g>
+            <g class="dim" data-dim="ys"><rect x="322" y="142" width="36" height="138" rx="6"/></g>
+            <g class="dim" data-dim="yc"><rect x="358" y="146" width="36" height="68" rx="6"/></g>
+            <g class="dim" data-dim="yi"><rect x="360" y="204" width="36" height="100" rx="6"/></g>
+          </svg>
+        </div>
+        <figcaption>&#1606;&#1605;&#1608;&#1583;&#1575;&#1585; &#1605;&#1585;&#1575;&#1705;&#1586; &#1608; &#1601;&#1608;&#1575;&#1589;&#1604; &#1705;&#1575;&#1576;&#1740;&#1606;</figcaption>
+      </figure>
 
-    <div class="spec-field">
-      <label>فاصله مرکز کابین از ریل راهنما در جهت Y</label>
-      <span class="param">YC</span>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="yc" value="0" min="-5000" max="5000" step="1">
-        <span class="unit">mm</span>
-      </div>
-    </div>
+      <div class="centers-fields">
+        <div class="spec-field">
+          <label>فاصله مرکز کابین از ریل راهنما در جهت X</label>
+          <span class="param">XC</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input type="number" id="xc" value="-50" min="-5000" max="5000" step="1">
+            <span class="unit">mm</span>
+          </div>
+        </div>
 
-    <div class="spec-field">
-      <label>فاصله مرکز جرم کابین از ریل راهنما در جهت X</label>
-      <span class="param">XP</span>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="xp" value="40" min="-5000" max="5000" step="1">
-        <span class="unit">mm</span>
-      </div>
-    </div>
+        <div class="spec-field">
+          <label>فاصله مرکز کابین از ریل راهنما در جهت Y</label>
+          <span class="param">YC</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input type="number" id="yc" value="0" min="-5000" max="5000" step="1">
+            <span class="unit">mm</span>
+          </div>
+        </div>
 
-    <div class="spec-field">
-      <label>فاصله مرکز جرم کابین از ریل راهنما در جهت Y</label>
-      <span class="param">YP</span>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="yp" value="40" min="-5000" max="5000" step="1">
-        <span class="unit">mm</span>
-      </div>
-    </div>
+        <div class="spec-field">
+          <label>فاصله مرکز جرم کابین از ریل راهنما در جهت X</label>
+          <span class="param">XP</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input type="number" id="xp" value="40" min="-5000" max="5000" step="1">
+            <span class="unit">mm</span>
+          </div>
+        </div>
 
-    <div class="spec-field">
-      <label>فاصله مرکز آویز از ریل راهنما در جهت X</label>
-      <span class="param">XS</span>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="xs" value="0" min="-5000" max="5000" step="1">
-        <span class="unit">mm</span>
-      </div>
-    </div>
+        <div class="spec-field">
+          <label>فاصله مرکز جرم کابین از ریل راهنما در جهت Y</label>
+          <span class="param">YP</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input type="number" id="yp" value="40" min="-5000" max="5000" step="1">
+            <span class="unit">mm</span>
+          </div>
+        </div>
 
-    <div class="spec-field">
-      <label>فاصله مرکز آویز از ریل راهنما در جهت Y</label>
-      <span class="param">YS</span>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="ys" value="0" min="-5000" max="5000" step="1">
-        <span class="unit">mm</span>
-      </div>
-    </div>
+        <div class="spec-field">
+          <label>فاصله مرکز آویز از ریل راهنما در جهت X</label>
+          <span class="param">XS</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input type="number" id="xs" value="0" min="-5000" max="5000" step="1">
+            <span class="unit">mm</span>
+          </div>
+        </div>
 
-    <div class="spec-field">
-      <label>فاصله کابین از ریل راهنما در جهت X</label>
-      <span class="param">Xi</span>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="xi" value="1145" min="0" max="5000" step="1">
-        <span class="unit">mm</span>
-      </div>
-    </div>
+        <div class="spec-field">
+          <label>فاصله مرکز آویز از ریل راهنما در جهت Y</label>
+          <span class="param">YS</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input type="number" id="ys" value="0" min="-5000" max="5000" step="1">
+            <span class="unit">mm</span>
+          </div>
+        </div>
 
-    <div class="spec-field">
-      <label>فاصله کابین از ریل راهنما در جهت Y</label>
-      <span class="param">Yi</span>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="yi" value="50" min="0" max="5000" step="1">
-        <span class="unit">mm</span>
+        <div class="spec-field">
+          <label>فاصله کابین از ریل راهنما در جهت X</label>
+          <span class="param">Xi</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input type="number" id="xi" value="1145" min="0" max="5000" step="1">
+            <span class="unit">mm</span>
+          </div>
+        </div>
+
+        <div class="spec-field">
+          <label>فاصله کابین از ریل راهنما در جهت Y</label>
+          <span class="param">Yi</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input type="number" id="yi" value="50" min="0" max="5000" step="1">
+            <span class="unit">mm</span>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -843,19 +947,32 @@
       </select>
     </div>
 
-    <div class="spec-field">
+    <div class="spec-field mcr-field">
       <label>جرم واحد طول هر طناب/زنجیر جبران</label>
       <span class="param">mCR</span>
-      <div style="display:flex; align-items:center; gap:6px;">
+      <div class="mcr-controls">
         <select id="mcr" class="wide"><option value="0.5">0.5</option><option value="0.8">0.8</option><option value="1">1</option><option value="1.2">1.2</option><option value="1.5">1.5</option><option value="1.8">1.8</option><option value="2.2">2.2</option><option value="3">3</option><option value="3.2">3.2</option><option value="4.2">4.2</option></select>
         <span class="unit">kg/m</span>
+        <select id="compTarget" class="pct-select" aria-label="درصد جبران مورد نیاز">
+          <option value="10">10%</option>
+          <option value="20">20%</option>
+          <option value="30">30%</option>
+          <option value="40">40%</option>
+          <option value="50">50%</option>
+          <option value="60">60%</option>
+          <option value="70">70%</option>
+          <option value="80">80%</option>
+          <option value="90" selected>90%</option>
+          <option value="100">100%</option>
+        </select>
       </div>
       <small id="mcrCalculated" class="mcr-calculated" aria-live="polite"></small>
     </div>
 
-    <div class="spec-field"><label>&#1583;&#1585;&#1589;&#1583; &#1608;&#1575;&#1602;&#1593;&#1740; &#1580;&#1576;&#1585;&#1575;&#1606;</label><span class="param">F63</span><output id="compActual" class="spec-result">&#8212;</output></div>
-    <div class="spec-field full-row"><label>&#1608;&#1590;&#1593;&#1740;&#1578; &#1608;&#1586;&#1606; &#1580;&#1576;&#1585;&#1575;&#1606;</label><span class="param">F64</span><output id="compStatus" class="spec-result">&#8212;</output></div>
-    <div class="spec-field"><label>&#1583;&#1585;&#1589;&#1583; &#1580;&#1576;&#1585;&#1575;&#1606; &#1605;&#1608;&#1585;&#1583; &#1606;&#1740;&#1575;&#1586;</label><span class="param">G63</span><input type="number" id="compTarget" class="wide" min="10" max="100" step="1" value="90"></div>
+    <p class="spec-comment full-row">
+      <span class="spec-comment-item"><span class="spec-comment-label">درصد واقعی جبران:</span> <span id="compActual" class="spec-comment-value">&#8212;</span></span>
+      <span class="spec-comment-item"><span class="spec-comment-label">وضعیت وزن جبران:</span> <span id="compStatus" class="spec-comment-value">&#8212;</span></span>
+    </p>
     <div class="spec-field">
       <label>جرم وسیله تأمین کشش شامل جرم فلکه‌ها</label>
       <span class="param">MComp</span>
@@ -1410,6 +1527,47 @@ function saveAll() {
     status.classList.remove('saved');
   }, 2500);
 }
+</script>
+
+<script>
+// ============================================
+// انتخاب نوع شیار از روی تصویر مقطع + هایلایت نمودار مراکز کابین
+// ============================================
+(function () {
+  // نوع شیار: دکمه‌های رادیویی تصویری در هم‌گامی با select#grooveType
+  var grooveSelect = document.getElementById('grooveType');
+  var grooveRadios = Array.from(document.querySelectorAll('input[name="grooveTypeChoice"]'));
+  if (grooveSelect && grooveRadios.length) {
+    grooveRadios.forEach(function (radio) {
+      radio.checked = radio.value === grooveSelect.value;
+      radio.addEventListener('change', function () {
+        if (!radio.checked) return;
+        grooveSelect.value = radio.value;
+        grooveSelect.dispatchEvent(new Event('input', { bubbles: true }));
+        grooveSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    });
+  }
+
+  // هایلایت اندازهٔ مربوطه در نمودار مراکز و فواصل کابین
+  var overlay = document.querySelector('.centers-overlay');
+  var centerFields = document.querySelectorAll('.centers-fields .spec-field');
+  if (overlay && centerFields.length) {
+    var setActive = function (key, on) {
+      var group = overlay.querySelector('.dim[data-dim="' + key + '"]');
+      if (group) group.classList.toggle('is-active', on);
+    };
+    centerFields.forEach(function (field) {
+      var input = field.querySelector('input[id]');
+      if (!input) return;
+      var key = input.id;
+      field.addEventListener('mouseenter', function () { setActive(key, true); });
+      field.addEventListener('mouseleave', function () { setActive(key, false); });
+      field.addEventListener('focusin', function () { setActive(key, true); });
+      field.addEventListener('focusout', function () { setActive(key, false); });
+    });
+  }
+})();
 </script>
 
 </body>
