@@ -7,50 +7,66 @@
 
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="css/shared.css">
+<script src="js/icons.js"></script>
 
 <style>
   .app-shell { display: flex; min-height: 100vh; }
 
   .sidebar {
-    width: 260px; flex-shrink: 0;
-    background: var(--navy); color: #fff;
+    width: 272px; flex-shrink: 0;
+    background: linear-gradient(180deg, #0B1B2E 0%, #12283F 45%, #0D1F34 100%);
+    color: #fff;
     display: flex; flex-direction: column;
-    box-shadow: 2px 0 12px rgba(15, 35, 60, 0.15);
+    border-inline-end: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 16px 0 44px -34px rgba(14, 33, 56, 0.95);
     position: sticky; top: 0; height: 100vh; overflow-y: auto;
   }
+  .sidebar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); background-clip: content-box; }
   .sidebar-brand {
-    padding: 18px 18px 14px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 20px 18px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     display: flex; align-items: center; gap: 12px;
   }
   .sidebar-brand .logo {
-    width: 40px; height: 40px; border-radius: 10px;
-    background: var(--gold); color: var(--navy);
+    width: 44px; height: 44px; border-radius: 13px;
+    background: linear-gradient(180deg, var(--gold-light), var(--gold) 55%, var(--gold-dark));
+    color: var(--navy);
     display: flex; align-items: center; justify-content: center;
-    font-size: 20px; font-weight: 800; flex-shrink: 0;
+    flex-shrink: 0;
+    box-shadow: 0 14px 26px -14px rgba(246, 181, 30, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.65);
   }
-  .sidebar-brand .title { font-size: 14px; font-weight: 800; line-height: 1.4; }
-  .sidebar-brand .subtitle { font-size: 10px; color: rgba(255, 255, 255, 0.6); margin-top: 2px; }
+  .sidebar-brand .logo .ic { width: 23px; height: 23px; }
+  .sidebar-brand .title { font-size: 14.5px; font-weight: 800; line-height: 1.5; letter-spacing: -0.01em; }
+  .sidebar-brand .subtitle { font-size: 10.5px; color: rgba(246, 181, 30, 0.85); margin-top: 2px; font-weight: 600; }
 
   .sidebar-section-label {
-    padding: 14px 18px 6px; font-size: 10px; font-weight: 700;
-    color: var(--gold); letter-spacing: 0.5px; opacity: 0.85;
+    padding: 18px 18px 8px; font-size: 10px; font-weight: 700;
+    color: rgba(246, 181, 30, 0.9); letter-spacing: 0.12em; opacity: 0.9;
   }
 
   .sidebar-item {
-    display: flex; align-items: center; gap: 10px;
-    padding: 11px 18px; cursor: pointer;
-    transition: all 0.2s; border-right: 4px solid transparent;
-    font-size: 13px; color: rgba(255, 255, 255, 0.85);
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 12px; margin: 2px 10px; border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+    font-size: 13px; color: rgba(255, 255, 255, 0.82);
     user-select: none; position: relative;
   }
-  .sidebar-item:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+  .sidebar-item:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
   .sidebar-item.active {
-    background: rgba(255, 255, 255, 0.15);
-    border-right-color: var(--gold); color: #fff; font-weight: 700;
+    background: linear-gradient(90deg, rgba(246, 181, 30, 0.22), rgba(246, 181, 30, 0.06));
+    color: #fff; font-weight: 700;
+    box-shadow: inset 0 0 0 1px rgba(246, 181, 30, 0.28);
   }
-  .sidebar-item .icon { font-size: 16px; width: 22px; text-align: center; flex-shrink: 0; }
-  .sidebar-item .label { flex: 1; }
+  .sidebar-item .ic {
+    width: 32px; height: 32px; padding: 7px; border-radius: 10px;
+    background: rgba(255, 255, 255, 0.07);
+    color: rgba(255, 255, 255, 0.85);
+    transition: background 0.2s, color 0.2s;
+  }
+  .sidebar-item:hover .ic { background: rgba(255, 255, 255, 0.14); color: #fff; }
+  .sidebar-item.active .ic { background: rgba(246, 181, 30, 0.22); color: var(--gold-light); }
+  .sidebar-item .label { flex: 1; line-height: 1.6; }
 
   .sidebar-item .chevron {
     font-size: 11px; color: rgba(255, 255, 255, 0.55);
@@ -68,43 +84,54 @@
 
   .sidebar-subitem {
     display: flex; align-items: center; gap: 8px;
-    padding: 9px 18px 9px 42px; cursor: pointer;
-    transition: all 0.2s; border-right: 3px solid transparent;
-    font-size: 12px; color: rgba(255, 255, 255, 0.7);
+    padding: 9px 52px 9px 18px; cursor: pointer;
+    transition: background 0.2s, color 0.2s; border-right: 3px solid transparent;
+    font-size: 12px; color: rgba(255, 255, 255, 0.68);
     user-select: none;
   }
   .sidebar-subitem:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
   .sidebar-subitem.active {
-    background: rgba(249, 184, 29, 0.15);
+    background: rgba(246, 181, 30, 0.14);
     border-right-color: var(--gold); color: var(--gold-light); font-weight: 700;
   }
-  .sidebar-subitem .icon { font-size: 14px; width: 20px; text-align: center; flex-shrink: 0; }
+  .sidebar-subitem .ic { width: 16px; height: 16px; }
 
   .sidebar-footer {
-    margin-top: auto; padding: 12px 18px;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
-    font-size: 10px; color: rgba(255, 255, 255, 0.55); text-align: center;
+    margin-top: auto; padding: 14px 18px 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 10px; color: rgba(255, 255, 255, 0.5); text-align: center; line-height: 1.8;
   }
-  .sidebar-footer .brand { color: var(--gold); font-weight: 800; font-size: 11px; margin-top: 4px; }
+  .sidebar-footer .brand { color: var(--gold); font-weight: 800; font-size: 11px; letter-spacing: 0.14em; margin-top: 4px; }
 
-  .main-area { flex: 1; min-width: 0; padding: 20px 24px; overflow-x: auto; }
+  .main-area { flex: 1; min-width: 0; padding: 22px 26px; overflow-x: auto; }
+  .top-header, .page-container { width: 100%; max-width: 1320px; margin-inline: auto; }
 
   .top-header {
-    background: var(--navy); color: #fff;
-    border-radius: 14px; padding: 14px 20px; margin-bottom: 18px;
-    display: flex; align-items: center; justify-content: space-between;
-    box-shadow: 0 4px 16px rgba(15, 35, 60, 0.2);
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(12px);
+    color: var(--navy);
+    border-radius: 16px; padding: 10px 18px; margin-bottom: 18px;
+    border: 1px solid var(--hairline);
+    box-shadow: 0 14px 30px -26px rgba(14, 33, 56, 0.85);
   }
   .top-header .left { display: flex; align-items: center; gap: 12px; }
   .top-header .left .hamburger {
-    display: none; background: transparent; border: none;
-    color: #fff; font-size: 22px; cursor: pointer;
+    display: none; align-items: center; justify-content: center;
+    width: 38px; height: 38px; border-radius: 11px;
+    background: var(--navy); color: #fff;
+    border: none; cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
   }
-  .top-header h1 { font-size: 16px; font-weight: 800; margin: 0; }
-  .top-header .subtitle { font-size: 11px; color: rgba(255, 255, 255, 0.7); margin-top: 2px; }
+  .top-header .left .hamburger:hover { background: var(--navy-mid); }
+  .top-header .left .hamburger .ic { width: 19px; height: 19px; }
+  .top-header h1 { font-size: 13px; font-weight: 700; margin: 0; color: var(--navy-mid); letter-spacing: -0.01em; }
+  .top-header .subtitle { display: none; }
   .top-header .badge {
-    background: var(--gold); color: var(--navy);
-    font-size: 11px; font-weight: 800; padding: 4px 12px; border-radius: 999px;
+    background: transparent; color: var(--navy-mid);
+    border: 1px solid rgba(14, 33, 56, 0.16);
+    font-size: 10.5px; font-weight: 800; letter-spacing: 0.12em;
+    padding: 5px 13px; border-radius: 999px; white-space: nowrap;
   }
 
   .page-container {
@@ -118,8 +145,8 @@
     color: var(--navy); gap: 14px;
   }
   .spinner {
-    width: 38px; height: 38px;
-    border: 4px solid var(--cream);
+    width: 40px; height: 40px;
+    border: 3px solid rgba(14, 33, 56, 0.1);
     border-top-color: var(--gold);
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
@@ -127,34 +154,49 @@
   @keyframes spin { to { transform: rotate(360deg); } }
 
   .load-error {
-    background: var(--error-bg);
-    border: 2px solid #E74C3C;
-    border-radius: 12px;
-    padding: 20px;
+    background: linear-gradient(180deg, #FEF4F2, var(--error-bg));
+    border: 1px solid #F0B5AD;
+    border-inline-start: 4px solid #E05C4B;
+    border-radius: 16px;
+    padding: 22px;
     color: var(--error-text);
     line-height: 1.9;
     font-size: 13px;
+    box-shadow: 0 18px 34px -26px rgba(150, 39, 28, 0.8);
   }
 
   @media (max-width: 900px) {
     .app-shell { flex-direction: column; }
     .sidebar {
-      width: 100%; height: auto; position: relative;
-      flex-direction: row; flex-wrap: wrap; padding: 8px;
+      position: fixed;
+      inset: 8px 10px auto 10px;
+      width: auto; height: auto;
+      max-height: calc(100vh - 24px);
+      overflow-y: auto;
+      flex-direction: column;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transform: translateY(calc(-100% - 20px));
+      transition: transform 0.28s ease;
+      z-index: 70;
+      box-shadow: 0 30px 70px -24px rgba(0, 0, 0, 0.65);
     }
-    .sidebar-brand { width: 100%; border-bottom: none; padding: 8px 12px; margin-bottom: 4px; }
-    .sidebar-section-label { display: none; }
-    .sidebar-item, .sidebar-subitem {
-      border-right: none; border-bottom: 3px solid transparent;
-      padding: 8px 12px; font-size: 12px;
-    }
-    .sidebar-item.active { border-bottom-color: var(--gold); }
-    .sidebar-subitem { padding: 8px 12px 8px 24px; }
-    .sidebar-subitem.active { border-bottom-color: var(--gold); }
-    .sidebar-submenu { width: 100%; background: rgba(0, 0, 0, 0.15); }
-    .sidebar-footer { display: none; }
+    .sidebar.open { transform: translateY(0); }
+    .sidebar-brand { padding: 14px 16px 12px; }
+    .sidebar-section-label { display: block; }
+    .sidebar-item { padding: 8px 12px; margin: 2px 8px; font-size: 13px; }
+    .sidebar-subitem { padding: 9px 44px 9px 16px; }
+    .sidebar-submenu { background: rgba(0, 0, 0, 0.15); }
+    .sidebar-footer { display: block; }
     .main-area { padding: 14px; }
-    .top-header .left .hamburger { display: inline-block; }
+    .top-header { padding: 10px 14px; border-radius: 16px; }
+    .top-header h1 { font-size: 12px; }
+    .top-header .left .hamburger { display: inline-flex; }
+    .page-header { padding: 16px; border-radius: 18px; }
+    .page-header h2 { font-size: 15px; }
+    .page-header h2 .ic { width: 32px; height: 32px; padding: 7px; }
+    .page-header .subtitle { padding-inline-start: 0; }
+    .card { padding: 16px; border-radius: 18px; }
   }
 </style>
 </head>
@@ -165,7 +207,7 @@
 
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-brand">
-      <div class="logo">🛗</div>
+      <div class="logo"><span class="ic" data-icon="building-2" aria-hidden="true"></span></div>
       <div>
         <div class="title">محاسبات کابین آسانسور</div>
         <div class="subtitle">استاندارد ۶۳۰۳-۱:۱۳۹۳</div>
@@ -176,81 +218,81 @@
 
     <!-- 📋 مشخصات پروژه -->
     <div class="sidebar-item" data-page="project">
-      <span class="icon">📋</span>
+      <span class="ic" data-icon="clipboard-list" aria-hidden="true"></span>
       <span class="label">مشخصات پروژه</span>
     </div>
 
     <!-- 📋 مشخصات فنی -->
     <div class="sidebar-item" data-page="tech-specs">
-      <span class="icon">📋</span>
+      <span class="ic" data-icon="file-text" aria-hidden="true"></span>
       <span class="label">مشخصات فنی</span>
     </div>
 
     <!-- 🧮 محاسبه ظرفیت کابین -->
     <div class="sidebar-item active" data-page="calc">
-      <span class="icon">🧮</span>
+      <span class="ic" data-icon="calculator" aria-hidden="true"></span>
       <span class="label">محاسبه ظرفیت کابین</span>
     </div>
     <!-- 📏 محاسبات ریل -->
     <div class="sidebar-item" data-page="rail">
-      <span class="icon">📏</span>
+      <span class="ic" data-icon="ruler" aria-hidden="true"></span>
       <span class="label">محاسبات ریل</span>
     </div>
 
     <!-- 🔗 محاسبات سیم بکسل -->
-    <div class="sidebar-item" data-page="rope-angle"><span class="icon">&#8736;</span><span class="label">&#1605;&#1581;&#1575;&#1587;&#1576;&#1607; &#1586;&#1575;&#1608;&#1740;&#1607; &#1570;&#1604;&#1601;&#1575;</span></div>
+    <div class="sidebar-item" data-page="rope-angle"><span class="ic" data-icon="drafting-compass" aria-hidden="true"></span><span class="label">&#1605;&#1581;&#1575;&#1587;&#1576;&#1607; &#1586;&#1575;&#1608;&#1740;&#1607; &#1570;&#1604;&#1601;&#1575;</span></div>
 
     <div class="sidebar-item" data-page="rope">
-      <span class="icon">🔗</span>
+      <span class="ic" data-icon="cable" aria-hidden="true"></span>
       <span class="label">محاسبات سیم بکسل</span>
     </div>
 
     <!-- 🏗️ نیروهای کف و سقف چاه -->
     <div class="sidebar-item" data-page="forces">
-      <span class="icon">🏗️</span>
+      <span class="ic" data-icon="construction" aria-hidden="true"></span>
       <span class="label">نیروهای کف و سقف چاه</span>
     </div>
 
     <!-- ⚙️ محاسبات موتور و گیربکس -->
     <div class="sidebar-item" data-page="motor">
-      <span class="icon">⚙️</span>
+      <span class="ic" data-icon="cog" aria-hidden="true"></span>
       <span class="label">محاسبات موتور و گیربکس</span>
     </div>
 
     <!-- 📄 برگه نهایی -->
     <div class="sidebar-item" data-page="final-report">
-      <span class="icon">📄</span>
+      <span class="ic" data-icon="clipboard-check" aria-hidden="true"></span>
       <span class="label">برگه نهایی</span>
     </div>
 
     <div class="sidebar-section-label">جداول مرجع</div>
 
     <div class="sidebar-item" data-page="capacity">
-      <span class="icon">📐</span>
+      <span class="ic" data-icon="table-properties" aria-hidden="true"></span>
       <span class="label">جداول ظرفیت کابین</span>
     </div>
     <div class="sidebar-item" data-page="doors">
-      <span class="icon">🚪</span>
+      <span class="ic" data-icon="door-open" aria-hidden="true"></span>
       <span class="label">جدول نوع در و عرض بازشو</span>
     </div>
     <div class="sidebar-item" data-page="neq-table">
-      <span class="icon">📊</span>
+      <span class="ic" data-icon="table-2" aria-hidden="true"></span>
       <span class="label">جدول Neq(t)</span>
     </div>
     <div class="sidebar-item" data-page="pulley-table">
-      <span class="icon">⚙️</span>
+      <span class="ic" data-icon="disc-3" aria-hidden="true"></span>
       <span class="label">جدول فلکه هرزگرد</span>
     </div>
     <div class="sidebar-item" data-page="rope-table">
-      <span class="icon">🔗</span>
+      <span class="ic" data-icon="cable" aria-hidden="true"></span>
       <span class="label">جدول سیم بکسل‌ها</span>
     </div>
     <div class="sidebar-item" data-page="rail-table">
-      <span class="icon">📏</span>
+      <span class="ic" data-icon="ruler" aria-hidden="true"></span>
       <span class="label">جدول ریل‌های راهنما</span>
     </div>
     <div class="sidebar-item" data-page="omega-table">
-      <span class="icon">📊</span>
+      <span class="ic" data-icon="sigma" aria-hidden="true"></span>
       <span class="label">جدول Omega (ω)</span>
     </div>
 
@@ -263,7 +305,9 @@
   <main class="main-area">
     <div class="top-header">
       <div class="left">
-        <button class="hamburger" onclick="toggleSidebar()">☰</button>
+        <button class="hamburger" type="button" aria-label="باز و بسته کردن منوی ناوبری" aria-controls="sidebar" onclick="toggleSidebar()">
+          <span class="ic" data-icon="menu" aria-hidden="true"></span>
+        </button>
         <div>
           <h1 id="pageTitle">محاسبه ظرفیت کابین</h1>
           <div class="subtitle" id="pageSubtitle">بر اساس استاندارد ۶۳۰۳-۱:۱۳۹۳ ویرایش جدید</div>

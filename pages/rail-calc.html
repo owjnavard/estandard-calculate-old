@@ -7,50 +7,54 @@
 
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="../css/shared.css">
+<script src="../js/icons.js"></script>
 
 <style>
   .section-title {
-    background: var(--navy);
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 100%);
     color: #fff;
-    padding: 10px 16px;
-    border-radius: 10px;
+    padding: 11px 16px;
+    border-radius: 12px;
     font-weight: 800;
     font-size: 14px;
     margin-bottom: 12px;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
+    box-shadow: 0 12px 26px -18px rgba(14, 33, 56, 0.85);
   }
+  .section-title .ic { width: 18px; height: 18px; color: var(--gold-light); }
   .subsection-title {
-    background: var(--cream);
+    background: var(--surface-soft);
     color: var(--navy);
-    padding: 8px 14px;
-    border-radius: 8px;
+    padding: 9px 14px;
+    border-radius: 10px;
     font-weight: 700;
     font-size: 12px;
     margin: 12px 0 8px;
+    border: 1px solid var(--hairline);
     border-right: 4px solid var(--gold);
   }
   .check-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 6px 10px;
-    border-radius: 6px;
+    padding: 8px 12px;
+    border-radius: 10px;
     font-size: 12px;
-    margin-bottom: 4px;
+    margin-bottom: 6px;
   }
-  .check-row.ok { background: rgba(221,242,228,0.5); color: var(--ok-text); }
-  .check-row.fail { background: #FDE8E8; color: #922B21; }
-  .check-row .formula { font-family: monospace; font-size: 11px; }
-  .check-row .value { font-weight: 700; }
+  .check-row.ok { background: linear-gradient(180deg, #F1FCF5, #E4F8EC); color: var(--ok-text); }
+  .check-row.fail { background: linear-gradient(180deg, #FEF4F2, var(--error-bg)); color: var(--error-text); }
+  .check-row .formula { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; }
+  .check-row .value { font-weight: 800; }
 </style>
 </head>
 <body style="padding:0;">
 
 <div class="page-header">
   <div>
-    <h2>📏 محاسبات ریل‌های هادی کابین</h2>
+    <h2><span class="ic" data-icon="ruler" aria-hidden="true"></span>محاسبات ریل‌های هادی کابین</h2>
     <div class="subtitle">محاسبات ریل راهنما، براکت و تنش‌ها — EN 81-50</div>
   </div>
   <span class="badge">OWJNAVARD</span>
@@ -58,7 +62,7 @@
 
 <!-- ورودی‌ها -->
 <div class="card" style="margin-bottom:18px;">
-  <h2 class="card-title">📥 ورودی‌های محاسبه (از مشخصات پروژه)</h2>
+  <h2 class="card-title"><span class="ic" data-icon="sliders-horizontal" aria-hidden="true"></span>ورودی‌های محاسبه (از مشخصات پروژه)</h2>
   <div class="grid-2">
     <div class="field-row"><label>جرم کابین خالی (P)</label><span class="param">P</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inP" value="800" step="10"><span class="unit">Kg</span></div></div>
     <div class="field-row"><label>بار نامی (Q)</label><span class="param">Q</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inQ" value="800" step="5"><span class="unit">Kg</span></div></div>
@@ -81,7 +85,7 @@
     <div class="field-row"><label>کاربری آسانسور</label><span class="param">Lift Type</span><select id="inLiftType" style="width:160px; padding:6px; border:2px solid var(--gray-border); border-radius:8px; font-weight:700; font-size:12px;"><option value="مسافری" selected>مسافری</option><option value="باری-مسافری">باری-مسافری</option><option value="بارگیری با وسیله">بارگیری با وسیله</option></select></div>
   </div>
   <div style="text-align:center; margin-top:14px;">
-    <button class="btn-gold" onclick="calculateRail()">🧮 محاسبه</button>
+    <button class="btn-gold" onclick="calculateRail()"><span class="ic" data-icon="calculator" aria-hidden="true"></span>محاسبه</button>
   </div>
 </div>
 
@@ -92,7 +96,7 @@
 
   <!-- کارت‌های حالت اول -->
   <div class="card">
-    <div class="section-title">🔴 حالت اول: عملکرد ترمز ایمنی (پاراشوت)</div>
+    <div class="section-title"><span class="state-dot red" aria-hidden="true"></span>حالت اول: عملکرد ترمز ایمنی (پاراشوت)</div>
 
     <div class="subsection-title">کمانش</div>
     <div id="buckling1"></div>
@@ -106,7 +110,7 @@
 
   <!-- کارت‌های حالت دوم -->
   <div class="card">
-    <div class="section-title">🟢 حالت دوم: استفاده عادی، در حالت حرکت</div>
+    <div class="section-title"><span class="state-dot green" aria-hidden="true"></span>حالت دوم: استفاده عادی، در حالت حرکت</div>
     <div class="subsection-title">توزیع بار در جهت محور X</div>
     <div id="xDir2"></div>
     <div class="subsection-title">توزیع بار در جهت محور Y</div>
@@ -115,7 +119,7 @@
 
   <!-- کارت‌های حالت سوم -->
   <div class="card">
-    <div class="section-title">🟡 حالت سوم: استفاده عادی در حال بارگیری</div>
+    <div class="section-title"><span class="state-dot yellow" aria-hidden="true"></span>حالت سوم: استفاده عادی در حال بارگیری</div>
     <div id="loading3"></div>
   </div>
 

@@ -7,12 +7,13 @@
 
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="../css/shared.css">
+<script src="../js/icons.js"></script>
 </head>
 <body style="padding:0;">
 
 <div class="page-header">
   <div>
-    <h2>⚙️ محاسبات موتور و گیربکس</h2>
+    <h2><span class="ic" data-icon="cog" aria-hidden="true"></span>محاسبات موتور و گیربکس</h2>
     <div class="subtitle">توان موتور، بار نامتعادل و راندمان‌ها</div>
   </div>
   <span class="badge">OWJNAVARD</span>
@@ -20,7 +21,7 @@
 
 <!-- کارت ورودی‌ها (نمایش مقادیر از State — قابل ویرایش) -->
 <div class="card" style="margin-bottom:18px;">
-  <h2 class="card-title">📥 ورودی‌های محاسبه (از مشخصات پروژه)</h2>
+  <h2 class="card-title"><span class="ic" data-icon="sliders-horizontal" aria-hidden="true"></span>ورودی‌های محاسبه (از مشخصات پروژه)</h2>
   <div class="grid-2">
     <div class="field-row"><label>جرم کابین خالی (P)</label><span class="param">P</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inP" value="800" step="10"><span class="unit">Kg</span></div></div>
     <div class="field-row"><label>بار نامی (Q)</label><span class="param">Q</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inQ" value="450" step="5"><span class="unit">Kg</span></div></div>
@@ -45,7 +46,7 @@
     <div class="field-row"><label>تعداد فلکه‌های هرزگرد (iDPcar+iDPcwt+iPcar+iPcwt)</label><span class="param">Npulley</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inNpulley" value="0" step="1"><span class="unit">عدد</span></div></div>
   </div>
   <div style="text-align:center; margin-top:14px;">
-    <button class="btn-gold" onclick="calculateMotor()">🧮 محاسبه</button>
+    <button class="btn-gold" onclick="calculateMotor()"><span class="ic" data-icon="calculator" aria-hidden="true"></span>محاسبه</button>
   </div>
 </div>
 
@@ -56,7 +57,7 @@
 
   <!-- جدول نتایج -->
   <div class="card">
-    <h2 class="card-title">📊 نتایج محاسبات</h2>
+    <h2 class="card-title"><span class="ic" data-icon="chart-column" aria-hidden="true"></span>نتایج محاسبات</h2>
     <div class="table-wrap">
       <table class="table-basic">
         <thead>
