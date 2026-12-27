@@ -31,10 +31,15 @@
     bar.setAttribute('aria-label', 'بازگشت به مشخصات آسانسور');
     bar.innerHTML =
       '<span class="ic" data-icon="arrow-right" aria-hidden="true"></span>' +
-      '<span class="calc-return-text">در حال محاسبه برای آسانسور «' + hub.escapeHtml(elevatorName) + '» — پس از اعمال تغییرات، به ' + sectionLabel(target.category) + ' برگردید.</span>' +
-      '<button type="button" class="btn-gold btn-sm" id="calcReturnBtn">' +
-        '<span class="ic" data-icon="save" aria-hidden="true"></span>ذخیره و بازگشت' +
-      '</button>';
+      '<span class="calc-return-text">در حال محاسبه برای آسانسور «' + hub.escapeHtml(elevatorName) + '» — پس از اعمال تغییرات، به ' + sectionLabel(target.category) + ' برگردید، یا بدون ذخیرهٔ تغییرات بازگردید.</span>' +
+      '<span class="calc-return-actions">' +
+        '<button type="button" class="btn-gold btn-sm" id="calcReturnBtn">' +
+          '<span class="ic" data-icon="save" aria-hidden="true"></span>ذخیره و بازگشت' +
+        '</button>' +
+        '<button type="button" class="btn-ghost btn-sm" id="calcCancelBtn" title="بازگشت به تب مشخصات آسانسور بدون ذخیرهٔ تغییرات">' +
+          '<span class="ic" data-icon="arrow-right" aria-hidden="true"></span>بازگشت' +
+        '</button>' +
+      '</span>';
     container.insertBefore(bar, container.firstChild);
     // صفحه از بخش قبلی (کارت مشخصات کالا) اسکرول‌خورده است؛ بالای بخش محاسبه و نوار بازگشت برگردانده می‌شود.
     window.scrollTo(0, 0);
@@ -42,6 +47,10 @@
     const btn = bar.querySelector('#calcReturnBtn');
     btn.addEventListener('click', function () {
       hub.returnToElevatorSection();
+    });
+    const cancelBtn = bar.querySelector('#calcCancelBtn');
+    cancelBtn.addEventListener('click', function () {
+      hub.returnToElevatorSection({ discard: true });
     });
   }
 

@@ -525,30 +525,8 @@ function checkDelta(values) {
 // ============================================
 // بارگذاری اولیه
 // ============================================
-// در محاسبهٔ ریلِ متصل به آسانسور، فاصلهٔ براکت‌ها از تب «مشخصات آسانسور» و تعداد ریل از
-// مشخصات کالای «ریل راهنما» خوانده می‌شود و نیازی به وارد کردن دستی آن‌ها در این صفحه نیست.
-function lockRailSourceFields() {
-  const hub = window.ProjectHub;
-  if (!hub || !hub.activeElevatorId) return;
-  const lock = function (id, note) {
-    const input = document.getElementById(id);
-    if (!input) return;
-    input.readOnly = true;
-    input.title = note;
-    input.classList.add('locked-source-input');
-    const row = input.closest('.field-row');
-    const label = row ? row.querySelector('label') : null;
-    if (label && !label.querySelector('.field-source-chip')) {
-      const chip = document.createElement('span');
-      chip.className = 'field-source-chip';
-      chip.textContent = note;
-      label.appendChild(chip);
-    }
-  };
-  lock('inL', 'از تب مشخصات آسانسور خوانده می‌شود');
-  lock('inN', 'از مشخصات کالای «ریل راهنما» خوانده می‌شود');
-}
-
+// بیشترین فاصله بین دو براکت و تعداد ریل هم مثل سایر ورودی‌های این بخش از تب «محاسبات استاندارد»
+// (وضعیت مشترک AppState) خوانده و در همین صفحه قابل ویرایش می‌شوند.
 window.addEventListener('DOMContentLoaded', () => {
   if (typeof AppState !== 'undefined') {
     AppState.bindInput('inP', 'lift.p');
@@ -571,7 +549,6 @@ window.addEventListener('DOMContentLoaded', () => {
     AppState.bindInput('inRailType', 'rail.type', 'text');
     AppState.bindInput('inLiftType', 'lift.type', 'text');
   }
-  lockRailSourceFields();
   calculateRail();
   if (typeof window.mountCalcReturnBar === 'function') window.mountCalcReturnBar();
 });

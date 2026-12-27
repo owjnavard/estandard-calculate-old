@@ -149,7 +149,6 @@
     ],
     rail: [
       { key: 'railType', label: 'نوع ریل راهنما', type: 'select', options: RAIL_TYPES, spec: 'rail.type' },
-      { key: 'n', label: 'تعداد ریل', type: 'select', options: numberPairs([2, 4]), spec: 'rail.n', numeric: true },
       { key: 'railMaker', group: 'سایر مشخصات ریل', label: 'تولیدکننده', type: 'text', maxlength: 60 },
       { key: 'railLube', label: 'نوع روغن‌کاری', type: 'text', maxlength: 60 },
       { key: 'railCabinSize', label: 'اندازه ریل راهنمای کابین', type: 'text', maxlength: 40, unit: 'mm', readonly: true },
@@ -1280,9 +1279,21 @@
     return elevator;
   };
 
-  hub.returnToElevatorSection = function () {
+  // بازگشت به تب مشخصات آسانسور؛ با { discard: true } تغییرات پیش‌نویس ذخیره نمی‌شوند و
+  // وضعیت به آخرین مشخصات ذخیره‌شدهٔ آسانسور برمی‌گردد.
+  hub.returnToElevatorSection = function (options) {
     if (!hub.activeElevatorId) return false;
-    hub.saveActiveElevatorFromCalc();
+    if (options && options.discard) {
+      const elevator = hub.getElevator(hub.activeElevatorId);
+      if (elevator && typeof AppState !== 'undefined' && AppState.restore) {
+        hub.runSilently(() => AppState.restore(elevator.specs || defaultSpecs));
+      }
+      hub.calcDraft.dirty = false;
+      hub.syncCalcBaseline();
+      emit('calc:dirty');
+    } else {
+      hub.saveActiveElevatorFromCalc();
+    }
     if (typeof window.loadPage === 'function') window.loadPage('elevator-detail', { keepElevator: true });
     return true;
   };
