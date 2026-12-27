@@ -8,6 +8,11 @@
 <link rel="stylesheet" href="../css/shared.css">
 <script src="../js/icons.js"></script>
 <script src="../js/searchable-select.js"></script>
+<!-- Vercel Web Analytics -->
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body style="padding:0;">
 
@@ -296,6 +301,11 @@
         AppState.set(field.spec, value);
       });
     });
+    // زاویه پیچش طناب در حالت خودکار از چیدمان فلکه‌ها محاسبه می‌شود، نه از مقدار ذخیره‌شده در کالا.
+    if (!AppState.motor.alphaManual && typeof AppState.calculateWrapAngle === 'function') {
+      const calculated = AppState.calculateWrapAngle();
+      if (calculated !== null && Number(AppState.rope.alpha) !== calculated) AppState.set('rope.alpha', calculated);
+    }
   }
 
   const GOODS_SPEC_HINTS = {
@@ -324,15 +334,20 @@
     if (Number.isFinite(width) && width >= 500 && width <= 5000) iq.cabinWidth = width;
     const persons = Math.round(Number(cabin.persons));
     if (Number.isFinite(persons) && persons >= 1) iq.persons = Math.max(1, Math.min(50, persons));
-    const load = Math.round(Number(cabin.q));
-    if (Number.isFinite(load) && load >= 75) iq.q = Math.min(10000, load);
+    const minLoad = Math.max(1, Number(iq.persons) || 1) * 75;
+    const goodsLoad = Math.round(Number(cabin.q));
+    const currentLoad = Number(iq.q);
+    const fallbackLoad = Number.isFinite(currentLoad) && currentLoad >= 75 ? currentLoad : minLoad;
+    const load = Number.isFinite(goodsLoad) && goodsLoad >= 75 ? goodsLoad : fallbackLoad;
+    iq.q = Math.min(10000, Math.max(load, minLoad));
   }
 
-  function qCapacityHint() {
+  function qCapacityHint(message) {
+    if (message) return `${message} — ${GOODS_SPEC_HINTS.cabin}`;
     return `حداقل مجاز: ${fa(Number(iq.persons) * 75)} کیلوگرم (۷۵ × ${fa(iq.persons)} نفر) — ${GOODS_SPEC_HINTS.cabin}`;
   }
 
-  function refreshLockedSpecFields() {
+  function refreshLockedSpecFields(message) {
     applyGoodsToInquiry();
     const setValue = (id, value) => {
       const el = document.getElementById(id);
@@ -345,36 +360,42 @@
     setValue('iqSuspension', iq.suspension);
     setValue('iqSpeed', iq.speed);
     const qHint = document.getElementById('iqQHint');
-    if (qHint) qHint.textContent = qCapacityHint();
+    if (qHint) qHint.textContent = qCapacityHint(message);
     renderHeader();
   }
 
   // تب «مشخصات آسانسور» مرجع این فیلدهاست و فرم محاسبات استاندارد آن‌ها را قفل و از همین‌جا می‌خواند.
   // همهٔ ابعاد این تب میلی‌متر است و بی‌تبدیل به AppState می‌رود؛ فقط کورس حرکت بر حسب متر محاسبه می‌شود.
+  let syncingInquiryToSpecs = false;
   function syncInquiryToSpecs() {
     if (typeof AppState === 'undefined' || !AppState.set) return;
-    applyGoodsToInquiry();
-    const computed = computeInquiry();
-    AppState.set('lift.type', iq.liftType);
-    AppState.set('lift.stops', Number(iq.stops));
-    AppState.set('lift.heightManual', true);
-    if (computed.travel > 0) AppState.set('lift.height', Math.round(computed.travel * 100) / 100);
-    if (Number(computed.overhead) > 0) AppState.set('lift.oh', Math.round(Number(computed.overhead)));
-    if (Number(computed.pit) > 0) AppState.set('lift.pitDepth', Math.round(Number(computed.pit)));
-    AppState.set('lift.dx', Math.round(Number(iq.cabinDepth)));
-    AppState.set('lift.dy', Math.round(Number(iq.cabinWidth)));
-    AppState.set('lift.vcar', String(iq.speed));
-    AppState.set('rope.r', Number(iq.suspension));
-    AppState.set('lift.persons', Number(iq.persons));
-    AppState.set('lift.q', Number(iq.q) || Number(iq.persons) * 75);
-    AppState.set('lift.machineRoom', Boolean(iq.machineRoom));
-    AppState.set('lift.systemType', iq.systemType);
-    AppState.set('lift.landingDoor', iq.landingDoor);
-    AppState.set('rail.l', Math.round(Number(iq.bracketSpacing)));
-    AppState.set('pulleys.npr', Number(iq.pulleys ? iq.pulleys.npr : 0));
-    AppState.set('pulleys.list', clone(iq.pulleys ? iq.pulleys.list : []));
-    AppState.set('doors', clone(iq.doors || []));
-    applyGoodsToSpecs();
+    syncingInquiryToSpecs = true;
+    try {
+      applyGoodsToInquiry();
+      const computed = computeInquiry();
+      AppState.set('lift.type', iq.liftType);
+      AppState.set('lift.stops', Number(iq.stops));
+      AppState.set('lift.heightManual', true);
+      if (computed.travel > 0) AppState.set('lift.height', Math.round(computed.travel * 100) / 100);
+      if (Number(computed.overhead) > 0) AppState.set('lift.oh', Math.round(Number(computed.overhead)));
+      if (Number(computed.pit) > 0) AppState.set('lift.pitDepth', Math.round(Number(computed.pit)));
+      AppState.set('lift.dx', Math.round(Number(iq.cabinDepth)));
+      AppState.set('lift.dy', Math.round(Number(iq.cabinWidth)));
+      AppState.set('lift.vcar', String(iq.speed));
+      AppState.set('rope.r', Number(iq.suspension));
+      AppState.set('lift.persons', Number(iq.persons));
+      AppState.set('lift.q', Number(iq.q) || Number(iq.persons) * 75);
+      AppState.set('lift.machineRoom', Boolean(iq.machineRoom));
+      AppState.set('lift.systemType', iq.systemType);
+      AppState.set('lift.landingDoor', iq.landingDoor);
+      AppState.set('rail.l', Math.round(Number(iq.bracketSpacing)));
+      AppState.set('pulleys.npr', Number(iq.pulleys ? iq.pulleys.npr : 0));
+      AppState.set('pulleys.list', clone(iq.pulleys ? iq.pulleys.list : []));
+      AppState.set('doors', clone(iq.doors || []));
+      applyGoodsToSpecs();
+    } finally {
+      syncingInquiryToSpecs = false;
+    }
   }
 
   // ===== سربرگ =====
@@ -1255,10 +1276,17 @@
     return field.unit ? field.label + ' (' + field.unit + ')' : field.label;
   }
 
+  function cabinCapacityHint(item) {
+    const attrs = (item && item.attrs) || {};
+    const persons = Math.max(1, Math.min(50, Math.round(Number(attrs.persons)) || 1));
+    return `ظرفیت بار نامی حداقل ۷۵ برابر ظرفیت تعداد مسافر است؛ برای ${fa(persons)} نفر حداقل ${fa(persons * 75)} کیلوگرم. با تغییر هر فیلد، فیلد دیگر به‌روز می‌شود.`;
+  }
+
   function goodsFieldDisabled(item, field) {
     if (field.readonly) return true;
     const attrs = item.attrs || {};
     if (item.category === 'motor' && field.key === 'beta') return Boolean(attrs.grooveHardened);
+    if (item.category === 'motor' && field.key === 'ropeAlpha') return !attrs.alphaManual;
     if (item.category === 'rope' && field.key === 'ropeMass') {
       const info = window.CalcStatus ? window.CalcStatus.ropeInfo(attrs.ropeType, attrs.ropeDiameter) : null;
       return !(info && info.isOther);
@@ -1268,6 +1296,7 @@
 
   function goodsFieldLockHint(item, field) {
     if (item.category === 'motor' && field.key === 'beta') return 'با فعال بودن سخت‌کاری شیار، زاویه زیر برش غیرفعال می‌شود.';
+    if (item.category === 'motor' && field.key === 'ropeAlpha') return 'در حالت خودکار از چیدمان فلکه‌ها محاسبه می‌شود؛ برای وارد کردن مقدار دلخواه، «محاسبه دستی زاویه پیچش طناب» را فعال کنید.';
     if (item.category === 'rope' && (field.key === 'ropeCount' || field.key === 'ropeDiameter')) return 'از فیلدهای موتور و فلکه کشش خوانده می‌شود.';
     if (item.category === 'rope' && field.key === 'ropeStructure') return 'از جدول سیم‌بکسل ماژول محاسبات استخراج می‌شود.';
     if (item.category === 'rope' && field.key === 'ropeMass') return 'فقط برای نوع «سایر» قابل ویرایش است؛ در غیر این صورت از جدول سیم‌بکسل خوانده می‌شود.';
@@ -1311,6 +1340,14 @@
       if (!item) return;
       if (!item.attrs || typeof item.attrs !== 'object') item.attrs = {};
       const attrs = item.attrs;
+      if (item.category === 'motor') {
+        const manual = Boolean(AppState.motor && AppState.motor.alphaManual);
+        attrs.alphaManual = manual;
+        if (!manual && typeof AppState.calculateWrapAngle === 'function') {
+          const calculated = AppState.calculateWrapAngle();
+          if (calculated !== null) attrs.ropeAlpha = calculated;
+        }
+      }
       if (item.category === 'rope') {
         attrs.ropeCount = ropeState.nt;
         attrs.ropeDiameter = ropeState.dr;
@@ -1390,14 +1427,22 @@
         if (!control) return;
         const disabled = goodsFieldDisabled(item, field);
         control.disabled = disabled;
-        if (item.category === 'motor' && field.key === 'beta') {
+        if (item.category === 'motor' && (field.key === 'beta' || field.key === 'ropeAlpha')) {
           control.title = disabled ? goodsFieldLockHint(item, field) : '';
         }
-        if (field.readonly || (item.category === 'rope' && field.key === 'ropeMass')) {
+        const linkedToState = field.readonly
+          || (item.category === 'rope' && field.key === 'ropeMass')
+          || (item.category === 'motor' && (field.key === 'ropeAlpha' || field.key === 'alphaManual'));
+        if (linkedToState) {
           const currentValue = (item.attrs || {})[field.key];
-          const nextValue = currentValue === undefined || currentValue === null ? '' : String(currentValue);
-          if (field.readonly || document.activeElement !== control || control.value === '') {
-            if (control.value !== nextValue) control.value = nextValue;
+          if (field.type === 'checkbox') {
+            const nextChecked = Boolean(currentValue);
+            if (document.activeElement !== control && control.checked !== nextChecked) control.checked = nextChecked;
+          } else {
+            const nextValue = currentValue === undefined || currentValue === null ? '' : String(currentValue);
+            if (field.readonly || document.activeElement !== control || control.value === '') {
+              if (control.value !== nextValue) control.value = nextValue;
+            }
           }
         }
       });
@@ -1406,6 +1451,15 @@
         const res = goodsStatusResult(item.category, item);
         statusEl.className = 'goods-calc-status ' + (res ? res.status : 'incomplete');
         statusEl.innerHTML = goodsStatusInner(item.category, item);
+      }
+      if (item.category === 'cabin') {
+        const attrs = item.attrs || {};
+        const persons = Math.max(1, Math.min(50, Math.round(Number(attrs.persons)) || 1));
+        const qControl = card.querySelector('[data-goods-attr="q"]');
+        const qRow = qControl ? qControl.closest('.goods-spec-row') : null;
+        if (qRow) qRow.classList.toggle('is-invalid', Number(attrs.q) < persons * 75);
+        const hint = card.querySelector('[data-cabin-capacity-hint]');
+        if (hint) hint.textContent = cabinCapacityHint(item);
       }
       if (item.category === 'safetyGear') {
         const res = goodsStatusResult('safetyGear', item);
@@ -1430,6 +1484,33 @@
       if (value !== undefined && value !== null) attrs[field.key] = value;
     });
     return attrs;
+  }
+
+  // راندمان گیربکس، ضریب تعادل وزنه و زاویه پیچش طناب (دستی/خودکار) در فرم محاسبات هم
+  // قابل تغییرند؛ تغییر آن‌ها بدون ذخیره هم باید در مشخصات کالا دیده شود.
+  const GOODS_STATE_LINKS = {
+    motor: { etaG: 'motor.etaG', ropeAlpha: 'rope.alpha', alphaManual: 'motor.alphaManual' },
+    counterweight: { qBalance: 'rail.qBalance' }
+  };
+
+  function syncGoodsLinksFromState() {
+    if (typeof AppState === 'undefined' || !AppState.get) return false;
+    let changed = false;
+    (elevator.goods || []).forEach(item => {
+      if (!item) return;
+      const links = GOODS_STATE_LINKS[item.category];
+      if (!links) return;
+      if (!item.attrs || typeof item.attrs !== 'object') item.attrs = {};
+      Object.keys(links).forEach(key => {
+        const value = AppState.get(links[key]);
+        if (value === undefined || value === null) return;
+        if (item.attrs[key] !== value) {
+          item.attrs[key] = value;
+          changed = true;
+        }
+      });
+    });
+    return changed;
   }
 
   function renderGoodsCard(item, idx) {
@@ -1459,6 +1540,21 @@
         <label class="goods-spec-label" for="${id}">${esc(goodsFieldLabel(field))}:</label>
         <span class="goods-spec-control">${goodsFieldControl(item, idx, field)}</span>
       </div>`);
+      if (item.category === 'cabin' && field.key === 'q') {
+        rows.push(`<p class="form-hint goods-capacity-hint" data-cabin-capacity-hint>${esc(cabinCapacityHint(item))}</p>`);
+        rows.push(`<div class="goods-calc-link-row">
+          <a href="#" class="goods-calc-link" data-calc-link="calc" data-calc-category="cabin" title="باز شدن مستقیم بخش محاسبه ظرفیت کابین در ماژول محاسبات با حفظ همین آسانسور">
+            <span class="ic" data-icon="calculator" aria-hidden="true"></span><span>محاسبه ظرفیت کابین</span>
+          </a>
+        </div>`);
+      }
+      if (item.category === 'motor' && field.key === 'alphaManual') {
+        rows.push(`<div class="goods-calc-link-row">
+          <a href="#" class="goods-calc-link" data-calc-link="rope-angle" data-calc-category="motor" title="باز شدن مستقیم بخش محاسبه زاویه آلفا در ماژول محاسبات با حفظ همین آسانسور">
+            <span class="ic" data-icon="drafting-compass" aria-hidden="true"></span><span>محاسبه زاویه آلفا</span>
+          </a>
+        </div>`);
+      }
     });
     const lockChip = locked
       ? '<span class="chip muted goods-lock-chip" title="کالای دارای فیلد محاسبهٔ استاندارد — قابل حذف نیست"><span class="ic" data-icon="lock" aria-hidden="true"></span>الزامی</span>'
@@ -1487,6 +1583,7 @@
   function renderGoodsPanel() {
     const box = document.getElementById('elSpecsGoods');
     if (!box) return;
+    syncGoodsLinksFromState();
     syncGoodsDerived();
     const goods = elevator.goods || [];
     const cards = goods.map(renderGoodsCard).join('');
@@ -1544,6 +1641,36 @@
     renderGoodsPanel();
   });
 
+  // لینک‌های کوتاه محاسبه از مشخصات کالا: رفتن به بخش محاسبه در ماژول محاسبات با حفظ همین آسانسور فعال
+  function openGoodsCalcSection(pageId, category) {
+    if (!pageId) return;
+    saveInquiry();
+    if (typeof hub.setCalcReturn === 'function') hub.setCalcReturn({ category: category });
+    if (typeof hub.linkCalcToElevator === 'function') hub.linkCalcToElevator();
+    if (typeof window.loadPage === 'function') window.loadPage(pageId, { keepElevator: true });
+  }
+
+  // بازگشت از ماژول محاسبات: باز کردن دوبارهٔ همان کارت مشخصات کالا و اسکرول به آن
+  function focusCalcReturnTarget() {
+    if (typeof hub.getCalcReturn !== 'function') return;
+    const target = hub.getCalcReturn();
+    if (!target) return;
+    hub.clearCalcReturn();
+    const idx = (elevator.goods || []).findIndex(item => item && item.category === target.category);
+    if (idx < 0) return;
+    setTimeout(() => {
+      const card = document.querySelector('#elSpecsGoods .goods-spec-card[data-idx="' + idx + '"]');
+      if (!card) return;
+      if (card.classList.contains('collapsed')) {
+        const toggle = card.querySelector('.el-card-toggle');
+        if (toggle) toggle.click();
+      }
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      card.classList.add('goods-return-highlight');
+      setTimeout(() => card.classList.remove('goods-return-highlight'), 2800);
+    }, 180);
+  }
+
   function bindGoodsPanel() {
     const box = document.getElementById('elSpecsGoods');
     if (!box) return;
@@ -1563,6 +1690,20 @@
       else value = target.value;
       item.attrs[attrKey] = value;
 
+      let capacityMessage = '';
+      const isCabinCapacity = item.category === 'cabin' && (attrKey === 'persons' || attrKey === 'q');
+      if (isCabinCapacity && event.type === 'change') {
+        const result = hub.syncCabinCapacity(item.attrs, attrKey);
+        const holderEl = target.closest('[data-idx]');
+        const partnerKey = attrKey === 'persons' ? 'q' : 'persons';
+        const partner = holderEl ? holderEl.querySelector(`[data-goods-attr="${partnerKey}"]`) : null;
+        target.value = item.attrs[attrKey];
+        if (partner) partner.value = item.attrs[partnerKey];
+        if (attrKey === 'q' && result.personsChanged) {
+          capacityMessage = `با تغییر ظرفیت بار نامی به ${fa(result.q)} کیلوگرم، تعداد مسافر از ${fa(result.personsBefore)} به ${fa(result.persons)} نفر تغییر کرد.`;
+        }
+      }
+
       if (item.category === 'rope' && attrKey === 'ropeType') {
         if (typeof AppState !== 'undefined' && AppState.set) AppState.set('rope.customMsr', null);
         const info = window.CalcStatus ? window.CalcStatus.ropeInfo(value, item.attrs.ropeDiameter) : null;
@@ -1578,7 +1719,7 @@
       if (item.category === 'motor' && attrKey === 'dr') {
         if (typeof AppState !== 'undefined' && AppState.set) AppState.set('rope.customMsr', null);
       }
-      if (item.category === 'motor' || item.category === 'cabin') refreshLockedSpecFields();
+      if (item.category === 'motor' || item.category === 'cabin') refreshLockedSpecFields(capacityMessage);
       saveInquiry();
     };
     box.addEventListener('input', event => {
@@ -1590,6 +1731,12 @@
     });
     box.addEventListener('click', event => {
       if (event.target.closest('#goodsAdd')) { openGoodsAddModal(); return; }
+      const calcLink = event.target.closest('[data-calc-link]');
+      if (calcLink) {
+        event.preventDefault();
+        openGoodsCalcSection(calcLink.dataset.calcLink, calcLink.dataset.calcCategory);
+        return;
+      }
       const removeBtn = event.target.closest('[data-goods-remove]');
       if (!removeBtn) return;
       const holder = removeBtn.closest('[data-idx]');
@@ -2045,6 +2192,15 @@
   };
   hub.subscribe(onHubChange);
 
+  if (typeof AppState !== 'undefined' && AppState.subscribe) {
+    AppState.subscribe('*', () => {
+      if (syncingInquiryToSpecs) return;
+      const goodsBox = document.getElementById('elSpecsGoods');
+      if (!goodsBox || !document.contains(goodsBox)) return;
+      if (syncGoodsLinksFromState()) refreshGoodsDynamicDom();
+    });
+  }
+
   bindExtrasPanel();
   bindGoodsPanel();
   renderHeader();
@@ -2056,6 +2212,7 @@
   renderExtrasPanel();
   renderGoodsPanel();
   activateTab('specs');
+  focusCalcReturnTarget();
 </script>
 
 </body>

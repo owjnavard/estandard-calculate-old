@@ -362,6 +362,11 @@
   .groove-option.locked-option { cursor: not-allowed; }
   .groove-option.locked-option input:disabled + img { opacity: 0.65; }
 </style>
+<!-- Vercel Web Analytics -->
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </head>
 
 <body style="padding:0;">
@@ -1142,7 +1147,7 @@
     <table class="sub-table">
       <thead>
         <tr>
-          <th style="width:50px;">فعال <button type="button" class="info-btn table-info" data-table-help="فعال بودن هر درب به‌صورت خودکار از جهت‌های بازشوی جدول توقف‌ها در تب «مشخصات آسانسور» تعیین می‌شود."><span class="ic" data-icon="info-i" aria-hidden="true"></span></button></th>
+          <th style="width:50px;">فعال <button type="button" class="info-btn table-info" id="doorsHelpBtn" data-table-help="فعال بودن هر درب به‌صورت خودکار از جهت‌های بازشوی جدول توقف‌ها در تب «مشخصات آسانسور» تعیین می‌شود."><span class="ic" data-icon="info-i" aria-hidden="true"></span></button></th>
           <th style="width:130px;">موقعیت</th>
           <th>نوع در <button type="button" class="info-btn table-info" data-table-help="نوع بازشوی این در کابین را از فهرست انتخاب کنید."><span class="ic" data-icon="info-i" aria-hidden="true"></span></button></th>
           <th style="width:120px;">عرض بازشو (mm) <button type="button" class="info-btn table-info" data-table-help="برای محاسبه مساحت جلوی آستانه، در را فعال و عرض بازشوی آن را بر حسب میلی‌متر وارد کنید."><span class="ic" data-icon="info-i" aria-hidden="true"></span></button></th>
@@ -1152,7 +1157,7 @@
       <tbody id="doorsTbody"></tbody>
     </table>
   </div>
-  <p class="form-hint" style="margin-top:8px;">فعال بودن هر درب به‌صورت خودکار از جهت‌های بازشوی «جدول توقف‌ها» در تب «مشخصات آسانسور» تعیین می‌شود؛ برای فعال یا غیرفعال کردن درب، جهت بازشو را در آن جدول تغییر دهید.</p>
+  <p class="form-hint" id="doorsHint" style="margin-top:8px;">فعال بودن هر درب به‌صورت خودکار از جهت‌های بازشوی «جدول توقف‌ها» در تب «مشخصات آسانسور» تعیین می‌شود؛ برای فعال یا غیرفعال کردن درب، جهت بازشو را در آن جدول تغییر دهید.</p>
   <div id="doorLimitMsg" style="display:none;" class="note-card danger">
     <span class="ic" data-icon="triangle-alert" aria-hidden="true"></span>حداکثر ۳ درب به‌صورت هم‌زمان مجاز است؛ برای فعال کردن درب چهارم، یکی از جهت‌های بازشو را در جدول توقف‌ها بردارید.
   </div>
@@ -1224,6 +1229,30 @@ buildPulleysTable();
 // ساخت جدول درها
 // ============================================
 const doorsTbody = document.getElementById('doorsTbody');
+// با آسانسور فعال، تیک‌های درها از جدول توقف‌های تب «مشخصات آسانسور» می‌آیند و قفل‌اند؛
+// در ماژول محاسبات مستقل (بدون آسانسور فعال) باید فعال و قابل انتخاب باشند.
+const doorsLockedToStops = Boolean(window.ProjectHub && window.ProjectHub.activeElevatorId
+  && typeof window.ProjectHub.getElevator === 'function'
+  && window.ProjectHub.getElevator(window.ProjectHub.activeElevatorId));
+
+function syncDoorHintTexts() {
+  const hint = document.getElementById('doorsHint');
+  if (hint) {
+    hint.textContent = doorsLockedToStops
+      ? 'فعال بودن هر درب به‌صورت خودکار از جهت‌های بازشوی «جدول توقف‌ها» در تب «مشخصات آسانسور» تعیین می‌شود؛ برای فعال یا غیرفعال کردن درب، جهت بازشو را در آن جدول تغییر دهید.'
+      : 'فعال بودن هر درب را در همین جدول تعیین کنید؛ با تیک زدن هر درب، نوع، عرض بازشو و عمق آستانهٔ آن قابل ویرایش می‌شود.';
+  }
+  const helpBtn = document.getElementById('doorsHelpBtn');
+  if (helpBtn && !doorsLockedToStops) {
+    helpBtn.dataset.tableHelp = 'فعال بودن هر درب را در همین جدول تعیین کنید؛ حداکثر ۳ درب می‌تواند هم‌زمان فعال باشد.';
+  }
+  const limit = document.getElementById('doorLimitMsg');
+  if (limit && !doorsLockedToStops) {
+    limit.innerHTML = '<span class="ic" data-icon="triangle-alert" aria-hidden="true"></span>حداکثر ۳ درب به‌صورت هم‌زمان مجاز است؛ برای فعال کردن درب چهارم، یکی از درب‌های فعال را غیرفعال کنید.';
+    if (window.Icons && window.Icons.render) window.Icons.render(limit);
+  }
+}
+
 function buildDoorsTable() {
   doorsTbody.innerHTML = '';
   AppState.doors.forEach((d, idx) => {
@@ -1233,8 +1262,11 @@ function buildDoorsTable() {
     const opts = DOOR_TYPES_ORDER.map(k =>
       `<option value="${k}" ${k === d.type ? 'selected' : ''}>${DOOR_TYPES[k].name}</option>`
     ).join('');
+    const activeAttrs = doorsLockedToStops
+      ? 'disabled aria-label="فعال بودن ' + d.position + ' — خودکار از جدول توقف‌ها" title="این تیک از جهت‌های بازشوی جدول توقف‌ها تعیین می‌شود"'
+      : 'aria-label="فعال بودن ' + d.position + '" title="برای فعال یا غیرفعال کردن این درب تیک بزنید"';
     tr.innerHTML = `
-      <td><input type="checkbox" id="door${i}on" ${d.active ? 'checked' : ''} disabled aria-label="فعال بودن ${d.position} — خودکار از جدول توقف‌ها" title="این تیک از جهت‌های بازشوی جدول توقف‌ها تعیین می‌شود"></td>
+      <td><input type="checkbox" id="door${i}on" ${d.active ? 'checked' : ''} ${activeAttrs}></td>
       <td style="font-size:11px; font-weight:700;">${d.position}</td>
       <td>
         <select id="door${i}Type" ${d.active ? '' : 'disabled'}>
@@ -1247,6 +1279,19 @@ function buildDoorsTable() {
     doorsTbody.appendChild(tr);
   });
   for (let i = 1; i <= 4; i++) {
+    if (!doorsLockedToStops) {
+      document.getElementById('door' + i + 'on').addEventListener('change', (e) => {
+        const activeCount = AppState.doors.reduce((sum, door) => sum + (door.active ? 1 : 0), 0);
+        if (e.target.checked && activeCount >= 3) {
+          e.target.checked = false;
+          updateDoorStates();
+          return;
+        }
+        AppState.doors[i-1].active = e.target.checked;
+        AppState.set('doors', AppState.doors);
+        updateDoorStates();
+      });
+    }
     document.getElementById('door' + i + 'Type').addEventListener('change', (e) => {
       AppState.doors[i-1].type = e.target.value;
       AppState.set('doors', AppState.doors);
@@ -1260,6 +1305,7 @@ function buildDoorsTable() {
       AppState.set('doors', AppState.doors);
     });
   }
+  syncDoorHintTexts();
   updateDoorStates();
 }
 function updateDoorStates() {
@@ -1599,10 +1645,12 @@ document.querySelectorAll('.spec-card').forEach(card=>{const heading=card.queryS
 
 function updateWrapAngleUI(){
  const manual=document.getElementById('alphaManual'), angle=document.getElementById('ropeAlpha');
+ if(!manual || !angle) return;
  manual.checked=Boolean(AppState.motor.alphaManual);
  ['dp','rdb','hp'].forEach(id=>document.getElementById(id).disabled=manual.checked);
  angle.disabled=!manual.checked;
- if(!manual.checked){const calculated=AppState.calculateWrapAngle();if(calculated!==null){angle.value=calculated;AppState.set('rope.alpha',calculated);}}
+ if(!manual.checked){const calculated=AppState.calculateWrapAngle();if(calculated!==null){angle.value=calculated;if(Number(AppState.rope.alpha)!==calculated)AppState.set('rope.alpha',calculated);}}
+ else if(document.activeElement!==angle){const custom=AppState.rope.alpha;if(custom!==undefined&&custom!==null&&String(angle.value)!==String(custom))angle.value=custom;}
  const figure=document.querySelector('.spec-reference img[alt="Excel rope wrap geometry"]');
  if(figure)figure.src=Number(AppState.motor.alpha)===2?'assets/excel-reference/rope-angle-double.png':'assets/excel-reference/rope-angle-single.png';
 }
@@ -1614,8 +1662,10 @@ updateWrapAngleUI();
 // وقتی این فرم داخل تب «محاسبات استاندارد» یک آسانسور باز می‌شود، فیلدهایی که به تب
 // «مشخصات آسانسور» منتقل شده‌اند قفل و فقط‌خواندنی می‌شوند و مقدارشان از همان تب می‌آید.
 const elevatorMount = document.getElementById('elSpecsMount');
-const ELEVATOR_LOCKED_FIELDS = ['liftType', 'stops', 'height', 'oh', 'pitDepth', 'p', 'guideShoeType', 'dx', 'dy', 'vcar', 'persons', 'q', 'motorType', 'wout', 'csmax', 'grooveType', 'gamma', 'grooveHardened', 'beta', 'dt', 'dr', 'nt', 'r', 'railType', 'safetyGearType', 'l', 'h', 'n', 'ntc', 'mt', 'ropeType'];
+const ELEVATOR_LOCKED_FIELDS = ['liftType', 'stops', 'height', 'oh', 'pitDepth', 'p', 'guideShoeType', 'dx', 'dy', 'vcar', 'persons', 'q', 'motorType', 'wout', 'csmax', 'etaG', 'grooveType', 'gamma', 'grooveHardened', 'beta', 'dt', 'dr', 'nt', 'r', 'railType', 'safetyGearType', 'l', 'h', 'n', 'qBalance', 'ntc', 'mt', 'ropeType'];
 const ELEVATOR_LOCKED_NOTES = {
+  etaG: 'از مشخصات کالای «موتور و فلکه کشش» در تب «مشخصات آسانسور» خوانده می‌شود و در این فرم غیرفعال است.',
+  qBalance: 'از مشخصات کالای «وزنه تعادل» در تب «مشخصات آسانسور» خوانده می‌شود و در این فرم غیرفعال است.',
   stops: 'از تعداد ایستگاه در تب «مشخصات آسانسور» خوانده می‌شود و در این فرم غیرفعال است.',
   height: 'از جدول توقف‌های تب «مشخصات آسانسور» (کورس حرکت) خوانده می‌شود و در این فرم غیرفعال است.',
   oh: 'از ارتفاع اورهد در جدول توقف‌های تب «مشخصات آسانسور» خوانده می‌شود.',
@@ -1696,8 +1746,8 @@ applyElevatorLocks();
 const LOCKED_FIELD_PATHS = {
   liftType: 'lift.type', stops: 'lift.stops', height: 'lift.height', oh: 'lift.oh', pitDepth: 'lift.pitDepth',
   p: 'lift.p', guideShoeType: 'lift.guideShoeType', dx: 'lift.dx', dy: 'lift.dy', vcar: 'lift.vcar', persons: 'lift.persons', q: 'lift.q',
-  motorType: 'motor.type', wout: 'motor.wout', csmax: 'motor.csmax', gamma: 'motor.gamma', grooveType: 'motor.grooveType',
-  beta: 'motor.beta', dt: 'motor.dt', railType: 'rail.type', safetyGearType: 'rail.safetyGearType', l: 'rail.l', h: 'rail.h', n: 'rail.n',
+  motorType: 'motor.type', wout: 'motor.wout', csmax: 'motor.csmax', etaG: 'motor.etaG', gamma: 'motor.gamma', grooveType: 'motor.grooveType',
+  beta: 'motor.beta', dt: 'motor.dt', railType: 'rail.type', safetyGearType: 'rail.safetyGearType', l: 'rail.l', h: 'rail.h', n: 'rail.n', qBalance: 'rail.qBalance',
   ropeType: 'rope.type', dr: 'rope.dr', nt: 'rope.nt', r: 'rope.r', ntc: 'rope.ntc', mt: 'rope.mt'
 };
 function refreshLockedValues() {
@@ -1715,6 +1765,8 @@ function refreshLockedValues() {
   const groove = AppState.motor.grooveType;
   document.querySelectorAll('input[name="grooveTypeChoice"]').forEach(radio => { radio.checked = radio.value === groove; });
   syncBetaAvailability();
+  // حالت دستی/خودکار و زاویه پیچش طناب با کالای «موتور و فلکه کشش» دوطرفه هم‌گام است.
+  updateWrapAngleUI();
 }
 if (elevatorMount && typeof AppState.subscribe === 'function') {
   AppState.subscribe('*', refreshLockedValues);

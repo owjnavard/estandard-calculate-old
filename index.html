@@ -262,9 +262,13 @@
 
     <div class="module-nav" data-module="regs" hidden>
       <div class="sidebar-section-label">مقررات و دستیار</div>
-      <div class="sidebar-item" data-page="regulations">
+      <div class="sidebar-item" data-page="reg-standard">
         <span class="ic" data-icon="book-open" aria-hidden="true"></span>
-        <span class="label">مقررات استاندارد و مبحث ۱۵</span>
+        <span class="label">مقررات استاندارد ملی ۶۳۰۳-۱</span>
+      </div>
+      <div class="sidebar-item" data-page="reg-mabhath15">
+        <span class="ic" data-icon="scale" aria-hidden="true"></span>
+        <span class="label">مبحث ۱۵ مقررات</span>
       </div>
       <div class="sidebar-item" data-page="assistant">
         <span class="ic" data-icon="sparkles" aria-hidden="true"></span>
@@ -421,8 +425,11 @@
 <script src="js/state.js"></script>
 <script src="js/calc-status.js"></script>
 <script src="js/project-hub.js"></script>
+<script src="js/calc-return.js"></script>
 <script src="js/searchable-select.js"></script>
 <script src="js/regs-assistant.js"></script>
+<script src="js/regs-docs.js"></script>
+<script src="js/regs-viewer.js"></script>
 
 <script>
 // ============================================
@@ -450,7 +457,8 @@ const PAGE_MAP = {
   'projects-projects':  { file: 'pages/projects-projects.html',  title: 'پروژه‌ها',              subtitle: 'ساخت پروژه از یک یا چند آسانسور' },
   'projects-contracts': { file: 'pages/projects-contracts.html', title: 'قراردادها',             subtitle: 'ساخت قرارداد از یک یا چند پروژه' },
   'elevator-detail':    { file: 'pages/elevator-detail.html',    title: 'تب‌های آسانسور',         subtitle: 'مشخصات قرارداد، پروژه و آسانسور' },
-  regulations:          { file: 'pages/regulations.html',        title: 'مقررات استاندارد و مبحث ۱۵', subtitle: 'مقررات استاندارد، مبحث ۱۵ و آتش‌نشانی' },
+  'reg-standard':       { file: 'pages/standard-6303-1.html',    title: 'مقررات استاندارد ملی ۶۳۰۳-۱', subtitle: 'متن استاندارد ملی ۶۳۰۳-۱:۱۳۹۳ با جستجو در سرفصل‌ها و شماره بندها' },
+  'reg-mabhath15':      { file: 'pages/mabhath-15.html',         title: 'مبحث ۱۵ مقررات',        subtitle: 'مبحث پانزدهم مقررات ملی ساختمان — آسانسورها و پله‌های برقی' },
   assistant:            { file: 'pages/regulations.html',        title: 'دستیار هوشمند مقررات',   subtitle: 'پرسش و پاسخ دربارهٔ استاندارد، مبحث ۱۵ و آتش‌نشانی' }
 };
 
@@ -459,9 +467,9 @@ const PAGE_MAP = {
 // ============================================
 const MODULE_PAGES = {
   projects: ['projects-home', 'projects-elevators', 'projects-projects', 'projects-contracts', 'elevator-detail'],
-  regs: ['regulations', 'assistant']
+  regs: ['reg-standard', 'reg-mabhath15', 'assistant']
 };
-const MODULE_DEFAULT_PAGE = { projects: 'projects-home', calc: 'project', regs: 'regulations' };
+const MODULE_DEFAULT_PAGE = { projects: 'projects-home', calc: 'project', regs: 'reg-standard' };
 const moduleLastPage = {};
 let currentModule = 'calc';
 
@@ -687,6 +695,10 @@ async function loadPage(pageId, options) {
   if (window.ProjectHub) {
     const hub = window.ProjectHub;
     hub.currentPageId = pageId;
+    // مقصد بازگشت لینک‌های کوتاه محاسبه فقط برای همان مسیر (ورود با keepElevator یا خود تب آسانسور) معتبر است.
+    if (typeof hub.clearCalcReturn === 'function' && !navigateOptions.keepElevator && pageId !== 'elevator-detail') {
+      hub.clearCalcReturn();
+    }
     // آسانسور فعال داخل صفحهٔ خودش و همچنین ماژول محاسباتی که از تب مشخصات همان آسانسور باز شده
     // حفظ می‌شود؛ ورود مستقیم به ماژول محاسبات آسانسور فعال را غیرفعال می‌کند تا ذخیره،
     // آسانسور جدید بسازد.

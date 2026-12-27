@@ -11,6 +11,11 @@
 <!-- استایل مشترک -->
 <link rel="stylesheet" href="../css/shared.css">
 <script src="../js/icons.js"></script>
+<!-- Vercel Web Analytics -->
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </head>
 
 <body>
@@ -121,7 +126,7 @@
         <tbody id="doorsTbody"></tbody>
       </table>
     </div>
-    <p class="form-hint" style="margin-top:8px;">فعال بودن هر درب به‌صورت خودکار از جهت‌های بازشوی «جدول توقف‌ها» در تب «مشخصات آسانسور» تعیین می‌شود؛ برای فعال یا غیرفعال کردن درب، جهت بازشو را در آن جدول تغییر دهید.</p>
+    <p class="form-hint" id="doorsHint" style="margin-top:8px;">فعال بودن هر درب به‌صورت خودکار از جهت‌های بازشوی «جدول توقف‌ها» در تب «مشخصات آسانسور» تعیین می‌شود؛ برای فعال یا غیرفعال کردن درب، جهت بازشو را در آن جدول تغییر دهید.</p>
     <div id="doorLimitMsg" style="display:none;" class="note-card danger">
       <span class="ic" data-icon="triangle-alert" aria-hidden="true"></span>حداکثر ۳ درب به‌صورت هم‌زمان مجاز است؛ برای فعال کردن درب چهارم، یکی از جهت‌های بازشو را در جدول توقف‌ها بردارید.
     </div>
@@ -358,6 +363,26 @@ manualArea.addEventListener('input', () => AppState.set('lift.atotal', +manualAr
 // جدول درها
 // ============================================
 var doorsTbody = document.getElementById('doorsTbody');
+// وقتی آسانسور فعالی وجود دارد، تیک‌های درها از جدول توقف‌های تب «مشخصات آسانسور» می‌آیند و قفل‌اند؛
+// در ماژول محاسبات مستقل (بدون آسانسور فعال) این تیک‌ها باید فعال و قابل انتخاب باشند.
+var doorsLockedToStops = Boolean(window.ProjectHub && window.ProjectHub.activeElevatorId
+  && typeof window.ProjectHub.getElevator === 'function'
+  && window.ProjectHub.getElevator(window.ProjectHub.activeElevatorId));
+
+function syncDoorHintTexts() {
+  var hint = document.getElementById('doorsHint');
+  if (hint) {
+    hint.textContent = doorsLockedToStops
+      ? 'فعال بودن هر درب به‌صورت خودکار از جهت‌های بازشوی «جدول توقف‌ها» در تب «مشخصات آسانسور» تعیین می‌شود؛ برای فعال یا غیرفعال کردن درب، جهت بازشو را در آن جدول تغییر دهید.'
+      : 'فعال بودن هر درب را در همین جدول تعیین کنید؛ با تیک زدن هر درب، نوع، عرض بازشو و عمق آستانهٔ آن قابل ویرایش می‌شود.';
+  }
+  var limit = document.getElementById('doorLimitMsg');
+  if (limit && !doorsLockedToStops) {
+    limit.innerHTML = '<span class="ic" data-icon="triangle-alert" aria-hidden="true"></span>حداکثر ۳ درب به‌صورت هم‌زمان مجاز است؛ برای فعال کردن درب چهارم، یکی از درب‌های فعال را غیرفعال کنید.';
+    if (window.Icons && window.Icons.render) window.Icons.render(limit);
+  }
+}
+
 function buildDoorsTable() {
   doorsTbody.innerHTML = '';
   AppState.doors.forEach((d, idx) => {
@@ -367,8 +392,11 @@ function buildDoorsTable() {
     var opts = DOOR_TYPES_ORDER.map(k =>
       `<option value="${k}" ${k === d.type ? 'selected' : ''}>${DOOR_TYPES[k].name}</option>`
     ).join('');
+    var activeAttrs = doorsLockedToStops
+      ? 'disabled aria-label="فعال بودن ' + d.position + ' — خودکار از جدول توقف‌ها" title="این تیک از جهت‌های بازشوی جدول توقف‌ها تعیین می‌شود"'
+      : 'aria-label="فعال بودن ' + d.position + '" title="برای فعال یا غیرفعال کردن این درب تیک بزنید"';
     tr.innerHTML = `
-      <td><input type="checkbox" id="door${i}on" ${d.active ? 'checked' : ''} disabled aria-label="فعال بودن ${d.position} — خودکار از جدول توقف‌ها" title="این تیک از جهت‌های بازشوی جدول توقف‌ها تعیین می‌شود" style="width:18px; height:18px; accent-color:var(--gold);"></td>
+      <td><input type="checkbox" id="door${i}on" ${d.active ? 'checked' : ''} ${activeAttrs} style="width:18px; height:18px; accent-color:var(--gold);"></td>
       <td style="font-size:12px; font-weight:700;">${d.position}</td>
       <td>
         <select id="door${i}Type" ${d.active ? '' : 'disabled'} style="width:100%; padding:6px; border:2px solid var(--gray-border); border-radius:6px; font-size:12px;">
@@ -385,6 +413,20 @@ function buildDoorsTable() {
     doorsTbody.appendChild(tr);
   });
   for (let i = 1; i <= 4; i++) {
+    if (!doorsLockedToStops) {
+      document.getElementById('door' + i + 'on').addEventListener('change', (e) => {
+        var activeCount = AppState.doors.reduce((sum, door) => sum + (door.active ? 1 : 0), 0);
+        if (e.target.checked && activeCount >= 3) {
+          e.target.checked = false;
+          updateDoorStates();
+          return;
+        }
+        AppState.doors[i-1].active = e.target.checked;
+        AppState.set('doors', AppState.doors);
+        updateDoorStates();
+        calculate();
+      });
+    }
     document.getElementById('door' + i + 'Type').addEventListener('change', (e) => {
       AppState.doors[i-1].type = e.target.value;
       AppState.set('doors', AppState.doors);
@@ -398,6 +440,7 @@ function buildDoorsTable() {
       AppState.set('doors', AppState.doors);
     });
   }
+  syncDoorHintTexts();
   updateDoorStates();
 }
 function updateDoorStates() {
@@ -614,6 +657,7 @@ window.calculate = calculate;
 
 if (typeof initPopovers === 'function') initPopovers();
 calculate();
+if (typeof window.mountCalcReturnBar === 'function') window.mountCalcReturnBar();
 </script>
 
 </body>

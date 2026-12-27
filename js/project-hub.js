@@ -111,11 +111,14 @@
       { key: 'type', label: 'نام سازنده موتور', type: 'text', maxlength: 80, spec: 'motor.type' },
       { key: 'wout', label: 'توان خروجی', type: 'number', min: 0, max: 1000, step: 0.1, spec: 'motor.wout', unit: 'kW' },
       { key: 'csmax', label: 'بار استاتیکی', type: 'number', min: 0, max: 100000, step: 10, spec: 'motor.csmax', unit: 'kg' },
+      { key: 'etaG', label: 'راندمان گیربکس', type: 'number', min: 0, max: 100, step: 0.1, spec: 'motor.etaG', unit: '%' },
       { key: 'grooveType', group: 'مشخصات فلکه کشش', label: 'نوع شیار فلکه کشش', type: 'select', options: GROOVE_TYPES, spec: 'motor.grooveType' },
       { key: 'gamma', label: 'زاویه شیار فلکه کشش', type: 'select', options: GAMMA_OPTIONS, spec: 'motor.gamma', numeric: true, unit: '°' },
       { key: 'grooveHardened', label: 'سخت‌کاری شیار', type: 'checkbox', spec: 'motor.grooveHardened' },
       { key: 'beta', label: 'زاویه زیر برش', type: 'select', options: BETA_OPTIONS, spec: 'motor.beta', numeric: true, unit: '°' },
       { key: 'dt', label: 'قطر فلکه کشش موتور', type: 'number', min: 100, max: 2000, step: 10, spec: 'motor.dt', unit: 'mm' },
+      { key: 'ropeAlpha', label: 'زاویه پیچش طناب‌ها روی فلکه کشش', type: 'number', min: 1, max: 720, step: 1, spec: 'rope.alpha', unit: 'درجه' },
+      { key: 'alphaManual', label: 'محاسبه دستی زاویه پیچش طناب', type: 'checkbox', spec: 'motor.alphaManual' },
       { key: 'dr', label: 'قطر سیم بکسل', type: 'select', options: ROPE_DIAMETERS, spec: 'rope.dr', numeric: true, unit: 'mm' },
       { key: 'nt', label: 'تعداد طناب‌های تعلیق', type: 'select', options: ROPE_COUNTS, spec: 'rope.nt', numeric: true },
       { key: 'r', label: 'ضریب طناب‌بندی', type: 'select', options: SUSPENSION_FACTORS, spec: 'rope.r', numeric: true },
@@ -211,6 +214,7 @@
       { key: 'landingDoorLock', label: 'قفل مکانیکی درب', type: 'text', maxlength: 60 }
     ],
     counterweight: [
+      { key: 'qBalance', label: 'ضریب تعادل وزنه (بالانس)', type: 'number', min: 40, max: 55, step: 0.5, spec: 'rail.qBalance', unit: '%' },
       { key: 'cwtFrameSize', label: 'ابعاد قاب (ارتفاع×طول)', type: 'text', maxlength: 60, unit: 'mm' },
       { key: 'cwtChannel', label: 'اندازه ناودانی', type: 'text', maxlength: 60 },
       { key: 'cwtBlocks', label: 'تعداد وزنه', type: 'number', min: 0, max: 500, step: 1 },
@@ -240,6 +244,55 @@
     // فقط برای سازگاری با دادهٔ قدیمی؛ در نسخهٔ جدید مشخصات فلکه کشش داخل کالای «موتور» ادغام شده است.
     tractionSheave: []
   };
+  // قاعدهٔ ظرفیت کابین: ظرفیت بار نامی حداقل ۷۵ برابر ظرفیت تعداد مسافر است و تغییر هر فیلد، فیلد دیگر را هم‌گام می‌کند.
+  const CAPACITY_MIN_PER_PERSON = 75;
+  const CAPACITY_MAX_PERSONS = 50;
+  const CAPACITY_MAX_LOAD = 10000;
+
+  function capacityNumber(value) {
+    if (value === '' || value === null || value === undefined) return NaN;
+    return Number(value);
+  }
+
+  function clampCapacityPersons(value, fallback) {
+    const n = capacityNumber(value);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.max(1, Math.min(CAPACITY_MAX_PERSONS, Math.round(n)));
+  }
+
+  // حداقل بار نامی را برقرار می‌کند بدون اینکه بار بزرگ‌تر از حداقل را کم کند.
+  function normalizeCabinCapacity(attrs) {
+    const target = attrs && typeof attrs === 'object' ? attrs : {};
+    const persons = clampCapacityPersons(target.persons, 1);
+    const minLoad = persons * CAPACITY_MIN_PER_PERSON;
+    const storedLoad = capacityNumber(target.q);
+    const load = Number.isFinite(storedLoad)
+      ? Math.max(minLoad, Math.min(CAPACITY_MAX_LOAD, Math.round(storedLoad)))
+      : minLoad;
+    target.persons = persons;
+    target.q = load;
+    return target;
+  }
+
+  // changedKey='persons': بار نامی = ۷۵ × مسافر | changedKey='q': مسافر = floor(بار نامی ÷ ۷۵)
+  function syncCabinCapacity(attrs, changedKey) {
+    const target = attrs && typeof attrs === 'object' ? attrs : {};
+    const personsBefore = clampCapacityPersons(target.persons, 1);
+    if (changedKey === 'q') {
+      const storedLoad = capacityNumber(target.q);
+      const load = Number.isFinite(storedLoad)
+        ? Math.max(CAPACITY_MIN_PER_PERSON, Math.min(CAPACITY_MAX_LOAD, Math.round(storedLoad)))
+        : personsBefore * CAPACITY_MIN_PER_PERSON;
+      const persons = Math.max(1, Math.min(CAPACITY_MAX_PERSONS, Math.floor(load / CAPACITY_MIN_PER_PERSON)));
+      target.persons = persons;
+      target.q = load;
+      return { persons: persons, q: load, personsBefore: personsBefore, personsChanged: persons !== personsBefore };
+    }
+    const load = Math.min(CAPACITY_MAX_LOAD, personsBefore * CAPACITY_MIN_PER_PERSON);
+    target.persons = personsBefore;
+    target.q = load;
+    return { persons: personsBefore, q: load, personsBefore: personsBefore, personsChanged: false };
+  }
   const GOODS_SPEC_ITEMS = [
     { category: 'motor', title: 'موتور و فلکه کشش' },
     { category: 'rope', title: 'سیم بکسل' },
@@ -321,9 +374,9 @@
 
   const DEFAULT_SPECS = {
     lift: { type: 'مسافری', dx: 1350, dy: 1400, vcar: '1.6', persons: 10, q: 750, stops: 10, height: 28.8, p: 800, guideShoeType: 'لغزشی با روغن', oh: 3700, pitDepth: 1400, karaSling: false, cwtSafetyGear: false },
-    motor: { type: 'Wittur/SG8', wout: 11, csmax: 5000, gamma: 25, grooveType: 'U', grooveHardened: false, beta: 97, dt: 400 },
-    rail: { type: 'T89/A-B', safetyGearType: 'تدریجی', l: 1800, h: 3200 },
-    rope: { type: 'G-Wolf F819 W-FE', dr: 10, nt: 4, r: 2, ntc: 1, mt: 0.45 }
+    motor: { type: 'Wittur/SG8', wout: 11, csmax: 5000, gamma: 25, grooveType: 'U', grooveHardened: false, beta: 97, dt: 400, etaG: 100, alphaManual: false },
+    rail: { type: 'T89/A-B', safetyGearType: 'تدریجی', l: 1800, h: 3200, qBalance: 42 },
+    rope: { type: 'G-Wolf F819 W-FE', dr: 10, nt: 4, r: 2, ntc: 1, mt: 0.45, alpha: 159 }
   };
 
   function readSpecPath(specs, path) {
@@ -336,6 +389,7 @@
       const value = readSpecPath(specs || DEFAULT_SPECS, field.spec);
       if (value !== undefined && value !== null) attrs[field.key] = value;
     });
+    if (category === 'cabin') normalizeCabinCapacity(attrs);
     return attrs;
   }
 
@@ -627,6 +681,7 @@
       if (item.category === 'cabin') {
         if (item.attrs.karaSling === undefined) item.attrs.karaSling = Boolean(inquiry.karaSling !== undefined ? inquiry.karaSling : lift.karaSling);
         if (item.attrs.cwtSafetyGear === undefined) item.attrs.cwtSafetyGear = Boolean(inquiry.cwtSafetyGear !== undefined ? inquiry.cwtSafetyGear : lift.cwtSafetyGear);
+        normalizeCabinCapacity(item.attrs);
       }
       if (item.title === undefined || item.title === null) item.title = '';
       if (item.brand === undefined || item.brand === null) item.brand = '';
@@ -724,6 +779,8 @@
   hub.defaultInquiry = defaultInquiry;
   hub.defaultGoodsAttrs = defaultGoodsAttrs;
   hub.syncInquiryDoors = syncInquiryDoors;
+  hub.normalizeCabinCapacity = normalizeCabinCapacity;
+  hub.syncCabinCapacity = syncCabinCapacity;
 
   function normalize(raw) {
     const data = raw && typeof raw === 'object' ? raw : {};
@@ -1176,6 +1233,51 @@
     return true;
   };
 
+  // ===== لینک کوتاه محاسبه از مشخصات کالای تب «مشخصات آسانسور» =====
+  // مقصد بازگشت پس از تغییرات در ماژول محاسبات: { category: 'motor' | 'cabin' }
+  hub.calcReturn = null;
+
+  hub.setCalcReturn = function (target) {
+    hub.calcReturn = target && typeof target === 'object'
+      ? { category: String(target.category || '') }
+      : null;
+  };
+
+  hub.getCalcReturn = function () {
+    return hub.calcReturn;
+  };
+
+  hub.clearCalcReturn = function () {
+    hub.calcReturn = null;
+  };
+
+  // تغییرات ماژول محاسبات را روی آسانسور فعال می‌نویسد (بدون ساخت پروژهٔ جدید)
+  // تا با بازگشت به تب مشخصات آسانسور، مقادیر به‌روز در همان بخش دیده شوند.
+  hub.saveActiveElevatorFromCalc = function () {
+    if (!hub.activeElevatorId || typeof AppState === 'undefined' || !AppState.snapshot) return null;
+    const elevator = hub.getElevator(hub.activeElevatorId);
+    if (!elevator) return null;
+    const snapshot = AppState.snapshot();
+    elevator.specs = snapshot;
+    applySpecsToInquiry(elevator);
+    syncGoodsFromSpecs(elevator, snapshot);
+    elevator.updatedAt = Date.now();
+    hub.calcDraft.dirty = false;
+    hub.calcDraft.elevatorLinked = true;
+    hub.calcDraft.active = true;
+    hub.calcDraft.baseline = JSON.stringify(snapshot);
+    persist();
+    emit('elevator:specs');
+    return elevator;
+  };
+
+  hub.returnToElevatorSection = function () {
+    if (!hub.activeElevatorId) return false;
+    hub.saveActiveElevatorFromCalc();
+    if (typeof window.loadPage === 'function') window.loadPage('elevator-detail', { keepElevator: true });
+    return true;
+  };
+
   hub.beginCalcDraft = function () {
     hub.calcDraft.ready = false;
     // مقداردهی اولیهٔ فرم‌ها نباید «تغییر ذخیره‌نشده» شمرده شود.
@@ -1223,8 +1325,15 @@
     }
     inquiry.cabinDepth = mm(Number(lift.dx) || inquiry.cabinDepth) || inquiry.cabinDepth;
     inquiry.cabinWidth = mm(Number(lift.dy) || inquiry.cabinWidth) || inquiry.cabinWidth;
-    if (Number.isFinite(Number(lift.persons)) && Number(lift.persons) >= 1) inquiry.persons = Math.round(Number(lift.persons));
-    if (Number.isFinite(Number(lift.q)) && Number(lift.q) >= 75) inquiry.q = Math.round(Number(lift.q));
+    if (Number.isFinite(Number(lift.persons)) && Number(lift.persons) >= 1) {
+      inquiry.persons = Math.max(1, Math.min(CAPACITY_MAX_PERSONS, Math.round(Number(lift.persons))));
+    }
+    const minInquiryLoad = Math.max(1, Number(inquiry.persons) || 1) * CAPACITY_MIN_PER_PERSON;
+    if (Number.isFinite(Number(lift.q)) && Number(lift.q) >= 75) {
+      inquiry.q = Math.min(CAPACITY_MAX_LOAD, Math.max(Math.round(Number(lift.q)), minInquiryLoad));
+    } else {
+      inquiry.q = Math.min(CAPACITY_MAX_LOAD, Math.max(Number(inquiry.q) || minInquiryLoad, minInquiryLoad));
+    }
     const speed = Number(lift.vcar);
     if (VCAR_OPTIONS.includes(speed)) inquiry.speed = speed;
     if (typeof lift.machineRoom === 'boolean') inquiry.machineRoom = lift.machineRoom;
@@ -1263,6 +1372,7 @@
         const value = readSpecPath(specs, field.spec);
         if (value !== undefined && value !== null) item.attrs[field.key] = value;
       });
+      if (item.category === 'cabin') normalizeCabinCapacity(item.attrs);
     });
   }
 
