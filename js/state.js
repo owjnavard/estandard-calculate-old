@@ -31,7 +31,9 @@ const AppState = {
     vcar: 1.6,
     guideShoeType: 'لغزشی با روغن',
     oh: 3700,
-    pitDepth: 1400
+    pitDepth: 1400,
+    karaSling: false,
+    cwtSafetyGear: false
   },
 
   // ===== موتور و فلکه کشش =====
@@ -96,19 +98,19 @@ const AppState = {
   pulleys: {
     npr: 0,
     list: [
-      { location: 'فلکه فاصله انداز سمت کابین (ثابت)', material: 'پلیمری', diameter: 400, count: 1 },
-      { location: 'فلکه فاصله انداز سمت وزنه تعادل (ثابت)', material: 'چدنی', diameter: 400, count: 0 },
-      { location: 'فلکه هرزگرد متصل به کابین (متحرک)', material: 'پلیمری', diameter: 400, count: 2 },
-      { location: 'فلکه هرزگرد روی وزنه تعادل (متحرک)', material: 'پلیمری', diameter: 440, count: 1 }
+      { location: 'فلکه فاصله انداز سمت کابین (ثابت)', material: 'چدنی', diameter: 320, count: 0 },
+      { location: 'فلکه فاصله انداز سمت وزنه تعادل (ثابت)', material: 'چدنی', diameter: 320, count: 0 },
+      { location: 'فلکه هرزگرد متصل به کابین (متحرک)', material: 'چدنی', diameter: 320, count: 0 },
+      { location: 'فلکه هرزگرد روی وزنه تعادل (متحرک)', material: 'چدنی', diameter: 320, count: 0 }
     ]
   },
 
   // ===== درهای کابین =====
   doors: [
-    { active: true,  position: 'در اول (جلو)',   type: 'bus',        width: 900, dd: 60 },
-    { active: false, position: 'در دوم (راست)',  type: 'telescopic2', width: 800, dd: 60 },
-    { active: false, position: 'در سوم (عقب)',   type: 'telescopic3', width: 800, dd: 60 },
-    { active: false, position: 'در چهارم (چپ)',  type: 'center2',     width: 800, dd: 60 }
+    { active: true,  position: 'در اول (جلو)',   type: 'telescopic2', width: 900, dd: 60 },
+    { active: false, position: 'در دوم (راست)',  type: 'telescopic2', width: 900, dd: 60 },
+    { active: false, position: 'در سوم (عقب)',   type: 'telescopic2', width: 900, dd: 60 },
+    { active: false, position: 'در چهارم (چپ)',  type: 'telescopic2', width: 900, dd: 60 }
   ]
 };
 

@@ -320,6 +320,47 @@
     .wrap-panel { grid-template-columns: minmax(0, 1fr); }
     .groove-panel { grid-template-columns: minmax(0, 1fr); }
   }
+
+  /* ===== فیلدهای منتقل‌شده به تب «مشخصات آسانسور» — در حالت جاسازی‌شده قفل هستند ===== */
+  .elevator-lock-banner {
+    margin: 0 0 14px; padding: 10px 14px; border-radius: 12px;
+    border: 1px solid #EAC77A; background: #FFF8E6; color: #6B4E00;
+    font-size: 12px; font-weight: 600; line-height: 1.9;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+  .elevator-lock-text { flex: 1 1 320px; min-width: 0; }
+  .elevator-lock-switch {
+    flex: none; display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 10px; border: 1px solid #EAC77A; border-radius: 999px;
+    background: #fff; color: #6B4E00; cursor: pointer; user-select: none;
+    font-size: 11.5px; font-weight: 700; line-height: 1.6; white-space: nowrap;
+  }
+  .elevator-lock-switch input {
+    position: absolute; width: 1px; height: 1px; margin: 0; padding: 0;
+    opacity: 0; pointer-events: none;
+  }
+  .elevator-lock-switch .switch-track {
+    position: relative; flex: none; width: 36px; height: 20px; border-radius: 999px;
+    background: #D8C9A6; transition: background 0.2s ease;
+  }
+  .elevator-lock-switch .switch-track::after {
+    content: ''; position: absolute; top: 2px; inset-inline-start: 2px;
+    width: 16px; height: 16px; border-radius: 50%; background: #fff;
+    box-shadow: 0 2px 5px rgba(14, 33, 56, 0.25); transition: transform 0.2s ease;
+  }
+  .elevator-lock-switch input:checked + .switch-track { background: var(--gold); }
+  .elevator-lock-switch input:checked + .switch-track::after { transform: translateX(-16px); }
+  .elevator-lock-switch input:focus-visible + .switch-track { box-shadow: var(--ring); }
+  .spec-field[hidden], .groove-panel[hidden] { display: none !important; }
+  .spec-field.field-locked input,
+  .spec-field.field-locked select { background: #EEF2F7; color: #5B6B7F; cursor: not-allowed; border-color: #DCE4EE; }
+  .spec-field.field-locked .locked-note {
+    grid-column: 1 / -1; margin-top: 2px; padding-inline-start: 8px;
+    border-inline-start: 3px solid #E0B453;
+    font-size: 10.5px; font-weight: 600; color: #8A6A0F; line-height: 1.7;
+  }
+  .groove-option.locked-option { cursor: not-allowed; }
+  .groove-option.locked-option input:disabled + img { opacity: 0.65; }
 </style>
 </head>
 
@@ -1117,12 +1158,16 @@
 </div>
 
 <div class="save-bar">
-  <div class="status" id="saveStatus">تغییرات به‌صورت خودکار در State ذخیره می‌شود</div>
+  <div class="status" id="saveStatus">تا دکمهٔ ذخیره زده نشود، تغییرات به پروژه منتقل نمی‌شود</div>
   <button class="btn-gold" style="padding:8px 24px; font-size:13px;" onclick="saveAll()"><span class="ic" data-icon="save" aria-hidden="true"></span>ذخیره</button>
 </div>
 
 <script src="../js/state.js"></script>
 <script>
+// این فرم بخشی از ماژول محاسبات است؛ تا زدن دکمهٔ ذخیره، داده‌ای به پروژه منتقل نمی‌شود.
+if (window.ProjectHub && typeof window.ProjectHub.beginCalcDraft === 'function') {
+  window.ProjectHub.beginCalcDraft();
+}
 // ============================================
 // داده‌های درها
 // ============================================
@@ -1210,15 +1255,19 @@ function buildDoorsTable() {
       }
       updateDoorStates();
       AppState.doors[i-1].active = e.target.checked;
+      AppState.set('doors', AppState.doors);
     });
     document.getElementById('door' + i + 'Type').addEventListener('change', (e) => {
       AppState.doors[i-1].type = e.target.value;
+      AppState.set('doors', AppState.doors);
     });
     document.getElementById('door' + i + 'Width').addEventListener('input', (e) => {
       AppState.doors[i-1].width = +e.target.value;
+      AppState.set('doors', AppState.doors);
     });
     document.getElementById('door' + i + 'DD').addEventListener('input', (e) => {
       AppState.doors[i-1].dd = +e.target.value;
+      AppState.set('doors', AppState.doors);
     });
   }
   updateDoorStates();
@@ -1478,12 +1527,15 @@ document.addEventListener('keydown', event => {
 PULLEY_DATA.forEach((p, idx) => {
   document.getElementById('pulley' + idx + 'Mat').addEventListener('change', e => {
     AppState.pulleys.list[idx].material = e.target.value;
+    AppState.set('pulleys.list', AppState.pulleys.list);
   });
   document.getElementById('pulley' + idx + 'Dia').addEventListener('change', e => {
     AppState.pulleys.list[idx].diameter = +e.target.value;
+    AppState.set('pulleys.list', AppState.pulleys.list);
   });
   document.getElementById('pulley' + idx + 'Count').addEventListener('change', e => {
     AppState.pulleys.list[idx].count = +e.target.value;
+    AppState.set('pulleys.list', AppState.pulleys.list);
   });
 });
 
@@ -1505,7 +1557,7 @@ manualAreaOn.addEventListener('change', () => {
 function updateProjectSynchronizers(){
  const stops=document.getElementById('stops'),height=document.getElementById('height'),heightManual=document.getElementById('heightManual');
  heightManual.checked=Boolean(AppState.lift.heightManual);
- const refreshHeight=()=>{if(heightManual.checked)return;const meters=Math.max(0,(Number(stops.value)-1)*3.2);height.value=meters.toFixed(1);AppState.set('lift.height',meters);};
+ const refreshHeight=()=>{if(document.getElementById('elSpecsMount')||heightManual.checked)return;const meters=Math.max(0,(Number(stops.value)-1)*3.2);height.value=meters.toFixed(1);AppState.set('lift.height',meters);};
  stops.addEventListener('change',refreshHeight);
  height.addEventListener('input',()=>{heightManual.checked=true;AppState.set('lift.heightManual',true);});
  heightManual.addEventListener('change',()=>{AppState.set('lift.heightManual',heightManual.checked);if(!heightManual.checked)refreshHeight();});
@@ -1569,14 +1621,137 @@ document.getElementById('alphaManual').addEventListener('change',event=>{AppStat
 document.getElementById('ropeAlpha').addEventListener('change',event=>{if(AppState.motor.alphaManual)AppState.set('rope.alpha',Number(event.target.value));});
 updateWrapAngleUI();
 
+// وقتی این فرم داخل تب «محاسبات استاندارد» یک آسانسور باز می‌شود، فیلدهایی که به تب
+// «مشخصات آسانسور» منتقل شده‌اند قفل و فقط‌خواندنی می‌شوند و مقدارشان از همان تب می‌آید.
+const elevatorMount = document.getElementById('elSpecsMount');
+const ELEVATOR_LOCKED_FIELDS = ['liftType', 'stops', 'height', 'oh', 'pitDepth', 'p', 'guideShoeType', 'dx', 'dy', 'vcar', 'persons', 'q', 'motorType', 'wout', 'csmax', 'grooveType', 'gamma', 'grooveHardened', 'beta', 'dt', 'dr', 'nt', 'r', 'railType', 'safetyGearType', 'l', 'h', 'n', 'ntc', 'mt', 'ropeType'];
+const ELEVATOR_LOCKED_NOTES = {
+  stops: 'از تعداد ایستگاه در تب «مشخصات آسانسور» خوانده می‌شود و در این فرم غیرفعال است.',
+  height: 'از جدول توقف‌های تب «مشخصات آسانسور» (کورس حرکت) خوانده می‌شود و در این فرم غیرفعال است.',
+  oh: 'از ارتفاع اورهد در جدول توقف‌های تب «مشخصات آسانسور» خوانده می‌شود.',
+  pitDepth: 'از ارتفاع چاهک در جدول توقف‌های تب «مشخصات آسانسور» خوانده می‌شود.',
+  q: 'از ظرفیت بار نامی در تب «مشخصات آسانسور» خوانده می‌شود.',
+  p: 'از مشخصات کالای «کابین آسانسور» در تب «مشخصات آسانسور» خوانده می‌شود.',
+  guideShoeType: 'از مشخصات کالای «کابین آسانسور» در تب «مشخصات آسانسور» خوانده می‌شود.',
+  h: 'از مشخصات کالای «کابین آسانسور» در تب «مشخصات آسانسور» خوانده می‌شود.',
+  n: 'از مشخصات کالای «ریل راهنما» در تب «مشخصات آسانسور» خوانده می‌شود.',
+  ntc: 'از مشخصات کالای «تراول کابل» در تب «مشخصات آسانسور» خوانده می‌شود.',
+  mt: 'از مشخصات کالای «تراول کابل» در تب «مشخصات آسانسور» خوانده می‌شود.'
+};
+const LOCKED_FIELD_TOGGLE_KEY = 'owj.calc.showTransferredFields';
+let showTransferredFields = true;
+try {
+  if (window.localStorage.getItem(LOCKED_FIELD_TOGGLE_KEY) === '0') showTransferredFields = false;
+} catch (err) { /* ignore */ }
+function applyLockedFieldVisibility() {
+  const hide = !showTransferredFields;
+  if (elevatorMount) {
+    elevatorMount.querySelectorAll('.spec-field.field-locked').forEach(field => { field.hidden = hide; });
+    elevatorMount.querySelectorAll('.groove-panel').forEach(panel => { panel.hidden = hide; });
+  }
+  const toggle = document.getElementById('elLockedFieldsToggle');
+  if (toggle) toggle.checked = showTransferredFields;
+}
+function applyElevatorLocks() {
+  if (!elevatorMount) return;
+  ELEVATOR_LOCKED_FIELDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.disabled = true;
+    const field = el.closest('.spec-field');
+    if (!field) return;
+    field.classList.add('field-locked');
+    if (field.querySelector('.locked-note')) return;
+    const note = document.createElement('small');
+    note.className = 'locked-note';
+    note.textContent = ELEVATOR_LOCKED_NOTES[id] || 'از تب «مشخصات آسانسور» خوانده می‌شود و در این فرم غیرفعال است.';
+    field.appendChild(note);
+  });
+  const heightManualEl = document.getElementById('heightManual');
+  if (heightManualEl) {
+    heightManualEl.disabled = true;
+    const toggle = heightManualEl.closest('.manual-toggle');
+    if (toggle) toggle.hidden = true;
+  }
+  document.querySelectorAll('input[name="grooveTypeChoice"]').forEach(radio => {
+    radio.disabled = true;
+    const option = radio.closest('.groove-option');
+    if (option) option.classList.add('locked-option');
+  });
+  document.querySelectorAll('.spec-card').forEach(card => {
+    if (card.querySelector('#pulleysTbody') || card.querySelector('#doorsTbody')) card.hidden = true;
+  });
+  const header = elevatorMount.querySelector('.page-header');
+  if (header && !elevatorMount.querySelector('.elevator-lock-banner')) {
+    const banner = document.createElement('div');
+    banner.className = 'elevator-lock-banner';
+    banner.setAttribute('role', 'note');
+    banner.innerHTML = '<span class="elevator-lock-text">کاربری آسانسور، تعداد ایستگاه، کورس حرکت، اورهد و عمق چاهک (از جدول توقف‌ها)، ابعاد کابین، سرعت نامی، ظرفیت تعداد مسافر، ظرفیت بار نامی، جرم کابین خالی، نوع کفشک‌های راهنما، فاصله عمودی کفشک‌ها، مشخصات موتور، فلکه کشش موتور، سیم بکسل، تعداد و جرم واحد طول کابل متحرک، نوع ریل راهنما، تعداد ریل، پاراشوت و بیشترین فاصله بین دو براکت از تب «مشخصات آسانسور» خوانده می‌شود؛ همان مقادیر در این فرم قفل شده‌اند و مشخصات فلکه‌های هرزگرد و درهای کابین نیز به همان تب منتقل شده است.</span>'
+      + '<label class="elevator-lock-switch"><input type="checkbox" id="elLockedFieldsToggle" role="switch"><span class="switch-track" aria-hidden="true"></span><span>نمایش فیلدهای منتقل‌شده</span></label>';
+    header.insertAdjacentElement('afterend', banner);
+    const lockToggle = document.getElementById('elLockedFieldsToggle');
+    if (lockToggle) {
+      lockToggle.addEventListener('change', () => {
+        showTransferredFields = lockToggle.checked;
+        try { window.localStorage.setItem(LOCKED_FIELD_TOGGLE_KEY, showTransferredFields ? '1' : '0'); } catch (err) { /* ignore */ }
+        applyLockedFieldVisibility();
+      });
+    }
+  }
+  applyLockedFieldVisibility();
+}
+applyElevatorLocks();
+
+// فیلدهای قفل‌شده باید با تغییر مقادیر در تب «مشخصات آسانسور» به‌روز نمایش داده شوند.
+const LOCKED_FIELD_PATHS = {
+  liftType: 'lift.type', stops: 'lift.stops', height: 'lift.height', oh: 'lift.oh', pitDepth: 'lift.pitDepth',
+  p: 'lift.p', guideShoeType: 'lift.guideShoeType', dx: 'lift.dx', dy: 'lift.dy', vcar: 'lift.vcar', persons: 'lift.persons', q: 'lift.q',
+  motorType: 'motor.type', wout: 'motor.wout', csmax: 'motor.csmax', gamma: 'motor.gamma', grooveType: 'motor.grooveType',
+  beta: 'motor.beta', dt: 'motor.dt', railType: 'rail.type', safetyGearType: 'rail.safetyGearType', l: 'rail.l', h: 'rail.h', n: 'rail.n',
+  ropeType: 'rope.type', dr: 'rope.dr', nt: 'rope.nt', r: 'rope.r', ntc: 'rope.ntc', mt: 'rope.mt'
+};
+function refreshLockedValues() {
+  if (!elevatorMount || !document.contains(elevatorMount)) return;
+  Object.keys(LOCKED_FIELD_PATHS).forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const value = AppState.get(LOCKED_FIELD_PATHS[id]);
+    if (value !== undefined && value !== null) el.value = value;
+  });
+  const hardened = document.getElementById('grooveHardened');
+  if (hardened) hardened.checked = Boolean(AppState.motor.grooveHardened);
+  const heightManual = document.getElementById('heightManual');
+  if (heightManual) heightManual.checked = Boolean(AppState.lift.heightManual);
+  const groove = AppState.motor.grooveType;
+  document.querySelectorAll('input[name="grooveTypeChoice"]').forEach(radio => { radio.checked = radio.value === groove; });
+  syncBetaAvailability();
+}
+if (elevatorMount && typeof AppState.subscribe === 'function') {
+  AppState.subscribe('*', refreshLockedValues);
+  refreshLockedValues();
+}
+
 function saveAll() {
   const status = document.getElementById('saveStatus');
-  status.textContent = '✅ تغییرات با موفقیت ذخیره شد';
+  const projectHub = window.ProjectHub;
+  const committed = projectHub && typeof projectHub.commitCalcDraft === 'function'
+    ? projectHub.commitCalcDraft()
+    : null;
+  if (!committed) {
+    status.classList.remove('saved');
+    status.textContent = 'ذخیره امکان‌پذیر نشد؛ دوباره تلاش کنید.';
+    return;
+  }
+  const parts = [];
+  if (committed.projectCreated) parts.push('پروژهٔ جدید «' + committed.projectName + '» ساخته شد');
+  else parts.push('اطلاعات در پروژهٔ «' + committed.projectName + '» ذخیره شد');
+  if (committed.elevatorCreated) parts.push('آسانسور «' + committed.elevatorName + '» ساخته شد');
+  status.textContent = parts.join(' و ') + '؛ اطلاعات به پروژه منتقل شد.';
   status.classList.add('saved');
   setTimeout(() => {
-    status.textContent = 'تغییرات به‌صورت خودکار در State ذخیره می‌شود';
+    status.textContent = 'تا دکمهٔ ذخیره زده نشود، تغییرات به پروژه منتقل نمی‌شود';
     status.classList.remove('saved');
-  }, 2500);
+  }, 4000);
 }
 </script>
 

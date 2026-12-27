@@ -7,13 +7,14 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="../css/shared.css">
 <script src="../js/icons.js"></script>
+<script src="../js/searchable-select.js"></script>
 </head>
 <body style="padding:0;">
 
 <div class="page-header">
   <div>
     <h2><span class="ic" data-icon="building-2" aria-hidden="true"></span>آسانسورها</h2>
-    <div class="subtitle">فهرست آسانسورها و افزودن آسانسور جدید</div>
+    <div class="subtitle">فهرست آسانسورها، افزودن آسانسور و افزودن گروهی از اکسل</div>
   </div>
   <span class="badge">OWJNAVARD</span>
 </div>
@@ -23,9 +24,20 @@
     <button type="button" class="btn-gold btn-sm" id="addElevatorBtn">
       <span class="ic" data-icon="plus" aria-hidden="true"></span>افزودن آسانسور
     </button>
+    <button type="button" class="btn-ghost btn-sm" id="importElevatorsBtn">
+      <span class="ic" data-icon="upload" aria-hidden="true"></span>افزودن گروهی (ورود از اکسل)
+    </button>
+    <button type="button" class="btn-ghost btn-sm" id="templateElevatorsBtn">
+      <span class="ic" data-icon="file-spreadsheet" aria-hidden="true"></span>الگوی اکسل
+    </button>
+    <button type="button" class="btn-ghost btn-sm" id="exportElevatorsBtn">
+      <span class="ic" data-icon="download" aria-hidden="true"></span>خروجی اکسل
+    </button>
+    <input type="file" id="elevatorsImportFile" accept=".xlsx,.xls,.csv,.txt" hidden>
   </div>
   <span class="chip muted" id="elevatorsCount"></span>
 </div>
+<p class="form-hint" id="elevatorsImportMsg" aria-live="polite" hidden style="margin:-4px 0 12px;"></p>
 
 <div class="hub-filter-bar" id="elevatorFilterBar">
   <div class="form-field">
@@ -52,11 +64,12 @@
 <div class="modal-backdrop" id="elevatorModal" hidden>
   <form class="modal" id="elevatorForm" novalidate>
     <div class="modal-head">
-      <h3 class="modal-title"><span class="ic" data-icon="building-2" aria-hidden="true"></span><span id="elevatorModalTitle">افزودن آسانسور</span></h3>
+      <h3 class="modal-title"><span class="ic" data-icon="building-2" aria-hidden="true"></span><span id="elevatorModalTitle">اطلاعات آسانسور</span></h3>
       <button type="button" class="modal-close" data-close aria-label="بستن">
         <span class="ic" data-icon="x" aria-hidden="true"></span>
       </button>
     </div>
+    <p class="form-hint" id="elevatorModalHint" hidden style="margin-bottom:10px;"></p>
     <div class="form-grid">
       <div class="form-field full">
         <label for="elevatorName">نام آسانسور <span class="required">*</span></label>
@@ -71,6 +84,26 @@
         <input type="text" id="elevatorLocation" placeholder="مثلاً هسته مرکزی / پله غربی" maxlength="90" autocomplete="off">
       </div>
       <div class="form-field full">
+        <label for="elevatorContractInput">قرارداد</label>
+        <div class="picker-with-add">
+          <div class="picker-host" id="elevatorContractPicker"></div>
+          <button type="button" class="icon-btn-sm picker-add" id="elevatorContractAdd" aria-label="افزودن قرارداد جدید" title="افزودن قرارداد جدید">
+            <span class="ic" data-icon="plus" aria-hidden="true"></span>
+          </button>
+        </div>
+        <small class="form-hint">جستجو و انتخاب قرارداد؛ فهرست پروژه‌ها به پروژه‌های همین قرارداد محدود می‌شود.</small>
+      </div>
+      <div class="form-field full">
+        <label for="elevatorProjectInput">پروژه</label>
+        <div class="picker-with-add">
+          <div class="picker-host" id="elevatorProjectPicker"></div>
+          <button type="button" class="icon-btn-sm picker-add" id="elevatorProjectAdd" aria-label="افزودن پروژه جدید" title="افزودن پروژه جدید">
+            <span class="ic" data-icon="plus" aria-hidden="true"></span>
+          </button>
+        </div>
+        <small class="form-hint" id="elevatorProjectHint">جستجو و انتخاب پروژه؛ اگر پروژه یا قراردادی وجود ندارد با دکمهٔ + آن را بسازید.</small>
+      </div>
+      <div class="form-field full">
         <label for="elevatorNote">توضیحات</label>
         <textarea id="elevatorNote" placeholder="توضیح کوتاه دربارهٔ این آسانسور (اختیاری)" maxlength="400"></textarea>
       </div>
@@ -79,6 +112,43 @@
     <div class="modal-actions">
       <button type="button" class="btn-ghost btn-sm" data-close>انصراف</button>
       <button type="submit" class="btn-gold btn-sm" id="elevatorSubmitBtn">
+        <span class="ic" data-icon="check" aria-hidden="true"></span><span id="elevatorSubmitLabel">ذخیره</span>
+      </button>
+    </div>
+  </form>
+</div>
+
+<div class="modal-backdrop" id="quickModal" hidden>
+  <form class="modal" id="quickForm" novalidate>
+    <div class="modal-head">
+      <h3 class="modal-title"><span class="ic" data-icon="plus" aria-hidden="true"></span><span id="quickModalTitle">افزودن پروژه</span></h3>
+      <button type="button" class="modal-close" data-quick-close aria-label="بستن">
+        <span class="ic" data-icon="x" aria-hidden="true"></span>
+      </button>
+    </div>
+    <div class="form-grid">
+      <div class="form-field full" data-quick-field="project">
+        <label for="quickProjectName">نام پروژه <span class="required">*</span></label>
+        <input type="text" id="quickProjectName" maxlength="100" autocomplete="off">
+      </div>
+      <div class="form-field full" data-quick-field="project">
+        <label for="quickProjectClient">کارفرما</label>
+        <input type="text" id="quickProjectClient" maxlength="100" autocomplete="off">
+      </div>
+      <div class="form-field full" data-quick-field="contract">
+        <label for="quickContractTitle">عنوان قرارداد <span class="required">*</span></label>
+        <input type="text" id="quickContractTitle" maxlength="120" autocomplete="off">
+      </div>
+      <div class="form-field full" data-quick-field="contract">
+        <label for="quickContractNumber">شماره قرارداد</label>
+        <input type="text" id="quickContractNumber" maxlength="60" autocomplete="off">
+      </div>
+    </div>
+    <p class="form-hint" id="quickNote" style="margin-top:6px;"></p>
+    <div class="modal-error" id="quickError" hidden></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost btn-sm" data-quick-close>انصراف</button>
+      <button type="submit" class="btn-gold btn-sm" id="quickSubmitBtn">
         <span class="ic" data-icon="check" aria-hidden="true"></span>ذخیره
       </button>
     </div>
@@ -90,6 +160,10 @@
   if (!hub) return;
   const esc = hub.escapeHtml;
   let editingId = null;
+  let modalMode = 'add';
+  let copySourceId = null;
+  let quickKind = 'project';
+  let suppressRender = false;
 
   const grid = document.getElementById('elevatorGrid');
   const countEl = document.getElementById('elevatorsCount');
@@ -100,12 +174,103 @@
   const contractFilter = document.getElementById('evContractFilter');
   const projectFilter = document.getElementById('evProjectFilter');
   const stageFilter = document.getElementById('evStageFilter');
+  const importMsg = document.getElementById('elevatorsImportMsg');
+  const fileInput = document.getElementById('elevatorsImportFile');
+  const quickModal = document.getElementById('quickModal');
+  const quickForm = document.getElementById('quickForm');
+  const quickError = document.getElementById('quickError');
   const faNum = n => Number(n || 0).toLocaleString('fa-IR');
 
   function normalizeText(value) {
-    return String(value || '').replace(/[يىئ]/g, 'ی').replace(/ك/g, 'ک').replace(/\u200c/g, ' ').trim().toLowerCase();
+    return String(value || '').replace(/[يىئ]/g, 'ی').replace(/ك/g, 'ک').replace(/\u200c/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function setImportMessage(text, isError) {
+    importMsg.hidden = !text;
+    importMsg.textContent = text || '';
+    importMsg.style.color = isError ? 'var(--error-text)' : '';
+    importMsg.style.fontWeight = isError ? '700' : '';
   }
 
+  // ===== انتخابگر جستجوپذیر پروژه و قرارداد =====
+  const contractSelect = window.SearchSelect(document.getElementById('elevatorContractPicker'), {
+    id: 'elevatorContractInput',
+    placeholder: 'جستجوی قرارداد…',
+    emptyText: 'قراردادی پیدا نشد',
+    onChange: value => handleContractChange(value)
+  });
+  const projectSelect = window.SearchSelect(document.getElementById('elevatorProjectPicker'), {
+    id: 'elevatorProjectInput',
+    placeholder: 'جستجوی پروژه…',
+    emptyText: 'پروژه‌ای پیدا نشد',
+    onChange: value => handleProjectChange(value)
+  });
+
+  function contractOptions() {
+    return hub.data.contracts.map(contract => ({
+      value: contract.id,
+      label: (contract.number ? contract.number + ' — ' : '') + contract.title,
+      hint: faNum((contract.projectIds || []).length) + ' پروژه'
+    }));
+  }
+
+  function projectOptions(contractId) {
+    const contracts = hub.data.contracts;
+    return hub.data.projects
+      .filter(project => {
+        if (!contractId) return true;
+        const contract = hub.getContract(contractId);
+        return contract && (contract.projectIds || []).includes(project.id);
+      })
+      .map(project => {
+        const contract = contracts.find(item => (item.projectIds || []).includes(project.id));
+        return {
+          value: project.id,
+          label: project.name,
+          hint: contract ? ((contract.number ? contract.number + ' — ' : '') + contract.title) : 'بدون قرارداد'
+        };
+      });
+  }
+
+  function refreshProjectOptions(contractId, keepValue) {
+    const next = projectOptions(contractId);
+    const projectId = keepValue !== undefined ? keepValue : projectSelect.getValue();
+    projectSelect.setOptions(next, next.some(option => option.value === projectId) ? projectId : '');
+    updateProjectHint(contractId);
+  }
+
+  function updateProjectHint(contractId) {
+    const hintEl = document.getElementById('elevatorProjectHint');
+    if (!hintEl) return;
+    if (contractId) {
+      const contract = hub.getContract(contractId);
+      hintEl.textContent = contract
+        ? 'پروژه‌های قرارداد «' + (contract.number ? contract.number + ' — ' : '') + contract.title + '» نمایش داده می‌شوند؛ با + پروژهٔ جدید به همین قرارداد اضافه می‌شود.'
+        : 'پروژه‌های قرارداد انتخاب‌شده نمایش داده می‌شوند.';
+    } else {
+      hintEl.textContent = 'جستجو و انتخاب پروژه؛ اگر پروژه یا قراردادی وجود ندارد با دکمهٔ + آن را بسازید.';
+    }
+  }
+
+  function handleContractChange(contractId) {
+    refreshProjectOptions(contractId);
+  }
+
+  function handleProjectChange(projectId) {
+    const project = projectId ? hub.getProject(projectId) : null;
+    const contract = project ? hub.contractOfProject(project.id) : null;
+    const contractId = contract ? contract.id : '';
+    if (contractSelect.getValue() !== contractId) {
+      contractSelect.setOptions(contractOptions(), contractId);
+      refreshProjectOptions(contractId, projectId);
+    }
+  }
+
+  function refreshPickerData(contractId, projectId) {
+    contractSelect.setOptions(contractOptions(), contractId || '');
+    refreshProjectOptions(contractId || '', projectId || '');
+  }
+
+  // ===== فیلترها و فهرست =====
   function currentFilters() {
     return {
       q: searchEl ? searchEl.value : '',
@@ -153,6 +318,12 @@
     return true;
   }
 
+  function visibleElevators() {
+    const all = hub.data.elevators.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const filters = currentFilters();
+    return filtersActive(filters) ? all.filter(item => matchesFilters(item, filters)) : all;
+  }
+
   function clearFilters() {
     if (searchEl) searchEl.value = '';
     if (contractFilter) contractFilter.value = 'all';
@@ -174,7 +345,7 @@
       grid.innerHTML = `
         <div class="hub-empty" style="grid-column:1/-1;">
           <span class="ic" data-icon="building-2" aria-hidden="true"></span>
-          هنوز آسانسوری ثبت نشده است. با دکمهٔ «افزودن آسانسور» اولین آسانسور را بسازید.
+          هنوز آسانسوری ثبت نشده است. با دکمهٔ «افزودن آسانسور» یا «افزودن گروهی» اولین آسانسورها را بسازید.
         </div>`;
       return;
     }
@@ -194,15 +365,19 @@
     grid.innerHTML = elevators.map(item => {
       const s = hub.summaryForElevator(item);
       const project = hub.projectOfElevator(item.id);
+      const contract = project ? hub.contractOfProject(project.id) : null;
       const chips = [
         s.persons ? `<span class="chip">${esc(s.persons)} نفر</span>` : '',
         s.q ? `<span class="chip">${esc(s.q)} kg</span>` : '',
-        s.stops ? `<span class="chip">${esc(s.stops)} توقف</span>` : '',
+        s.stops ? `<span class="chip">${esc(s.stops)} ایستگاه</span>` : '',
         s.vcar ? `<span class="chip">${esc(s.vcar)} m/s</span>` : ''
       ].join('');
       const projectChip = project
         ? `<span class="chip gold"><span class="ic" data-icon="folders" aria-hidden="true"></span>پروژه: ${esc(project.name)}</span>`
         : `<span class="chip muted">بدون پروژه</span>`;
+      const contractChip = contract
+        ? `<span class="chip"><span class="ic" data-icon="scroll-text" aria-hidden="true"></span>${esc(contract.number || contract.title)}</span>`
+        : '';
       return `
         <article class="hub-card" data-id="${item.id}" data-clickable>
           <h3>
@@ -211,10 +386,11 @@
             ${item.code ? `<span class="card-id">${esc(item.code)}</span>` : ''}
           </h3>
           <div class="meta">${chips || '<span class="chip muted">مشخصات ثبت نشده</span>'}</div>
-          <div class="meta">${projectChip}<span>آخرین ویرایش: ${hub.formatDate(item.updatedAt)}</span></div>
+          <div class="meta">${projectChip}${contractChip}<span>آخرین ویرایش: ${hub.formatDate(item.updatedAt)}</span></div>
           ${item.location ? `<p class="desc">موقعیت: ${esc(item.location)}</p>` : ''}
           <div class="hub-card-actions">
             <button type="button" class="btn-ghost btn-sm" data-act="open"><span class="ic" data-icon="list-tree" aria-hidden="true"></span>مشخصات و تب‌ها</button>
+            <button type="button" class="btn-ghost btn-sm" data-act="copy"><span class="ic" data-icon="copy" aria-hidden="true"></span>کپی</button>
             <button type="button" class="btn-ghost btn-sm" data-act="edit"><span class="ic" data-icon="pencil" aria-hidden="true"></span>ویرایش</button>
             <button type="button" class="btn-danger-ghost" data-act="delete"><span class="ic" data-icon="trash-2" aria-hidden="true"></span>حذف</button>
           </div>
@@ -222,15 +398,48 @@
     }).join('');
   }
 
-  function openModal(id) {
+  // ===== فرم اطلاعات آسانسور (افزودن / ویرایش / کپی) =====
+  function openModal(id, options) {
+    const opts = options || {};
+    modalMode = opts.mode || (id ? 'edit' : 'add');
     editingId = id || null;
+    copySourceId = opts.sourceId || null;
     errorEl.hidden = true;
     const item = editingId ? hub.getElevator(editingId) : null;
-    document.getElementById('elevatorModalTitle').textContent = item ? 'ویرایش شناسنامهٔ آسانسور' : 'افزودن آسانسور';
-    document.getElementById('elevatorName').value = item ? item.name : '';
-    document.getElementById('elevatorCode').value = item ? item.code : '';
-    document.getElementById('elevatorLocation').value = item ? item.location : '';
-    document.getElementById('elevatorNote').value = item ? item.note : '';
+    const source = copySourceId ? hub.getElevator(copySourceId) : null;
+    const titleEl = document.getElementById('elevatorModalTitle');
+    const hintEl = document.getElementById('elevatorModalHint');
+    const submitLabel = document.getElementById('elevatorSubmitLabel');
+    if (modalMode === 'copy' && source) {
+      titleEl.textContent = 'کپی آسانسور — اطلاعات آسانسور';
+      hintEl.hidden = false;
+      hintEl.textContent = 'آسانسور «' + source.name + '» کپی می‌شود؛ در صورت نیاز اطلاعات نسخهٔ جدید را تغییر دهید و پروژه و قرارداد آن را انتخاب کنید.';
+      submitLabel.textContent = 'ثبت کپی آسانسور';
+      document.getElementById('elevatorName').value = hub.copyNameFor(source.name);
+      document.getElementById('elevatorCode').value = source.code || '';
+      document.getElementById('elevatorLocation').value = source.location || '';
+      document.getElementById('elevatorNote').value = source.note || '';
+    } else if (item) {
+      titleEl.textContent = 'اطلاعات آسانسور';
+      hintEl.hidden = true;
+      submitLabel.textContent = 'ذخیره';
+      document.getElementById('elevatorName').value = item.name || '';
+      document.getElementById('elevatorCode').value = item.code || '';
+      document.getElementById('elevatorLocation').value = item.location || '';
+      document.getElementById('elevatorNote').value = item.note || '';
+    } else {
+      titleEl.textContent = 'اطلاعات آسانسور';
+      hintEl.hidden = true;
+      submitLabel.textContent = 'ذخیره';
+      document.getElementById('elevatorName').value = '';
+      document.getElementById('elevatorCode').value = '';
+      document.getElementById('elevatorLocation').value = '';
+      document.getElementById('elevatorNote').value = '';
+    }
+    const referenceId = modalMode === 'copy' && source ? source.id : (item ? item.id : null);
+    const project = referenceId ? hub.projectOfElevator(referenceId) : null;
+    const contract = project ? hub.contractOfProject(project.id) : null;
+    refreshPickerData(contract ? contract.id : '', project ? project.id : '');
     modal.hidden = false;
     setTimeout(() => document.getElementById('elevatorName').focus(), 40);
   }
@@ -238,14 +447,13 @@
   function closeModal() {
     modal.hidden = true;
     editingId = null;
+    copySourceId = null;
+    modalMode = 'add';
   }
 
   document.getElementById('addElevatorBtn').addEventListener('click', () => openModal(null));
   modal.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', closeModal));
   modal.addEventListener('mousedown', event => { if (event.target === modal) closeModal(); });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !modal.hidden) closeModal();
-  });
 
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -256,13 +464,20 @@
       document.getElementById('elevatorName').focus();
       return;
     }
+    const projectId = projectSelect.getValue() || '';
     const payload = {
       name: name,
       code: document.getElementById('elevatorCode').value.trim(),
       location: document.getElementById('elevatorLocation').value.trim(),
-      note: document.getElementById('elevatorNote').value.trim()
+      note: document.getElementById('elevatorNote').value.trim(),
+      projectId: projectId
     };
-    if (editingId) {
+    if (modalMode === 'copy' && copySourceId) {
+      const copyId = hub.copyElevator(copySourceId, payload);
+      closeModal();
+      render();
+      if (copyId) hub.openElevator(copyId);
+    } else if (editingId) {
       hub.updateElevatorInfo(editingId, payload);
       closeModal();
       render();
@@ -273,6 +488,98 @@
     }
   });
 
+  // ===== افزودن سریع پروژه / قرارداد از داخل فرم =====
+  function openQuick(kind) {
+    quickKind = kind;
+    quickError.hidden = true;
+    document.getElementById('quickModalTitle').textContent = kind === 'project' ? 'افزودن پروژه' : 'افزودن قرارداد';
+    document.getElementById('quickProjectName').value = '';
+    document.getElementById('quickProjectClient').value = '';
+    document.getElementById('quickContractTitle').value = '';
+    document.getElementById('quickContractNumber').value = '';
+    quickModal.querySelectorAll('[data-quick-field]').forEach(field => {
+      field.hidden = field.dataset.quickField !== kind;
+    });
+    const noteEl = document.getElementById('quickNote');
+    const currentContractId = contractSelect.getValue();
+    const currentProjectId = projectSelect.getValue();
+    if (kind === 'project') {
+      const contract = currentContractId ? hub.getContract(currentContractId) : null;
+      noteEl.textContent = contract
+        ? 'پروژهٔ جدید به قرارداد «' + (contract.number ? contract.number + ' — ' : '') + contract.title + '» متصل می‌شود.'
+        : 'پروژه بدون قرارداد ساخته می‌شود؛ بعداً می‌توانید آن را به یک قرارداد متصل کنید.';
+      quickModal.querySelectorAll('[data-quick-field="project"]').forEach(f => { f.hidden = false; });
+      setTimeout(() => document.getElementById('quickProjectName').focus(), 40);
+    } else {
+      const project = currentProjectId ? hub.getProject(currentProjectId) : null;
+      noteEl.textContent = project
+        ? 'پروژهٔ «' + project.name + '» به قرارداد جدید متصل می‌شود و از قرارداد قبلی جدا خواهد شد.'
+        : 'قرارداد بدون پروژه ساخته می‌شود؛ پس از ساخت پروژه می‌توانید آن را به این قرارداد متصل کنید.';
+      setTimeout(() => document.getElementById('quickContractTitle').focus(), 40);
+    }
+    quickModal.hidden = false;
+  }
+
+  function closeQuick() {
+    quickModal.hidden = true;
+  }
+
+  document.getElementById('elevatorProjectAdd').addEventListener('click', () => openQuick('project'));
+  document.getElementById('elevatorContractAdd').addEventListener('click', () => openQuick('contract'));
+  quickModal.querySelectorAll('[data-quick-close]').forEach(btn => btn.addEventListener('click', closeQuick));
+  quickModal.addEventListener('mousedown', event => { if (event.target === quickModal) closeQuick(); });
+
+  quickForm.addEventListener('submit', event => {
+    event.preventDefault();
+    if (quickKind === 'project') {
+      const name = document.getElementById('quickProjectName').value.trim();
+      if (!name) {
+        quickError.textContent = 'نام پروژه را وارد کنید.';
+        quickError.hidden = false;
+        document.getElementById('quickProjectName').focus();
+        return;
+      }
+      const contractId = contractSelect.getValue();
+      const projectId = hub.createProject({ name: name, client: document.getElementById('quickProjectClient').value.trim() });
+      if (contractId) hub.setProjectContract(projectId, contractId);
+      contractSelect.setOptions(contractOptions(), contractId);
+      refreshProjectOptions(contractId, projectId);
+      projectSelect.setValue(projectId);
+      closeQuick();
+      return;
+    }
+    const title = document.getElementById('quickContractTitle').value.trim();
+    if (!title) {
+      quickError.textContent = 'عنوان قرارداد را وارد کنید.';
+      quickError.hidden = false;
+      document.getElementById('quickContractTitle').focus();
+      return;
+    }
+    const projectId = projectSelect.getValue();
+    const contractId = hub.createContract({
+      title: title,
+      number: document.getElementById('quickContractNumber').value.trim(),
+      projectIds: projectId ? [projectId] : []
+    });
+    refreshPickerData(contractId, projectId);
+    closeQuick();
+  });
+
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    if (!quickModal.hidden) { closeQuick(); return; }
+    if (!modal.hidden) closeModal();
+  });
+
+  // ===== کپی با پیام تأیید =====
+  function requestCopy(id) {
+    const source = hub.getElevator(id);
+    if (!source) return;
+    const ok = window.confirm('آیا از کپی کردن آسانسور «' + source.name + '» مطمئن هستید؟\nپس از تأیید، فرم اطلاعات آسانسور باز می‌شود تا در صورت نیاز اطلاعات و پروژه و قرارداد نسخهٔ جدید را مشخص کنید.');
+    if (!ok) return;
+    openModal(null, { mode: 'copy', sourceId: id });
+  }
+
   grid.addEventListener('click', event => {
     if (event.target.closest('#clearElevatorFilters')) { clearFilters(); return; }
     const card = event.target.closest('.hub-card');
@@ -281,6 +588,7 @@
     const actionBtn = event.target.closest('[data-act]');
     const act = actionBtn ? actionBtn.dataset.act : 'open';
     if (act === 'open') hub.openElevator(id);
+    else if (act === 'copy') requestCopy(id);
     else if (act === 'edit') openModal(id);
     else if (act === 'delete') {
       const item = hub.getElevator(id);
@@ -298,7 +606,237 @@
     if (selectEl) selectEl.addEventListener('change', render);
   });
 
-  hub.subscribe(render);
+  // ===== ورود و خروجی اکسل آسانسورها =====
+  const XLSX_CDN = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+  let xlsxLoader = null;
+  function loadXlsxLibrary() {
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    if (!xlsxLoader) {
+      xlsxLoader = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = XLSX_CDN;
+        script.onload = () => (window.XLSX ? resolve(window.XLSX) : reject(new Error('کتابخانهٔ اکسل بارگذاری نشد.')));
+        script.onerror = () => reject(new Error('بارگذاری کتابخانهٔ اکسل ممکن نشد؛ فایل را با پسوند CSV ذخیره کنید و دوباره وارد کنید.'));
+        document.head.appendChild(script);
+      }).catch(err => { xlsxLoader = null; throw err; });
+    }
+    return xlsxLoader;
+  }
+
+  function parseCsvGrid(text) {
+    const src = String(text || '').replace(/^\uFEFF/, '');
+    const firstLine = src.split(/\r?\n/)[0] || '';
+    const delimiter = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ';' : ',';
+    const grid = [];
+    let row = [];
+    let cell = '';
+    let quoted = false;
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i];
+      if (quoted) {
+        if (ch === '"') {
+          if (src[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
+        } else cell += ch;
+      } else if (ch === '"') quoted = true;
+      else if (ch === delimiter) { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && src[i + 1] === '\n') i++;
+        row.push(cell); cell = '';
+        if (row.some(value => String(value).trim() !== '')) grid.push(row);
+        row = [];
+      } else cell += ch;
+    }
+    if (cell !== '' || row.length) {
+      row.push(cell);
+      if (row.some(value => String(value).trim() !== '')) grid.push(row);
+    }
+    return grid;
+  }
+
+  async function readWorkbookGrid(file) {
+    const XLSX = await loadXlsxLibrary();
+    const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    const sheetName = workbook.SheetNames && workbook.SheetNames[0];
+    const sheet = sheetName ? workbook.Sheets[sheetName] : null;
+    if (!sheet) throw new Error('فایل اکسل هیچ برگه‌ای ندارد.');
+    return XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+  }
+
+  function downloadCsv(filename, aoa) {
+    const csv = '\uFEFF' + aoa.map(columns => columns.map(cell => {
+      const text = String(cell === undefined || cell === null ? '' : cell);
+      return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+    }).join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function downloadWorkbook(aoa, filename, sheetName) {
+    try {
+      const XLSX = await loadXlsxLibrary();
+      const sheet = XLSX.utils.aoa_to_sheet(aoa);
+      sheet['!cols'] = [{ wch: 26 }, { wch: 16 }, { wch: 24 }, { wch: 30 }, { wch: 24 }, { wch: 24 }];
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, sheet, sheetName || 'آسانسورها');
+      XLSX.writeFile(workbook, filename);
+      return true;
+    } catch (err) {
+      console.warn('[v0] XLSX export unavailable, falling back to CSV:', err);
+      downloadCsv(filename.replace(/\.xlsx$/i, '.csv'), aoa);
+      return false;
+    }
+  }
+
+  const ELEVATOR_EXCEL_HEADER = ['نام آسانسور', 'کد / شماره ثبت', 'موقعیت در ساختمان', 'توضیحات', 'پروژه', 'قرارداد'];
+
+  function elevatorExportRows() {
+    return visibleElevators().map(item => {
+      const project = hub.projectOfElevator(item.id);
+      const contract = project ? hub.contractOfProject(project.id) : null;
+      return [
+        item.name || '',
+        item.code || '',
+        item.location || '',
+        item.note || '',
+        project ? project.name : '',
+        contract ? (contract.number ? contract.number + ' — ' : '') + contract.title : ''
+      ];
+    });
+  }
+
+  document.getElementById('exportElevatorsBtn').addEventListener('click', async () => {
+    const rows = elevatorExportRows();
+    if (!rows.length) {
+      setImportMessage('آسانسوری برای خروجی گرفتن وجود ندارد.', true);
+      return;
+    }
+    const excel = await downloadWorkbook([ELEVATOR_EXCEL_HEADER].concat(rows), 'آسانسورها.xlsx', 'آسانسورها');
+    setImportMessage(faNum(rows.length) + ' آسانسور در فایل ' + (excel ? 'اکسل' : 'CSV') + ' ذخیره شد.', false);
+  });
+
+  document.getElementById('templateElevatorsBtn').addEventListener('click', async () => {
+    const sample = ['آسانسور A1', '223-A', 'هسته مرکزی', '', '', ''];
+    const excel = await downloadWorkbook([ELEVATOR_EXCEL_HEADER, sample], 'الگوی-افزودن-گروهی-آسانسور.xlsx', 'آسانسورها');
+    setImportMessage('الگوی ' + (excel ? 'اکسل' : 'CSV') + ' افزودن گروهی آسانسورها دریافت شد؛ ستون‌های «نام آسانسور»، «کد / شماره ثبت»، «موقعیت در ساختمان»، «توضیحات»، «پروژه» و «قرارداد» را تکمیل و دوباره وارد کنید.', false);
+  });
+
+  function parseElevatorRows(grid) {
+    const rows = (grid || []).filter(row => Array.isArray(row) && row.some(cell => String(cell).trim() !== ''));
+    const headerIndex = rows.findIndex(row => row.some(cell => /نام آسانسور|نام|name|پروژه|قرارداد|project|contract/.test(normalizeText(cell))));
+    if (headerIndex === -1) throw new Error('ردیف عنوان ستون‌ها در فایل پیدا نشد. از «الگوی اکسل» استفاده کنید.');
+    const header = rows[headerIndex].map(normalizeText);
+    const used = new Set();
+    const findCol = pattern => {
+      const index = header.findIndex((cell, i) => !used.has(i) && pattern.test(cell));
+      if (index >= 0) used.add(index);
+      return index;
+    };
+    const cols = {
+      name: findCol(/نام آسانسور|^نام$|name|elevator/),
+      code: findCol(/کد|شماره ثبت|code/),
+      location: findCol(/موقعیت|location/),
+      note: findCol(/توضیح|note|description/),
+      project: findCol(/پروژه|project/),
+      contract: findCol(/قرارداد|contract/)
+    };
+    if (cols.name === -1) throw new Error('ستون «نام آسانسور» در فایل پیدا نشد.');
+    const parsed = [];
+    for (let r = headerIndex + 1; r < rows.length; r++) {
+      const cells = rows[r];
+      const cell = index => (index >= 0 ? String(cells[index] === undefined || cells[index] === null ? '' : cells[index]).trim() : '');
+      const name = cell(cols.name);
+      if (!name) continue;
+      parsed.push({
+        name: name,
+        code: cell(cols.code),
+        location: cell(cols.location),
+        note: cell(cols.note),
+        project: cell(cols.project),
+        contract: cell(cols.contract)
+      });
+    }
+    if (!parsed.length) throw new Error('هیچ ردیف دارای «نام آسانسور» در فایل پیدا نشد.');
+    return parsed;
+  }
+
+  function applyImportedElevators(parsed) {
+    let created = 0;
+    let projectsCreated = 0;
+    let contractsCreated = 0;
+    let contractsSkipped = 0;
+    suppressRender = true;
+    try {
+      parsed.forEach(row => {
+        const elevatorId = hub.createElevator({
+          name: row.name,
+          code: row.code,
+          location: row.location,
+          note: row.note
+        });
+        created++;
+        if (row.project) {
+          let project = hub.data.projects.find(item => normalizeText(item.name) === normalizeText(row.project));
+          if (!project) {
+            const pid = hub.createProject({ name: row.project });
+            project = hub.getProject(pid);
+            projectsCreated++;
+          }
+          hub.assignElevatorToProject(elevatorId, project.id);
+          if (row.contract) {
+            let contract = hub.data.contracts.find(item =>
+              normalizeText(item.title) === normalizeText(row.contract) ||
+              (item.number && normalizeText(String(item.number) + ' — ' + item.title) === normalizeText(row.contract)) ||
+              (item.number && normalizeText(item.number) === normalizeText(row.contract)));
+            if (!contract) {
+              const cid = hub.createContract({ title: row.contract });
+              contract = hub.getContract(cid);
+              contractsCreated++;
+            }
+            const existing = hub.contractOfProject(project.id);
+            if (!existing || existing.id === contract.id) {
+              if (!existing) hub.setProjectContract(project.id, contract.id);
+            } else {
+              contractsSkipped++;
+            }
+          }
+        }
+      });
+    } finally {
+      suppressRender = false;
+    }
+    render();
+    const parts = [faNum(created) + ' آسانسور از فایل اضافه شد.'];
+    if (projectsCreated) parts.push(faNum(projectsCreated) + ' پروژهٔ جدید ساخته شد.');
+    if (contractsCreated) parts.push(faNum(contractsCreated) + ' قرارداد جدید ساخته شد.');
+    if (contractsSkipped) parts.push(faNum(contractsSkipped) + ' پروژه از قبل عضو قرارداد دیگری بود و جابه‌جا نشد.');
+    setImportMessage(parts.join(' '), false);
+  }
+
+  document.getElementById('importElevatorsBtn').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files && fileInput.files[0];
+    fileInput.value = '';
+    if (!file) return;
+    setImportMessage('در حال خواندن فایل...', false);
+    try {
+      const grid = /\.(csv|txt)$/i.test(file.name)
+        ? parseCsvGrid(await file.text())
+        : await readWorkbookGrid(file);
+      applyImportedElevators(parseElevatorRows(grid));
+    } catch (err) {
+      console.error('Elevator import failed:', err);
+      setImportMessage(err && err.message ? err.message : 'خواندن فایل ممکن نشد.', true);
+    }
+  });
+
+  hub.subscribe(() => { if (!suppressRender) render(); });
   render();
 
   if (hub.autoOpen && hub.autoOpen.page === 'projects-elevators') {
