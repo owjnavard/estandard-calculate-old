@@ -1537,6 +1537,18 @@
       </div>`);
       if (item.category === 'cabin' && field.key === 'q') {
         rows.push(`<p class="form-hint goods-capacity-hint" data-cabin-capacity-hint>${esc(cabinCapacityHint(item))}</p>`);
+        rows.push(`<div class="goods-calc-link-row">
+          <a href="#" class="goods-calc-link" data-calc-link="calc" data-calc-category="cabin" title="باز شدن مستقیم بخش محاسبه ظرفیت کابین در ماژول محاسبات با حفظ همین آسانسور">
+            <span class="ic" data-icon="calculator" aria-hidden="true"></span><span>محاسبه ظرفیت کابین</span>
+          </a>
+        </div>`);
+      }
+      if (item.category === 'motor' && field.key === 'alphaManual') {
+        rows.push(`<div class="goods-calc-link-row">
+          <a href="#" class="goods-calc-link" data-calc-link="rope-angle" data-calc-category="motor" title="باز شدن مستقیم بخش محاسبه زاویه آلفا در ماژول محاسبات با حفظ همین آسانسور">
+            <span class="ic" data-icon="drafting-compass" aria-hidden="true"></span><span>محاسبه زاویه آلفا</span>
+          </a>
+        </div>`);
       }
     });
     const lockChip = locked
@@ -1624,6 +1636,36 @@
     renderGoodsPanel();
   });
 
+  // لینک‌های کوتاه محاسبه از مشخصات کالا: رفتن به بخش محاسبه در ماژول محاسبات با حفظ همین آسانسور فعال
+  function openGoodsCalcSection(pageId, category) {
+    if (!pageId) return;
+    saveInquiry();
+    if (typeof hub.setCalcReturn === 'function') hub.setCalcReturn({ category: category });
+    if (typeof hub.linkCalcToElevator === 'function') hub.linkCalcToElevator();
+    if (typeof window.loadPage === 'function') window.loadPage(pageId, { keepElevator: true });
+  }
+
+  // بازگشت از ماژول محاسبات: باز کردن دوبارهٔ همان کارت مشخصات کالا و اسکرول به آن
+  function focusCalcReturnTarget() {
+    if (typeof hub.getCalcReturn !== 'function') return;
+    const target = hub.getCalcReturn();
+    if (!target) return;
+    hub.clearCalcReturn();
+    const idx = (elevator.goods || []).findIndex(item => item && item.category === target.category);
+    if (idx < 0) return;
+    setTimeout(() => {
+      const card = document.querySelector('#elSpecsGoods .goods-spec-card[data-idx="' + idx + '"]');
+      if (!card) return;
+      if (card.classList.contains('collapsed')) {
+        const toggle = card.querySelector('.el-card-toggle');
+        if (toggle) toggle.click();
+      }
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      card.classList.add('goods-return-highlight');
+      setTimeout(() => card.classList.remove('goods-return-highlight'), 2800);
+    }, 180);
+  }
+
   function bindGoodsPanel() {
     const box = document.getElementById('elSpecsGoods');
     if (!box) return;
@@ -1684,6 +1726,12 @@
     });
     box.addEventListener('click', event => {
       if (event.target.closest('#goodsAdd')) { openGoodsAddModal(); return; }
+      const calcLink = event.target.closest('[data-calc-link]');
+      if (calcLink) {
+        event.preventDefault();
+        openGoodsCalcSection(calcLink.dataset.calcLink, calcLink.dataset.calcCategory);
+        return;
+      }
       const removeBtn = event.target.closest('[data-goods-remove]');
       if (!removeBtn) return;
       const holder = removeBtn.closest('[data-idx]');
@@ -2159,6 +2207,7 @@
   renderExtrasPanel();
   renderGoodsPanel();
   activateTab('specs');
+  focusCalcReturnTarget();
 </script>
 
 </body>

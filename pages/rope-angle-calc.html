@@ -20,4 +20,5 @@ Object.entries(angleFields).forEach(([id,[path,type]])=>{const input=document.ge
 const manual=document.getElementById('wrapManual');manual.checked=Boolean(AppState.motor.alphaManual);manual.addEventListener('change',()=>{AppState.set('motor.alphaManual',manual.checked);renderAngle();});
 function renderAngle(){const active=manual.checked;['wrapDp','wrapRdb','wrapHp'].forEach(id=>document.getElementById(id).disabled=active);document.getElementById('wrapAngle').disabled=!active;const diagram=document.getElementById('wrapDiagram');diagram.src=Number(AppState.motor.alpha)===2?'assets/excel-reference/rope-angle-double.png':'assets/excel-reference/rope-angle-single.png';let value;if(active)value=Number(AppState.rope.alpha);else{value=AppState.calculateWrapAngle();if(value!==null){AppState.set('rope.alpha',value);document.getElementById('wrapAngle').value=value;}}document.getElementById('wrapResult').textContent=value===null?'Invalid geometry':'\u03b1 = '+value+'\u00b0';}
 renderAngle();
+if (typeof window.mountCalcReturnBar === 'function') window.mountCalcReturnBar();
 </script></body></html>

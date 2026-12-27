@@ -1233,6 +1233,51 @@
     return true;
   };
 
+  // ===== لینک کوتاه محاسبه از مشخصات کالای تب «مشخصات آسانسور» =====
+  // مقصد بازگشت پس از تغییرات در ماژول محاسبات: { category: 'motor' | 'cabin' }
+  hub.calcReturn = null;
+
+  hub.setCalcReturn = function (target) {
+    hub.calcReturn = target && typeof target === 'object'
+      ? { category: String(target.category || '') }
+      : null;
+  };
+
+  hub.getCalcReturn = function () {
+    return hub.calcReturn;
+  };
+
+  hub.clearCalcReturn = function () {
+    hub.calcReturn = null;
+  };
+
+  // تغییرات ماژول محاسبات را روی آسانسور فعال می‌نویسد (بدون ساخت پروژهٔ جدید)
+  // تا با بازگشت به تب مشخصات آسانسور، مقادیر به‌روز در همان بخش دیده شوند.
+  hub.saveActiveElevatorFromCalc = function () {
+    if (!hub.activeElevatorId || typeof AppState === 'undefined' || !AppState.snapshot) return null;
+    const elevator = hub.getElevator(hub.activeElevatorId);
+    if (!elevator) return null;
+    const snapshot = AppState.snapshot();
+    elevator.specs = snapshot;
+    applySpecsToInquiry(elevator);
+    syncGoodsFromSpecs(elevator, snapshot);
+    elevator.updatedAt = Date.now();
+    hub.calcDraft.dirty = false;
+    hub.calcDraft.elevatorLinked = true;
+    hub.calcDraft.active = true;
+    hub.calcDraft.baseline = JSON.stringify(snapshot);
+    persist();
+    emit('elevator:specs');
+    return elevator;
+  };
+
+  hub.returnToElevatorSection = function () {
+    if (!hub.activeElevatorId) return false;
+    hub.saveActiveElevatorFromCalc();
+    if (typeof window.loadPage === 'function') window.loadPage('elevator-detail', { keepElevator: true });
+    return true;
+  };
+
   hub.beginCalcDraft = function () {
     hub.calcDraft.ready = false;
     // مقداردهی اولیهٔ فرم‌ها نباید «تغییر ذخیره‌نشده» شمرده شود.
