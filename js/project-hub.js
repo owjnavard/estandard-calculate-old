@@ -139,17 +139,19 @@
     ],
     rope: [
       { key: 'ropeType', label: 'نوع سیم بکسل', type: 'select', options: ROPE_TYPES, spec: 'rope.type' },
-      { key: 'ropeMaker', group: 'مدارک سیم بکسل', label: 'تولیدکننده', type: 'text', maxlength: 60 },
-      { key: 'ropeStructure', label: 'بافت', type: 'text', maxlength: 40 },
-      { key: 'ropeMass', label: 'وزن واحد طول', type: 'number', min: 0, max: 100000, step: 0.1, unit: 'gr/m' }
+      { key: 'ropeCount', label: 'تعداد', type: 'number', min: 0, max: 50, step: 1, readonly: true },
+      { key: 'ropeDiameter', label: 'قطر', type: 'number', min: 0, max: 100, step: 0.5, readonly: true, unit: 'mm' },
+      { key: 'ropeStructure', group: 'مشخصات سیم بکسل', label: 'بافت', type: 'text', maxlength: 80, readonly: true },
+      { key: 'ropeMass', label: 'وزن واحد طول', type: 'number', min: 0, max: 100000, step: 0.1, unit: 'gr/m' },
+      { key: 'ropeMaker', group: 'مدارک سیم بکسل', label: 'تولیدکننده', type: 'text', maxlength: 60 }
     ],
     rail: [
       { key: 'railType', label: 'نوع ریل راهنما', type: 'select', options: RAIL_TYPES, spec: 'rail.type' },
       { key: 'n', label: 'تعداد ریل', type: 'select', options: numberPairs([2, 4]), spec: 'rail.n', numeric: true },
       { key: 'railMaker', group: 'سایر مشخصات ریل', label: 'تولیدکننده', type: 'text', maxlength: 60 },
       { key: 'railLube', label: 'نوع روغن‌کاری', type: 'text', maxlength: 60 },
-      { key: 'railCabinSize', label: 'اندازه ریل راهنمای کابین', type: 'text', maxlength: 40, unit: 'mm' },
-      { key: 'railCabinBlade', label: 'ضخامت تیغه ریل کابین', type: 'number', min: 0, max: 100, step: 1, unit: 'mm' },
+      { key: 'railCabinSize', label: 'اندازه ریل راهنمای کابین', type: 'text', maxlength: 40, unit: 'mm', readonly: true },
+      { key: 'railCabinBlade', label: 'ضخامت تیغه ریل کابین', type: 'number', min: 0, max: 100, step: 1, unit: 'mm', readonly: true },
       { key: 'railCwtSize', label: 'اندازه ریل راهنمای وزنه تعادل', type: 'text', maxlength: 40, unit: 'mm' },
       { key: 'railCwtBlade', label: 'ضخامت تیغه ریل وزنه تعادل', type: 'number', min: 0, max: 100, step: 1, unit: 'mm' }
     ],
@@ -169,8 +171,8 @@
       { key: 'karaSling', label: 'سیستم کاراسلینگ دار (ریل معکوس)', type: 'checkbox', spec: 'lift.karaSling' },
       { key: 'cwtSafetyGear', label: 'کادر وزنه پاراشوت دار (چاه معلق)', type: 'checkbox', spec: 'lift.cwtSafetyGear' },
       { key: 'cabinHeight', group: 'مشخصات کابین (اتاقک)', label: 'ارتفاع کابین', type: 'number', min: 0, max: 6000, step: 10, unit: 'mm' },
-      { key: 'cabinDoorType', label: 'نوع درب کابین', type: 'text', maxlength: 40 },
-      { key: 'cabinDoorWidth', label: 'پهنای مفید درب کابین', type: 'number', min: 0, max: 4000, step: 10, unit: 'mm' },
+      { key: 'cabinDoorType', label: 'نوع درب کابین', type: 'text', maxlength: 40, readonly: true },
+      { key: 'cabinDoorWidth', label: 'پهنای مفید درب کابین', type: 'number', min: 0, max: 4000, step: 10, unit: 'mm', readonly: true },
       { key: 'cabinDoorHeight', label: 'ارتفاع مفید درب کابین', type: 'number', min: 0, max: 4000, step: 10, unit: 'mm' },
       { key: 'shoeCabMaker', group: 'کفشک‌های راهنمای کابین', label: 'سازنده', type: 'text', maxlength: 60 },
       { key: 'shoeCabBody', label: 'جنس کفشک', type: 'text', maxlength: 40 },

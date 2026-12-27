@@ -79,6 +79,7 @@ const AppState = {
     type: 'G-Wolf F819 W-FE',
     dr: 10,
     nt: 4,
+    customMsr: null,
     r: 2,
     ntc: 1,
     mt: 0.45,
@@ -335,7 +336,9 @@ AppState.derive = function() {
   const brand = this.ropeReference.BRANDS.find(item => item.name === rope.type);
   const row = this.ropeReference.ROPE_DATA.find(item => Number(item.dr) === Number(rope.dr));
   const ropeSpec = brand && row ? row.data[brand.key] : null;
-  const mSR = ropeSpec ? Number(ropeSpec[0]) : null;
+  const isOtherRope = Boolean(brand && /^OTHER/i.test(String(brand.key)));
+  const customMsr = rope.customMsr === '' || rope.customMsr === null || rope.customMsr === undefined ? NaN : Number(rope.customMsr);
+  const mSR = ropeSpec ? (isOtherRope && Number.isFinite(customMsr) && customMsr > 0 ? customMsr : Number(ropeSpec[0])) : null;
   const fSRmin = ropeSpec ? Number(ropeSpec[1]) : null;
   const mSRtotal = mSR === null ? null : Number(lift.height) * Number(rope.nt) * mSR;
   const mTrav = 0.5 * Number(lift.height) * Number(rope.mt) * Number(rope.ntc);
