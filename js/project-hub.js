@@ -111,11 +111,14 @@
       { key: 'type', label: 'نام سازنده موتور', type: 'text', maxlength: 80, spec: 'motor.type' },
       { key: 'wout', label: 'توان خروجی', type: 'number', min: 0, max: 1000, step: 0.1, spec: 'motor.wout', unit: 'kW' },
       { key: 'csmax', label: 'بار استاتیکی', type: 'number', min: 0, max: 100000, step: 10, spec: 'motor.csmax', unit: 'kg' },
+      { key: 'etaG', label: 'راندمان گیربکس', type: 'number', min: 0, max: 100, step: 0.1, spec: 'motor.etaG', unit: '%' },
       { key: 'grooveType', group: 'مشخصات فلکه کشش', label: 'نوع شیار فلکه کشش', type: 'select', options: GROOVE_TYPES, spec: 'motor.grooveType' },
       { key: 'gamma', label: 'زاویه شیار فلکه کشش', type: 'select', options: GAMMA_OPTIONS, spec: 'motor.gamma', numeric: true, unit: '°' },
       { key: 'grooveHardened', label: 'سخت‌کاری شیار', type: 'checkbox', spec: 'motor.grooveHardened' },
       { key: 'beta', label: 'زاویه زیر برش', type: 'select', options: BETA_OPTIONS, spec: 'motor.beta', numeric: true, unit: '°' },
       { key: 'dt', label: 'قطر فلکه کشش موتور', type: 'number', min: 100, max: 2000, step: 10, spec: 'motor.dt', unit: 'mm' },
+      { key: 'ropeAlpha', label: 'زاویه پیچش طناب‌ها روی فلکه کشش', type: 'number', min: 1, max: 720, step: 1, spec: 'rope.alpha', unit: 'درجه' },
+      { key: 'alphaManual', label: 'محاسبه دستی زاویه پیچش طناب', type: 'checkbox', spec: 'motor.alphaManual' },
       { key: 'dr', label: 'قطر سیم بکسل', type: 'select', options: ROPE_DIAMETERS, spec: 'rope.dr', numeric: true, unit: 'mm' },
       { key: 'nt', label: 'تعداد طناب‌های تعلیق', type: 'select', options: ROPE_COUNTS, spec: 'rope.nt', numeric: true },
       { key: 'r', label: 'ضریب طناب‌بندی', type: 'select', options: SUSPENSION_FACTORS, spec: 'rope.r', numeric: true },
@@ -211,6 +214,7 @@
       { key: 'landingDoorLock', label: 'قفل مکانیکی درب', type: 'text', maxlength: 60 }
     ],
     counterweight: [
+      { key: 'qBalance', label: 'ضریب تعادل وزنه (بالانس)', type: 'number', min: 40, max: 55, step: 0.5, spec: 'rail.qBalance', unit: '%' },
       { key: 'cwtFrameSize', label: 'ابعاد قاب (ارتفاع×طول)', type: 'text', maxlength: 60, unit: 'mm' },
       { key: 'cwtChannel', label: 'اندازه ناودانی', type: 'text', maxlength: 60 },
       { key: 'cwtBlocks', label: 'تعداد وزنه', type: 'number', min: 0, max: 500, step: 1 },
@@ -370,9 +374,9 @@
 
   const DEFAULT_SPECS = {
     lift: { type: 'مسافری', dx: 1350, dy: 1400, vcar: '1.6', persons: 10, q: 750, stops: 10, height: 28.8, p: 800, guideShoeType: 'لغزشی با روغن', oh: 3700, pitDepth: 1400, karaSling: false, cwtSafetyGear: false },
-    motor: { type: 'Wittur/SG8', wout: 11, csmax: 5000, gamma: 25, grooveType: 'U', grooveHardened: false, beta: 97, dt: 400 },
-    rail: { type: 'T89/A-B', safetyGearType: 'تدریجی', l: 1800, h: 3200 },
-    rope: { type: 'G-Wolf F819 W-FE', dr: 10, nt: 4, r: 2, ntc: 1, mt: 0.45 }
+    motor: { type: 'Wittur/SG8', wout: 11, csmax: 5000, gamma: 25, grooveType: 'U', grooveHardened: false, beta: 97, dt: 400, etaG: 100, alphaManual: false },
+    rail: { type: 'T89/A-B', safetyGearType: 'تدریجی', l: 1800, h: 3200, qBalance: 42 },
+    rope: { type: 'G-Wolf F819 W-FE', dr: 10, nt: 4, r: 2, ntc: 1, mt: 0.45, alpha: 159 }
   };
 
   function readSpecPath(specs, path) {
