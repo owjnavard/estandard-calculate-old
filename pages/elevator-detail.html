@@ -173,6 +173,34 @@
     return JSON.parse(JSON.stringify(value));
   }
 
+  // ===== گروه‌های جمع‌شونده (همان رفتار گروه‌های صفحه محاسبات) =====
+  const collapsedGroups = new Set();
+  function initCollapsibleCards(root) {
+    if (!root) return;
+    root.querySelectorAll('.el-card').forEach(card => {
+      const head = Array.from(card.children).find(child => child.classList && child.classList.contains('el-card-head'));
+      const toggle = head ? head.querySelector('.el-card-toggle') : null;
+      if (!head || !toggle) return;
+      const key = card.dataset.group || '';
+      const apply = collapsed => {
+        card.classList.toggle('collapsed', collapsed);
+        toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        Array.from(card.children).forEach(child => {
+          if (child === head) return;
+          child.hidden = collapsed;
+        });
+      };
+      if (key && collapsedGroups.has(key)) apply(true);
+      toggle.addEventListener('click', () => {
+        const collapsed = !card.classList.contains('collapsed');
+        apply(collapsed);
+        if (!key) return;
+        if (collapsed) collapsedGroups.add(key);
+        else collapsedGroups.delete(key);
+      });
+    });
+  }
+
   function applyGoodsToSpecs() {
     if (typeof AppState === 'undefined' || !AppState.set) return;
     (elevator.goods || []).forEach(item => {
@@ -204,7 +232,7 @@
     AppState.set('lift.dy', Number(iq.cabinWidth));
     AppState.set('lift.vcar', String(iq.speed));
     AppState.set('lift.persons', Number(iq.persons));
-    AppState.set('lift.q', Number(iq.persons) * 75);
+    AppState.set('lift.q', Number(iq.q) || Number(iq.persons) * 75);
     AppState.set('rail.l', Number(iq.bracketSpacing));
     AppState.set('pulleys.npr', Number(iq.pulleys ? iq.pulleys.npr : 0));
     AppState.set('pulleys.list', clone(iq.pulleys ? iq.pulleys.list : []));
@@ -223,7 +251,7 @@
       contract ? `<span class="chip gold"><span class="ic" data-icon="scroll-text" aria-hidden="true"></span>قرارداد: ${esc(contract.number || contract.title)}</span>` : '',
       `<span class="chip">${fa(iq.stops)} ایستگاه</span>`,
       `<span class="chip">${esc(iq.liftType)}</span>`,
-      `<span class="chip">${fa(iq.persons)} نفر / ${fa(Number(iq.persons) * 75)} kg</span>`,
+      `<span class="chip">${fa(iq.persons)} نفر / ${fa(Number(iq.q) || Number(iq.persons) * 75)} kg</span>`,
       `<span class="chip">${esc(iq.speed)} m/s</span>`,
       `<span class="chip muted">آخرین ویرایش: ${hub.formatDate(elevator.updatedAt)}</span>`
     ].join('');
@@ -511,8 +539,16 @@
   function renderInquiryForm() {
     const box = document.getElementById('elSpecsForm');
     box.innerHTML = `
-      <div class="card inquiry-section">
-        <h2 class="card-title"><span class="ic" data-icon="clipboard-list" aria-hidden="true"></span>مشخصات آسانسور — فرم استعلام</h2>
+      <div class="card inquiry-section el-card" data-group="specs-form">
+        <div class="el-card-head">
+          <h2 class="card-title">
+            <button type="button" class="el-card-toggle" aria-expanded="true">
+              <span class="ic" data-icon="clipboard-list" aria-hidden="true"></span>
+              <span class="el-card-title-text">مشخصات آسانسور — فرم استعلام</span>
+              <span class="el-chevron" aria-hidden="true"></span>
+            </button>
+          </h2>
+        </div>
         <div class="form-grid">
           <div class="form-field">
             <label for="iqLiftType">کاربری آسانسور</label>
@@ -561,7 +597,11 @@
           <div class="form-field">
             <label for="iqPersons">ظرفیت تعداد مسافر (نفر)</label>
             <input type="number" id="iqPersons" min="1" max="50" step="1" value="${iq.persons}">
-            <small class="form-hint" id="iqCapacityHint">ظرفیت بار نامی محاسبات: ${fa(Number(iq.persons) * 75)} کیلوگرم</small>
+          </div>
+          <div class="form-field">
+            <label for="iqQ">ظرفیت بار نامی (کیلوگرم)</label>
+            <input type="number" id="iqQ" min="75" max="10000" step="5" value="${Number(iq.q) || Number(iq.persons) * 75}">
+            <small class="form-hint" id="iqQHint">حداقل مجاز: ${fa(Number(iq.persons) * 75)} کیلوگرم (۷۵ × ${fa(iq.persons)} نفر)</small>
           </div>
           <div class="form-field">
             <label for="iqSpeed">سرعت نامی کابین آسانسور (متر بر ثانیه)</label>
@@ -580,8 +620,16 @@
         </div>
       </div>
 
-      <div class="card inquiry-section">
-        <h2 class="card-title"><span class="ic" data-icon="ruler" aria-hidden="true"></span>جدول توقف‌ها و ابعاد چاه</h2>
+      <div class="card inquiry-section el-card" data-group="specs-stops">
+        <div class="el-card-head">
+          <h2 class="card-title">
+            <button type="button" class="el-card-toggle" aria-expanded="true">
+              <span class="ic" data-icon="ruler" aria-hidden="true"></span>
+              <span class="el-card-title-text">جدول توقف‌ها و ابعاد چاه</span>
+              <span class="el-chevron" aria-hidden="true"></span>
+            </button>
+          </h2>
+        </div>
         <div class="stops-toolbar">
           <div class="form-field">
             <label for="iqEqual">فاصله یکسان طبقات (سانتی‌متر)</label>
@@ -637,17 +685,44 @@
     bindNumber('iqBracketSpacing', 'bracketSpacing', 0, 5000);
 
     const personsEl = document.getElementById('iqPersons');
+    const qEl = document.getElementById('iqQ');
+    const qHint = document.getElementById('iqQHint');
+    const updateQHint = message => {
+      if (!qHint) return;
+      qHint.textContent = message || `حداقل مجاز: ${fa(Number(iq.persons) * 75)} کیلوگرم (۷۵ × ${fa(iq.persons)} نفر)`;
+    };
     personsEl.addEventListener('change', () => {
       let value = Math.round(Number(personsEl.value));
       if (!Number.isFinite(value)) value = iq.persons;
       value = Math.max(1, Math.min(50, value));
       personsEl.value = value;
       iq.persons = value;
-      const hint = document.getElementById('iqCapacityHint');
-      if (hint) hint.textContent = `ظرفیت بار نامی محاسبات: ${fa(value * 75)} کیلوگرم`;
+      iq.q = value * 75;
+      if (qEl) qEl.value = iq.q;
+      updateQHint();
       saveInquiry();
       renderHeader();
     });
+    if (qEl) {
+      qEl.addEventListener('change', () => {
+        let load = Number(qEl.value);
+        if (qEl.value.trim() === '' || !Number.isFinite(load)) load = Number(iq.q) || Number(iq.persons) * 75;
+        load = Math.max(75, Math.min(10000, Math.round(load)));
+        qEl.value = load;
+        iq.q = load;
+        const after = Math.max(1, Math.min(50, Math.floor(load / 75)));
+        let message = '';
+        if (after !== iq.persons) {
+          const before = iq.persons;
+          iq.persons = after;
+          if (personsEl) personsEl.value = after;
+          message = `با تغییر ظرفیت بار نامی به ${fa(load)} کیلوگرم، تعداد مسافر از ${fa(before)} به ${fa(after)} نفر تغییر کرد.`;
+        }
+        updateQHint(message);
+        saveInquiry();
+        renderHeader();
+      });
+    }
 
     const stopsEl = document.getElementById('iqStops');
     stopsEl.addEventListener('change', () => {
@@ -723,6 +798,7 @@
       }
       saveInquiry();
     });
+    initCollapsibleCards(box);
   }
 
   // ===== ورود و خروجی اکسل جدول توقف‌ها =====
@@ -926,7 +1002,7 @@
     });
   }
 
-  // ===== فلکه‌های هرزگرد و درهای کابین (منتقل‌شده از محاسبات استاندارد) =====
+  // ===== درهای کابین و فلکه‌های هرزگرد (منتقل‌شده از محاسبات استاندارد) =====
   function renderExtrasPanel() {
     const box = document.getElementById('elExtrasPanel');
     if (!box) return;
@@ -949,8 +1025,43 @@
       </tr>`).join('');
     const activeDoors = doors.filter(row => row.active).length;
     box.innerHTML = `
-      <div class="card inquiry-section">
-        <h2 class="card-title"><span class="ic" data-icon="disc-3" aria-hidden="true"></span>مشخصات فلکه‌های هرزگرد</h2>
+      <div class="card inquiry-section el-card" data-group="specs-doors">
+        <div class="el-card-head">
+          <h2 class="card-title">
+            <button type="button" class="el-card-toggle" aria-expanded="true">
+              <span class="ic" data-icon="door-open" aria-hidden="true"></span>
+              <span class="el-card-title-text">درهای کابین</span>
+              <span class="el-chevron" aria-hidden="true"></span>
+            </button>
+          </h2>
+        </div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">فعال</th>
+                <th scope="col" class="txt-start">موقعیت</th>
+                <th scope="col">نوع در</th>
+                <th scope="col">عرض بازشو (mm)</th>
+                <th scope="col">عمق آستانه (mm)</th>
+              </tr>
+            </thead>
+            <tbody>${doorRows}</tbody>
+          </table>
+        </div>
+        <p class="form-hint" id="iqDoorsAlert"${activeDoors >= 3 ? '' : ' hidden'} style="color: var(--error-text); font-weight:700; margin-top:8px;">حداکثر ۳ درب به‌صورت هم‌زمان مجاز است. برای فعال‌سازی درب چهارم، یکی از درب‌های دیگر را غیرفعال کنید.</p>
+      </div>
+
+      <div class="card inquiry-section el-card" data-group="specs-pulleys">
+        <div class="el-card-head">
+          <h2 class="card-title">
+            <button type="button" class="el-card-toggle" aria-expanded="true">
+              <span class="ic" data-icon="disc-3" aria-hidden="true"></span>
+              <span class="el-card-title-text">مشخصات فلکه‌های هرزگرد</span>
+              <span class="el-chevron" aria-hidden="true"></span>
+            </button>
+          </h2>
+        </div>
         <div class="form-grid" style="margin-bottom:10px;">
           <div class="form-field">
             <label for="iqNpr">تعداد فلکه‌های با خم معکوس</label>
@@ -970,26 +1081,8 @@
             <tbody>${pulleyRows}</tbody>
           </table>
         </div>
-      </div>
-
-      <div class="card inquiry-section">
-        <h2 class="card-title"><span class="ic" data-icon="door-open" aria-hidden="true"></span>درهای کابین</h2>
-        <div class="data-table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th scope="col">فعال</th>
-                <th scope="col" class="txt-start">موقعیت</th>
-                <th scope="col">نوع در</th>
-                <th scope="col">عرض بازشو (mm)</th>
-                <th scope="col">عمق آستانه (mm)</th>
-              </tr>
-            </thead>
-            <tbody>${doorRows}</tbody>
-          </table>
-        </div>
-        <p class="form-hint" id="iqDoorsAlert"${activeDoors >= 3 ? '' : ' hidden'} style="color: var(--error-text); font-weight:700; margin-top:8px;">حداکثر ۳ درب به‌صورت هم‌زمان مجاز است. برای فعال‌سازی درب چهارم، یکی از درب‌های دیگر را غیرفعال کنید.</p>
       </div>`;
+    initCollapsibleCards(box);
   }
 
   function bindExtrasPanel() {
@@ -1037,25 +1130,55 @@
     });
   }
 
-  // ===== مشخصات کالا (داخل تب مشخصات آسانسور) =====
+  // ===== مشخصات کالا (هم‌شکل با فرم مشخصات فنی محاسبات) =====
+  const GOODS_ICONS = {
+    package: 'package',
+    motor: 'cog',
+    tractionSheave: 'disc-3',
+    guidePulley: 'disc-3',
+    rope: 'cable',
+    safetyGear: 'shield-check',
+    rail: 'ruler',
+    controller: 'sliders-horizontal',
+    cabin: 'building-2',
+    doors: 'door-open',
+    travelCable: 'cable',
+    other: 'layers'
+  };
+
+  function goodsCategoryLabel(key) {
+    const found = OPT.GOODS_CATEGORIES.find(pair => pair[0] === key);
+    return found ? found[1] : (key || 'سایر تجهیزات');
+  }
+
+  function goodsSpecField(label, param, controlHtml, opts) {
+    const options = opts || {};
+    const forAttr = options.forId ? ` for="${esc(options.forId)}"` : '';
+    return `
+      <div class="el-spec-field${options.fullRow ? ' full-row' : ''}">
+        <label${forAttr}>${esc(label)}</label>
+        <span class="el-param">${esc(param)}</span>
+        <div class="el-control">${controlHtml}</div>
+      </div>`;
+  }
+
   function goodsFieldControl(item, idx, field) {
     const value = (item.attrs || {})[field.key];
     const id = `goods-${idx}-${field.key}`;
-    if (field.type === 'checkbox') {
-      return `<label class="inline-check goods-attr-check" for="${id}"><input type="checkbox" id="${id}" data-goods-attr="${esc(field.key)}"${value ? ' checked' : ''} aria-label="${esc(field.label)}">${esc(field.label)}</label>`;
-    }
     let control;
-    if (field.type === 'select') {
+    if (field.type === 'checkbox') {
+      control = `<input type="checkbox" id="${id}" data-goods-attr="${esc(field.key)}"${value ? ' checked' : ''} aria-label="${esc(field.label)}">`;
+    } else if (field.type === 'select') {
       const options = field.options || [];
       const current = value === undefined || value === null ? '' : String(value);
       const known = options.some(pair => String(pair[0]) === current);
-      control = `<select id="${id}" data-goods-attr="${esc(field.key)}" aria-label="${esc(field.label)}">${!known && current !== '' ? `<option value="${esc(current)}" selected>${esc(current)}</option>` : ''}${options.map(pair => `<option value="${esc(pair[0])}"${String(pair[0]) === current ? ' selected' : ''}>${esc(pair[1])}</option>`).join('')}</select>`;
+      control = `<select id="${id}" data-goods-attr="${esc(field.key)}" class="${field.wide ? 'wide' : ''}" aria-label="${esc(field.label)}">${!known && current !== '' ? `<option value="${esc(current)}" selected>${esc(current)}</option>` : ''}${options.map(pair => `<option value="${esc(pair[0])}"${String(pair[0]) === current ? ' selected' : ''}>${esc(pair[1])}</option>`).join('')}</select>${field.unit ? `<span class="unit">${esc(field.unit)}</span>` : ''}`;
     } else if (field.type === 'number') {
-      control = `<input type="number" id="${id}" data-goods-attr="${esc(field.key)}" min="${field.min}" max="${field.max}" step="${field.step}" value="${value === undefined || value === null ? '' : esc(value)}" aria-label="${esc(field.label)}">`;
+      control = `<input type="number" id="${id}" data-goods-attr="${esc(field.key)}" min="${field.min}" max="${field.max}" step="${field.step}" value="${value === undefined || value === null ? '' : esc(value)}" aria-label="${esc(field.label)}">${field.unit ? `<span class="unit">${esc(field.unit)}</span>` : ''}`;
     } else {
-      control = `<input type="text" id="${id}" data-goods-attr="${esc(field.key)}" maxlength="${field.maxlength || 80}" value="${value === undefined || value === null ? '' : esc(value)}" aria-label="${esc(field.label)}">`;
+      control = `<input type="text" id="${id}" data-goods-attr="${esc(field.key)}" class="${field.wide ? 'wide' : ''}" maxlength="${field.maxlength || 80}" value="${value === undefined || value === null ? '' : esc(value)}" aria-label="${esc(field.label)}">`;
     }
-    return `<div class="form-field goods-attr"><label for="${id}">${esc(field.label)}</label>${control}</div>`;
+    return goodsSpecField(field.label, field.param || field.key, control, { forId: id });
   }
 
   function goodsAttrsFromState(category) {
@@ -1072,55 +1195,50 @@
     const box = document.getElementById('elSpecsGoods');
     if (!box) return;
     const goods = elevator.goods || [];
-    const rows = goods.map((item, idx) => {
+    const cards = goods.map((item, idx) => {
       const fields = OPT.GOODS_FIELDS[item.category] || [];
-      const attrsRow = fields.length ? `
-        <tr class="goods-attrs-row" data-idx="${idx}">
-          <td colspan="7">
-            <div class="goods-attrs">
-              ${fields.map(field => goodsFieldControl(item, idx, field)).join('')}
-            </div>
-          </td>
-        </tr>` : '';
+      const catLabel = goodsCategoryLabel(item.category);
+      const heading = String(item.title || '').trim() || catLabel || `کالای ${fa(idx + 1)}`;
+      const icon = GOODS_ICONS[item.category] || 'package';
+      const attrs = fields.length
+        ? `<div class="goods-attrs-caption">مشخصات فنی کالا</div>
+           <div class="el-fields-grid">${fields.map(field => goodsFieldControl(item, idx, field)).join('')}</div>`
+        : '';
       return `
-      <tr class="goods-main-row" data-idx="${idx}">
-        <td>${fa(idx + 1)}</td>
-        <td><select data-goods-field="category" aria-label="دسته‌بندی کالا">${OPT.GOODS_CATEGORIES.map(([key, label]) => `<option value="${esc(key)}"${key === item.category ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select></td>
-        <td class="txt-start"><input type="text" data-goods-field="title" maxlength="120" value="${esc(item.title)}" aria-label="شرح کالا"></td>
-        <td><input type="text" data-goods-field="brand" maxlength="60" value="${esc(item.brand)}" aria-label="برند / مدل"></td>
-        <td><input type="number" data-goods-field="qty" min="1" step="1" value="${esc(item.qty)}" aria-label="تعداد"></td>
-        <td class="txt-start"><input type="text" data-goods-field="note" maxlength="120" value="${esc(item.note)}" aria-label="توضیح"></td>
-        <td class="act"><button type="button" class="icon-btn-sm" data-goods-remove aria-label="حذف کالا"><span class="ic" data-icon="trash-2" aria-hidden="true"></span></button></td>
-      </tr>${attrsRow}`;
+        <section class="card el-card goods-card" data-idx="${idx}" data-group="goods-${esc(item.id || idx)}">
+          <div class="el-card-head">
+            <h2 class="card-title">
+              <button type="button" class="el-card-toggle" aria-expanded="true">
+                <span class="ic" data-icon="${icon}" aria-hidden="true"></span>
+                <span class="el-card-title-text goods-card-name">${esc(heading)}</span>
+                <span class="chip muted goods-card-cat">${esc(catLabel)}</span>
+                <span class="el-chevron" aria-hidden="true"></span>
+              </button>
+            </h2>
+            <button type="button" class="icon-btn-sm" data-goods-remove aria-label="حذف کالا"><span class="ic" data-icon="trash-2" aria-hidden="true"></span></button>
+          </div>
+          <div class="el-fields-grid">
+            ${goodsSpecField('دسته‌بندی', 'Category', `<select id="goods-${idx}-category" data-goods-field="category" class="wide" aria-label="دسته‌بندی کالا">${OPT.GOODS_CATEGORIES.map(([key, label]) => `<option value="${esc(key)}"${key === item.category ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select>`, { forId: `goods-${idx}-category` })}
+            ${goodsSpecField('تعداد', 'Qty', `<input type="number" id="goods-${idx}-qty" data-goods-field="qty" min="1" step="1" value="${esc(item.qty)}" aria-label="تعداد"><span class="unit">عدد</span>`, { forId: `goods-${idx}-qty` })}
+            ${goodsSpecField('شرح کالا', 'Title', `<input type="text" id="goods-${idx}-title" data-goods-field="title" maxlength="120" value="${esc(item.title)}" aria-label="شرح کالا">`, { forId: `goods-${idx}-title`, fullRow: true })}
+            ${goodsSpecField('برند / مدل', 'Brand', `<input type="text" id="goods-${idx}-brand" data-goods-field="brand" class="wide" maxlength="60" value="${esc(item.brand)}" aria-label="برند / مدل">`, { forId: `goods-${idx}-brand` })}
+            ${goodsSpecField('توضیح', 'Note', `<input type="text" id="goods-${idx}-note" data-goods-field="note" maxlength="120" value="${esc(item.note)}" aria-label="توضیح">`, { forId: `goods-${idx}-note`, fullRow: true })}
+          </div>
+          ${attrs}
+        </section>`;
     }).join('');
     box.innerHTML = `
-      <div class="card">
-        <h2 class="card-title"><span class="ic" data-icon="package" aria-hidden="true"></span>مشخصات کالا</h2>
-        <p class="form-hint" style="margin-bottom:10px;">فهرست کالاها و تجهیزات این آسانسور همراه با مشخصات فنی هر کالا؛ مقادیر فنی این جدول مبنای محاسبات استاندارد است و در فرم محاسبات قفل می‌شود.</p>
-        <div class="data-table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th scope="col">ردیف</th>
-                <th scope="col">دسته‌بندی</th>
-                <th scope="col">شرح کالا</th>
-                <th scope="col">برند / مدل</th>
-                <th scope="col">تعداد</th>
-                <th scope="col">توضیح</th>
-                <th scope="col"></th>
-              </tr>
-            </thead>
-            <tbody>${rows || '<tr><td colspan="7" style="padding:18px; color:var(--muted);">هنوز کالایی ثبت نشده است.</td></tr>'}</tbody>
-          </table>
+      <div class="goods-section-head">
+        <div>
+          <h2><span class="ic" data-icon="package" aria-hidden="true"></span>مشخصات کالا</h2>
+          <p class="form-hint" style="margin-top:4px;">فهرست کالاها و تجهیزات این آسانسور همراه با مشخصات فنی هر کالا؛ مقادیر فنی این بخش مبنای محاسبات استاندارد است و در فرم محاسبات قفل می‌شود.</p>
         </div>
-        <div class="hub-toolbar" style="margin:12px 0 0;">
-          <div class="actions">
-            <button type="button" class="btn-ghost btn-sm" id="goodsAdd">
-              <span class="ic" data-icon="plus" aria-hidden="true"></span>افزودن کالا
-            </button>
-          </div>
-        </div>
-      </div>`;
+        <button type="button" class="btn-ghost btn-sm" id="goodsAdd">
+          <span class="ic" data-icon="plus" aria-hidden="true"></span>افزودن کالا
+        </button>
+      </div>
+      <div class="goods-list">${cards || '<div class="hub-empty">هنوز کالایی ثبت نشده است.</div>'}</div>`;
+    initCollapsibleCards(box);
   }
 
   function bindGoodsPanel() {
@@ -1155,6 +1273,10 @@
         return;
       }
       item[field] = field === 'qty' ? Math.max(1, Number(target.value) || 1) : target.value;
+      if (field === 'title') {
+        const nameEl = holder.querySelector('.goods-card-name');
+        if (nameEl) nameEl.textContent = String(item.title || '').trim() || goodsCategoryLabel(item.category);
+      }
       saveInquiry();
     };
     box.addEventListener('input', event => {

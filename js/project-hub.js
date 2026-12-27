@@ -96,37 +96,38 @@
   // فیلدهای فنی هر دستهٔ کالا؛ مقدارشان با مسیر spec در AppState هم‌گام می‌شود تا محاسبات استاندارد از همان اعداد استفاده کند.
   const GOODS_FIELDS = {
     motor: [
-      { key: 'type', label: 'نام سازنده موتور', type: 'text', maxlength: 80, spec: 'motor.type' },
-      { key: 'wout', label: 'توان خروجی (kW)', type: 'number', min: 0, max: 1000, step: 0.1, spec: 'motor.wout' },
-      { key: 'csmax', label: 'بار استاتیکی (kg)', type: 'number', min: 0, max: 100000, step: 10, spec: 'motor.csmax' }
+      { key: 'type', label: 'نام سازنده موتور', type: 'text', maxlength: 80, spec: 'motor.type', param: 'Motor Type', wide: true },
+      { key: 'wout', label: 'توان خروجی', type: 'number', min: 0, max: 1000, step: 0.1, spec: 'motor.wout', param: 'Wout', unit: 'kW' },
+      { key: 'csmax', label: 'بار استاتیکی', type: 'number', min: 0, max: 100000, step: 10, spec: 'motor.csmax', param: 'Csmax', unit: 'kg' }
     ],
     tractionSheave: [
-      { key: 'grooveType', label: 'نوع شیار فلکه کشش', type: 'select', options: GROOVE_TYPES, spec: 'motor.grooveType' },
-      { key: 'gamma', label: 'زاویه شیار فلکه کشش', type: 'select', options: GAMMA_OPTIONS, spec: 'motor.gamma', numeric: true },
-      { key: 'grooveHardened', label: 'سخت‌کاری شیار', type: 'checkbox', spec: 'motor.grooveHardened' },
-      { key: 'beta', label: 'زاویه زیر برش', type: 'select', options: BETA_OPTIONS, spec: 'motor.beta', numeric: true },
-      { key: 'dt', label: 'قطر فلکه کشش موتور (mm)', type: 'number', min: 100, max: 2000, step: 10, spec: 'motor.dt' },
-      { key: 'dr', label: 'قطر سیم بکسل (mm)', type: 'select', options: ROPE_DIAMETERS, spec: 'rope.dr', numeric: true },
-      { key: 'nt', label: 'تعداد طناب‌های تعلیق', type: 'select', options: ROPE_COUNTS, spec: 'rope.nt', numeric: true },
-      { key: 'r', label: 'ضریب طناب‌بندی', type: 'select', options: SUSPENSION_FACTORS, spec: 'rope.r', numeric: true }
+      { key: 'grooveType', label: 'نوع شیار فلکه کشش', type: 'select', options: GROOVE_TYPES, spec: 'motor.grooveType', param: 'Groove Type' },
+      { key: 'gamma', label: 'زاویه شیار فلکه کشش', type: 'select', options: GAMMA_OPTIONS, spec: 'motor.gamma', numeric: true, param: 'γ' },
+      { key: 'grooveHardened', label: 'سخت‌کاری شیار', type: 'checkbox', spec: 'motor.grooveHardened', param: 'Hardened' },
+      { key: 'beta', label: 'زاویه زیر برش', type: 'select', options: BETA_OPTIONS, spec: 'motor.beta', numeric: true, param: 'β' },
+      { key: 'dt', label: 'قطر فلکه کشش موتور', type: 'number', min: 100, max: 2000, step: 10, spec: 'motor.dt', param: 'Dt', unit: 'mm' },
+      { key: 'dr', label: 'قطر سیم بکسل', type: 'select', options: ROPE_DIAMETERS, spec: 'rope.dr', numeric: true, param: 'dr', unit: 'mm' },
+      { key: 'nt', label: 'تعداد طناب‌های تعلیق', type: 'select', options: ROPE_COUNTS, spec: 'rope.nt', numeric: true, param: 'ns' },
+      { key: 'r', label: 'ضریب طناب‌بندی', type: 'select', options: SUSPENSION_FACTORS, spec: 'rope.r', numeric: true, param: 'r' }
     ],
     rope: [
-      { key: 'ropeType', label: 'نوع سیم بکسل', type: 'select', options: ROPE_TYPES, spec: 'rope.type' }
+      { key: 'ropeType', label: 'نوع سیم بکسل', type: 'select', options: ROPE_TYPES, spec: 'rope.type', param: 'Rope Type', wide: true }
     ],
     rail: [
-      { key: 'railType', label: 'نوع ریل راهنما', type: 'select', options: RAIL_TYPES, spec: 'rail.type' }
+      { key: 'railType', label: 'نوع ریل راهنما', type: 'select', options: RAIL_TYPES, spec: 'rail.type', param: 'Rail Type', wide: true },
+      { key: 'n', label: 'تعداد ریل', type: 'select', options: numberPairs([2, 4]), spec: 'rail.n', numeric: true, param: 'n' }
     ],
     safetyGear: [
-      { key: 'safetyGearType', label: 'نوع ترمز ایمنی', type: 'select', options: SAFETY_GEAR_TYPES, spec: 'rail.safetyGearType' }
+      { key: 'safetyGearType', label: 'نوع ترمز ایمنی', type: 'select', options: SAFETY_GEAR_TYPES, spec: 'rail.safetyGearType', param: 'Safety Gear', wide: true }
     ],
     cabin: [
-      { key: 'p', label: 'جرم کابین خالی و اجزای متصل به آن (kg)', type: 'number', min: 0, max: 10000, step: 10, spec: 'lift.p' },
-      { key: 'guideShoeType', label: 'نوع کفشک‌های راهنما', type: 'select', options: GUIDE_SHOE_TYPES, spec: 'lift.guideShoeType' },
-      { key: 'h', label: 'فاصله عمودی بین کفشک‌های بالا و پایین کابین (mm)', type: 'number', min: 0, max: 5000, step: 10, spec: 'rail.h' }
+      { key: 'p', label: 'جرم کابین خالی و اجزای متصل به آن', type: 'number', min: 0, max: 10000, step: 10, spec: 'lift.p', param: 'P', unit: 'kg' },
+      { key: 'guideShoeType', label: 'نوع کفشک‌های راهنما', type: 'select', options: GUIDE_SHOE_TYPES, spec: 'lift.guideShoeType', param: 'Guide Shoe', wide: true },
+      { key: 'h', label: 'فاصله عمودی بین کفشک‌های بالا و پایین کابین', type: 'number', min: 0, max: 5000, step: 10, spec: 'rail.h', param: 'h', unit: 'mm' }
     ],
     travelCable: [
-      { key: 'ntc', label: 'تعداد کابل متحرک (تراول کابین)', type: 'select', options: numberPairs([1, 2, 3]), spec: 'rope.ntc', numeric: true },
-      { key: 'mt', label: 'جرم واحد طول کابل متحرک (kg/m)', type: 'number', min: 0, max: 20, step: 0.01, spec: 'rope.mt' }
+      { key: 'ntc', label: 'تعداد کابل متحرک (تراول کابین)', type: 'select', options: numberPairs([1, 2, 3]), spec: 'rope.ntc', numeric: true, param: 'nt' },
+      { key: 'mt', label: 'جرم واحد طول کابل متحرک', type: 'number', min: 0, max: 20, step: 0.01, spec: 'rope.mt', param: 'MT', unit: 'kg/m' }
     ]
   };
   const GOODS_SPEC_ITEMS = [
@@ -222,6 +223,8 @@
     const lift = src.lift || DEFAULT_SPECS.lift;
     const rail = src.rail || DEFAULT_SPECS.rail;
     const fallbackSpeed = Number(lift.vcar);
+    const persons = Math.max(1, Number(lift.persons) || DEFAULT_SPECS.lift.persons);
+    const liftQ = Number(lift.q);
     return {
       liftType: LIFT_TYPES.some(([key]) => key === lift.type) ? lift.type : DEFAULT_SPECS.lift.type,
       width: 150,
@@ -230,7 +233,8 @@
       cabinDepth: Number(lift.dx) || DEFAULT_SPECS.lift.dx,
       cabinWidth: Number(lift.dy) || DEFAULT_SPECS.lift.dy,
       typeMode: 'package',
-      persons: Math.max(1, Number(lift.persons) || DEFAULT_SPECS.lift.persons),
+      persons: persons,
+      q: Number.isFinite(liftQ) && liftQ >= persons * 75 ? liftQ : persons * 75,
       speed: VCAR_OPTIONS.includes(fallbackSpeed) ? fallbackSpeed : Number(DEFAULT_SPECS.lift.vcar),
       systemType: 'traction',
       landingDoor: 'auto',
@@ -326,6 +330,13 @@
     if (!Number.isFinite(Number(inquiry.cabinWidth))) inquiry.cabinWidth = Number(lift.dy) || DEFAULT_SPECS.lift.dy;
     if (!Number.isFinite(Number(inquiry.persons)) || Number(inquiry.persons) < 1) {
       inquiry.persons = Number(lift.persons) || DEFAULT_SPECS.lift.persons;
+    }
+    inquiry.persons = Math.max(1, Math.min(50, Math.round(Number(inquiry.persons) || DEFAULT_SPECS.lift.persons)));
+    const minLoad = inquiry.persons * 75;
+    if (!Number.isFinite(Number(inquiry.q)) || Number(inquiry.q) < minLoad) {
+      inquiry.q = minLoad;
+    } else {
+      inquiry.q = Math.min(10000, Number(inquiry.q));
     }
     if (!VCAR_OPTIONS.includes(Number(inquiry.speed))) {
       const requested = Number(inquiry.speed);
