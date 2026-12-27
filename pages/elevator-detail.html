@@ -190,9 +190,16 @@
   }
 
   // تب «مشخصات آسانسور» مرجع این فیلدهاست و فرم محاسبات استاندارد آن‌ها را قفل و از همین‌جا می‌خواند.
+  // تعداد ایستگاه و مقادیر کورس حرکت/اورهد/چاهک از جدول توقف‌ها و مشخصات کالاهای «کابین آسانسور» و «تراول کابل» می‌آیند.
   function syncInquiryToSpecs() {
     if (typeof AppState === 'undefined' || !AppState.set) return;
+    const computed = computeInquiry();
     AppState.set('lift.type', iq.liftType);
+    AppState.set('lift.stops', Number(iq.stops));
+    AppState.set('lift.heightManual', true);
+    if (computed.travel > 0) AppState.set('lift.height', Math.round(computed.travel * 100) / 100);
+    if (Number(computed.overhead) > 0) AppState.set('lift.oh', Number(computed.overhead) * 10);
+    if (Number(computed.pit) > 0) AppState.set('lift.pitDepth', Number(computed.pit) * 10);
     AppState.set('lift.dx', Number(iq.cabinDepth));
     AppState.set('lift.dy', Number(iq.cabinWidth));
     AppState.set('lift.vcar', String(iq.speed));
@@ -214,7 +221,7 @@
       elevator.location ? `<span class="chip"><span class="ic" data-icon="building-2" aria-hidden="true"></span>${esc(elevator.location)}</span>` : '',
       project ? `<span class="chip gold"><span class="ic" data-icon="folders" aria-hidden="true"></span>پروژه: ${esc(project.name)}</span>` : '<span class="chip muted">بدون پروژه</span>',
       contract ? `<span class="chip gold"><span class="ic" data-icon="scroll-text" aria-hidden="true"></span>قرارداد: ${esc(contract.number || contract.title)}</span>` : '',
-      `<span class="chip">${fa(iq.stops)} توقف</span>`,
+      `<span class="chip">${fa(iq.stops)} ایستگاه</span>`,
       `<span class="chip">${esc(iq.liftType)}</span>`,
       `<span class="chip">${fa(iq.persons)} نفر / ${fa(Number(iq.persons) * 75)} kg</span>`,
       `<span class="chip">${esc(iq.speed)} m/s</span>`,
@@ -490,6 +497,7 @@
     if (!list) return;
     const c = computeInquiry();
     const items = [
+      ['تعداد ایستگاه', fa(iq.stops)],
       ['تعداد ورودی کابین', fa(c.entrances)],
       ['تعداد درب طبقات', fa(c.doors)],
       ['کورس حرکت', fa(Math.round(c.travel * 10) / 10) + ' متر'],
@@ -511,8 +519,9 @@
             <select id="iqLiftType">${optPairs(OPT.LIFT_TYPES, iq.liftType)}</select>
           </div>
           <div class="form-field">
-            <label for="iqStops">تعداد توقف</label>
+            <label for="iqStops">تعداد ایستگاه</label>
             <input type="number" id="iqStops" min="2" max="50" step="1" value="${iq.stops}">
+            <small class="form-hint">تعداد ایستگاه‌ها در فرم محاسبات استاندارد قفل می‌شود و از همین‌جا خوانده می‌شود.</small>
           </div>
           <div class="form-field">
             <label for="iqWidth">عرض مفید چاله (سانتی‌متر)</label>
@@ -868,7 +877,7 @@
     saveInquiry();
     renderInquiryForm();
     renderHeader();
-    setImportMessage(`${fa(applied)} ردیف از فایل خوانده شد و تعداد توقف‌ها ${fa(stops)} قرار گرفت.${ignored ? ' ' + fa(ignored) + ' ردیف خارج از محدوده نادیده گرفته شد.' : ''}`, false);
+    setImportMessage(`${fa(applied)} ردیف از فایل خوانده شد و تعداد ایستگاه‌ها ${fa(stops)} قرار گرفت.${ignored ? ' ' + fa(ignored) + ' ردیف خارج از محدوده نادیده گرفته شد.' : ''}`, false);
   }
 
   function downloadStopsTemplate() {

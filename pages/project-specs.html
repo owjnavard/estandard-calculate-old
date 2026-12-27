@@ -1522,7 +1522,7 @@ manualAreaOn.addEventListener('change', () => {
 function updateProjectSynchronizers(){
  const stops=document.getElementById('stops'),height=document.getElementById('height'),heightManual=document.getElementById('heightManual');
  heightManual.checked=Boolean(AppState.lift.heightManual);
- const refreshHeight=()=>{if(heightManual.checked)return;const meters=Math.max(0,(Number(stops.value)-1)*3.2);height.value=meters.toFixed(1);AppState.set('lift.height',meters);};
+ const refreshHeight=()=>{if(document.getElementById('elSpecsMount')||heightManual.checked)return;const meters=Math.max(0,(Number(stops.value)-1)*3.2);height.value=meters.toFixed(1);AppState.set('lift.height',meters);};
  stops.addEventListener('change',refreshHeight);
  height.addEventListener('input',()=>{heightManual.checked=true;AppState.set('lift.heightManual',true);});
  heightManual.addEventListener('change',()=>{AppState.set('lift.heightManual',heightManual.checked);if(!heightManual.checked)refreshHeight();});
@@ -1589,7 +1589,18 @@ updateWrapAngleUI();
 // وقتی این فرم داخل تب «محاسبات استاندارد» یک آسانسور باز می‌شود، فیلدهایی که به تب
 // «مشخصات آسانسور» منتقل شده‌اند قفل و فقط‌خواندنی می‌شوند و مقدارشان از همان تب می‌آید.
 const elevatorMount = document.getElementById('elSpecsMount');
-const ELEVATOR_LOCKED_FIELDS = ['liftType', 'dx', 'dy', 'vcar', 'persons', 'q', 'motorType', 'wout', 'csmax', 'grooveType', 'gamma', 'grooveHardened', 'beta', 'dt', 'dr', 'nt', 'r', 'railType', 'safetyGearType', 'l', 'ropeType'];
+const ELEVATOR_LOCKED_FIELDS = ['liftType', 'stops', 'height', 'oh', 'pitDepth', 'p', 'guideShoeType', 'dx', 'dy', 'vcar', 'persons', 'q', 'motorType', 'wout', 'csmax', 'grooveType', 'gamma', 'grooveHardened', 'beta', 'dt', 'dr', 'nt', 'r', 'railType', 'safetyGearType', 'l', 'h', 'ntc', 'mt', 'ropeType'];
+const ELEVATOR_LOCKED_NOTES = {
+  stops: 'از تعداد ایستگاه در تب «مشخصات آسانسور» خوانده می‌شود و در این فرم غیرفعال است.',
+  height: 'از جدول توقف‌های تب «مشخصات آسانسور» (کورس حرکت) خوانده می‌شود و در این فرم غیرفعال است.',
+  oh: 'از ارتفاع اورهد در جدول توقف‌های تب «مشخصات آسانسور» خوانده می‌شود.',
+  pitDepth: 'از ارتفاع چاهک در جدول توقف‌های تب «مشخصات آسانسور» خوانده می‌شود.',
+  p: 'از مشخصات کالای «کابین آسانسور» در تب «مشخصات آسانسور» خوانده می‌شود.',
+  guideShoeType: 'از مشخصات کالای «کابین آسانسور» در تب «مشخصات آسانسور» خوانده می‌شود.',
+  h: 'از مشخصات کالای «کابین آسانسور» در تب «مشخصات آسانسور» خوانده می‌شود.',
+  ntc: 'از مشخصات کالای «تراول کابل» در تب «مشخصات آسانسور» خوانده می‌شود.',
+  mt: 'از مشخصات کالای «تراول کابل» در تب «مشخصات آسانسور» خوانده می‌شود.'
+};
 function applyElevatorLocks() {
   if (!elevatorMount) return;
   ELEVATOR_LOCKED_FIELDS.forEach(id => {
@@ -1602,9 +1613,15 @@ function applyElevatorLocks() {
     if (field.querySelector('.locked-note')) return;
     const note = document.createElement('small');
     note.className = 'locked-note';
-    note.textContent = 'از تب «مشخصات آسانسور» خوانده می‌شود و در این فرم غیرفعال است.';
+    note.textContent = ELEVATOR_LOCKED_NOTES[id] || 'از تب «مشخصات آسانسور» خوانده می‌شود و در این فرم غیرفعال است.';
     field.appendChild(note);
   });
+  const heightManualEl = document.getElementById('heightManual');
+  if (heightManualEl) {
+    heightManualEl.disabled = true;
+    const toggle = heightManualEl.closest('.manual-toggle');
+    if (toggle) toggle.hidden = true;
+  }
   document.querySelectorAll('input[name="grooveTypeChoice"]').forEach(radio => {
     radio.disabled = true;
     const option = radio.closest('.groove-option');
@@ -1618,7 +1635,7 @@ function applyElevatorLocks() {
     const banner = document.createElement('div');
     banner.className = 'elevator-lock-banner';
     banner.setAttribute('role', 'note');
-    banner.textContent = 'کاربری آسانسور، ابعاد کابین، سرعت نامی، ظرفیت تعداد مسافر، مشخصات موتور، فلکه کشش موتور، سیم بکسل، ریل راهنما، پاراشوت و بیشترین فاصله بین دو براکت از تب «مشخصات آسانسور» خوانده می‌شود؛ همان مقادیر در این فرم قفل شده‌اند و مشخصات فلکه‌های هرزگرد و درهای کابین نیز به همان تب منتقل شده است.';
+    banner.textContent = 'کاربری آسانسور، تعداد ایستگاه، کورس حرکت، اورهد و عمق چاهک (از جدول توقف‌ها)، ابعاد کابین، سرعت نامی، ظرفیت تعداد مسافر، جرم کابین خالی، نوع کفشک‌های راهنما، فاصله عمودی کفشک‌ها، مشخصات موتور، فلکه کشش موتور، سیم بکسل، تعداد و جرم واحد طول کابل متحرک، ریل راهنما، پاراشوت و بیشترین فاصله بین دو براکت از تب «مشخصات آسانسور» خوانده می‌شود؛ همان مقادیر در این فرم قفل شده‌اند و مشخصات فلکه‌های هرزگرد و درهای کابین نیز به همان تب منتقل شده است.';
     header.insertAdjacentElement('afterend', banner);
   }
 }
@@ -1626,10 +1643,11 @@ applyElevatorLocks();
 
 // فیلدهای قفل‌شده باید با تغییر مقادیر در تب «مشخصات آسانسور» به‌روز نمایش داده شوند.
 const LOCKED_FIELD_PATHS = {
-  liftType: 'lift.type', dx: 'lift.dx', dy: 'lift.dy', vcar: 'lift.vcar', persons: 'lift.persons', q: 'lift.q',
+  liftType: 'lift.type', stops: 'lift.stops', height: 'lift.height', oh: 'lift.oh', pitDepth: 'lift.pitDepth',
+  p: 'lift.p', guideShoeType: 'lift.guideShoeType', dx: 'lift.dx', dy: 'lift.dy', vcar: 'lift.vcar', persons: 'lift.persons', q: 'lift.q',
   motorType: 'motor.type', wout: 'motor.wout', csmax: 'motor.csmax', gamma: 'motor.gamma', grooveType: 'motor.grooveType',
-  beta: 'motor.beta', dt: 'motor.dt', railType: 'rail.type', safetyGearType: 'rail.safetyGearType', l: 'rail.l',
-  ropeType: 'rope.type', dr: 'rope.dr', nt: 'rope.nt', r: 'rope.r'
+  beta: 'motor.beta', dt: 'motor.dt', railType: 'rail.type', safetyGearType: 'rail.safetyGearType', l: 'rail.l', h: 'rail.h',
+  ropeType: 'rope.type', dr: 'rope.dr', nt: 'rope.nt', r: 'rope.r', ntc: 'rope.ntc', mt: 'rope.mt'
 };
 function refreshLockedValues() {
   if (!elevatorMount || !document.contains(elevatorMount)) return;
@@ -1641,6 +1659,8 @@ function refreshLockedValues() {
   });
   const hardened = document.getElementById('grooveHardened');
   if (hardened) hardened.checked = Boolean(AppState.motor.grooveHardened);
+  const heightManual = document.getElementById('heightManual');
+  if (heightManual) heightManual.checked = Boolean(AppState.lift.heightManual);
   const groove = AppState.motor.grooveType;
   document.querySelectorAll('input[name="grooveTypeChoice"]').forEach(radio => { radio.checked = radio.value === groove; });
   syncBetaAvailability();

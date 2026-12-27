@@ -57,6 +57,7 @@
   const railTypes = ['T45/A', 'T50/A', 'T70-1/A', 'T70-70-9/A', 'T82/A-B', 'T89/A-B', 'T90/A-B', 'T114/B', 'T125/B', 'T140-1/B', 'T127-1/B', 'T127-2/B', 'TXX/X'];
   const RAIL_TYPES = railTypes.map(value => [value, value]);
   const SAFETY_GEAR_TYPES = [['تدریجی', 'تدریجی'], ['غلطکی', 'غلطکی'], ['لحظه ای', 'لحظه ای']];
+  const GUIDE_SHOE_TYPES = [['لغزشی بی روغن', 'لغزشی بی روغن'], ['لغزشی با روغن', 'لغزشی با روغن'], ['غلطکی', 'غلطکی']];
   const SYSTEM_TYPES = [
     ['traction', 'کششی با موتورخانه'],
     ['mrl', 'کششی بدون موتورخانه (MRL)'],
@@ -77,8 +78,9 @@
     ['safetyGear', 'پاراشوت'],
     ['rail', 'ریل راهنما'],
     ['controller', 'تابلو فرمان'],
-    ['cabin', 'کابین و پلتفرم'],
+    ['cabin', 'کابین آسانسور'],
     ['doors', 'درب طبقات و کابین'],
+    ['travelCable', 'تراول کابل'],
     ['other', 'سایر تجهیزات']
   ];
   const LEGACY_GOODS_CATEGORIES = {
@@ -116,6 +118,15 @@
     ],
     safetyGear: [
       { key: 'safetyGearType', label: 'نوع ترمز ایمنی', type: 'select', options: SAFETY_GEAR_TYPES, spec: 'rail.safetyGearType' }
+    ],
+    cabin: [
+      { key: 'p', label: 'جرم کابین خالی و اجزای متصل به آن (kg)', type: 'number', min: 0, max: 10000, step: 10, spec: 'lift.p' },
+      { key: 'guideShoeType', label: 'نوع کفشک‌های راهنما', type: 'select', options: GUIDE_SHOE_TYPES, spec: 'lift.guideShoeType' },
+      { key: 'h', label: 'فاصله عمودی بین کفشک‌های بالا و پایین کابین (mm)', type: 'number', min: 0, max: 5000, step: 10, spec: 'rail.h' }
+    ],
+    travelCable: [
+      { key: 'ntc', label: 'تعداد کابل متحرک (تراول کابین)', type: 'select', options: numberPairs([1, 2, 3]), spec: 'rope.ntc', numeric: true },
+      { key: 'mt', label: 'جرم واحد طول کابل متحرک (kg/m)', type: 'number', min: 0, max: 20, step: 0.01, spec: 'rope.mt' }
     ]
   };
   const GOODS_SPEC_ITEMS = [
@@ -123,7 +134,9 @@
     { category: 'tractionSheave', title: 'فلکه کشش موتور' },
     { category: 'rope', title: 'سیم بکسل' },
     { category: 'safetyGear', title: 'پاراشوت' },
-    { category: 'rail', title: 'ریل راهنما' }
+    { category: 'rail', title: 'ریل راهنما' },
+    { category: 'cabin', title: 'کابین آسانسور' },
+    { category: 'travelCable', title: 'تراول کابل' }
   ];
   const PULLEY_DEFAULTS = {
     npr: 0,
@@ -185,10 +198,10 @@
   }
 
   const DEFAULT_SPECS = {
-    lift: { type: 'مسافری', dx: 1350, dy: 1400, vcar: '1.6', persons: 10, q: 750 },
+    lift: { type: 'مسافری', dx: 1350, dy: 1400, vcar: '1.6', persons: 10, q: 750, stops: 10, height: 28.8, p: 800, guideShoeType: 'لغزشی با روغن', oh: 3700, pitDepth: 1400 },
     motor: { type: 'Wittur/SG8', wout: 11, csmax: 5000, gamma: 25, grooveType: 'U', grooveHardened: false, beta: 97, dt: 400 },
-    rail: { type: 'T89/A-B', safetyGearType: 'تدریجی', l: 1800 },
-    rope: { type: 'G-Wolf F819 W-FE', dr: 10, nt: 4, r: 2 }
+    rail: { type: 'T89/A-B', safetyGearType: 'تدریجی', l: 1800, h: 3200 },
+    rope: { type: 'G-Wolf F819 W-FE', dr: 10, nt: 4, r: 2, ntc: 1, mt: 0.45 }
   };
 
   function readSpecPath(specs, path) {
@@ -355,7 +368,7 @@
       item.qty = Math.max(1, Number(item.qty) || 1);
     });
     elevator.goods = goods;
-    if (!elevator.goodsV2) {
+    if (!elevator.goodsV2 || elevator.goodsSeedVersion !== 2) {
       GOODS_SPEC_ITEMS.forEach(seed => {
         if (goods.some(item => item.category === seed.category)) return;
         goods.push({
@@ -369,6 +382,7 @@
         });
       });
       elevator.goodsV2 = true;
+      elevator.goodsSeedVersion = 2;
     }
     return goods;
   }
@@ -399,6 +413,7 @@
     ROPE_TYPES: ROPE_TYPES,
     RAIL_TYPES: RAIL_TYPES,
     SAFETY_GEAR_TYPES: SAFETY_GEAR_TYPES,
+    GUIDE_SHOE_TYPES: GUIDE_SHOE_TYPES,
     SYSTEM_TYPES: SYSTEM_TYPES,
     LANDING_DOOR_TYPES: LANDING_DOOR_TYPES,
     SUSPENSIONS: SUSPENSIONS,
