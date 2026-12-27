@@ -703,12 +703,74 @@ button.chip:hover { border-color: var(--gold); background: #FFF9E8; }
 .el-card.collapsed .el-chevron::before { transform: rotate(-45deg) translate(-1px, -1px); }
 .el-card.collapsed > .el-card-head { margin-bottom: 0; padding-bottom: 0; border-bottom-color: transparent; }
 
-/* ===== مشخصات کالا — هم‌شکل با فرم مشخصات فنی محاسبات ===== */
+/* ===== انتخابگر جستجوپذیر (پروژه / قرارداد) ===== */
+.picker-with-add { display: flex; align-items: stretch; gap: 6px; }
+.picker-with-add .picker-host { flex: 1; min-width: 0; }
+.picker-add { width: 38px; height: auto; min-height: 38px; flex: none; color: var(--navy); border-color: var(--gray-border); background: var(--surface-soft); }
+.picker-add:hover { border-color: var(--gold); background: #FFF9E8; color: var(--navy); }
+.search-select { position: relative; }
+.search-select-input {
+  width: 100%; padding: 9px 12px; border: 1.5px solid var(--gray-border); border-radius: 10px;
+  font-family: inherit; font-size: 12.5px; color: var(--navy); background: #fff;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.search-select-input::placeholder { color: var(--muted); }
+.form-field .search-select-input { padding: 9px 34px 9px 12px; font-size: 12.5px; }
+.search-select-input:focus { outline: none; border-color: var(--gold); box-shadow: var(--ring); }
+.search-select-clear {
+  position: absolute; top: 50%; left: 8px; transform: translateY(-50%);
+  width: 22px; height: 22px; border: 0; border-radius: 6px; background: var(--surface-soft);
+  color: var(--ink-soft); font-size: 14px; line-height: 1; cursor: pointer;
+}
+.search-select-clear:hover { background: #FDECEC; color: var(--error-text); }
+.search-select-list {
+  position: absolute; z-index: 70; top: calc(100% + 4px); right: 0; left: 0;
+  max-height: 214px; overflow-y: auto; margin: 0; padding: 4px; list-style: none;
+  background: #fff; border: 1px solid var(--hairline); border-radius: 12px;
+  box-shadow: 0 16px 32px -18px rgba(14, 33, 56, 0.55);
+}
+.search-select-list[hidden] { display: none; }
+.search-select-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; border-radius: 8px; font-size: 12.5px; color: var(--navy); cursor: pointer;
+}
+.search-select-option small { font-size: 10.5px; color: var(--muted); }
+.search-select-option:hover, .search-select-option.active { background: #FFF6DE; }
+.search-select-option[aria-selected="true"] { font-weight: 800; color: var(--gold-dark); }
+.search-select-empty { padding: 9px 10px; font-size: 12px; color: var(--muted); }
+
+/* ===== مشخصات کالا — هم‌شکل با صفحه مشخصات فنی ===== */
 .goods-section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; }
 .goods-section-head > div { flex: 1 1 320px; min-width: 0; }
 .goods-section-head h2 { margin: 0; font-size: 14px; font-weight: 800; color: var(--navy); display: flex; align-items: center; gap: 8px; }
 .goods-section-head h2 .ic { width: 19px; height: 19px; color: var(--navy-light); }
 .goods-list { display: flex; flex-direction: column; gap: 14px; }
+.goods-spec-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; align-items: start; }
+.goods-spec-card { padding: 14px; border-radius: 14px; background: #fff; border: 1px solid #E5E9F0; box-shadow: 0 2px 6px rgba(15, 35, 60, 0.04); }
+.goods-spec-card:hover { border-color: #DAE4F0; box-shadow: 0 6px 16px rgba(15, 35, 60, 0.08); }
+.goods-spec-card .el-card-head { margin: 0 0 10px; padding-bottom: 6px; border-bottom: 2px solid var(--cream); }
+.goods-spec-card .el-card-head .card-title { font-size: 13px; gap: 8px; }
+.goods-spec-card .el-card-head .card-title::before { height: 17px; }
+.goods-spec-card .el-card-toggle .ic { width: 17px; height: 17px; }
+.goods-spec-card .goods-lock-chip { flex: none; font-size: 10px; padding: 2px 7px; display: inline-flex; align-items: center; gap: 4px; }
+.goods-spec-card .goods-lock-chip .ic { width: 12px; height: 12px; }
+.goods-spec-rows { display: flex; flex-direction: column; gap: 4px; }
+.goods-spec-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: rgba(244, 246, 249, 0.7); border-radius: 6px; font-size: 12px; }
+.goods-spec-row .goods-spec-label { flex: 1 1 auto; min-width: 0; font-weight: 600; color: #374151; line-height: 1.6; }
+.goods-spec-row .goods-spec-control { flex: 0 1 auto; display: flex; align-items: center; gap: 6px; max-width: 58%; }
+.goods-spec-control input[type="text"],
+.goods-spec-control input[type="number"],
+.goods-spec-control select {
+  width: 108px; max-width: 100%; min-width: 58px; padding: 4px 7px;
+  border: 1px solid var(--gray-border); border-radius: 5px; background: #fff;
+  color: var(--navy); font-family: 'JetBrains Mono', 'Vazirmatn', ui-monospace, monospace;
+  font-size: 12px; font-weight: 700; text-align: center;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.goods-spec-control input.wide, .goods-spec-control select.wide { width: 132px; }
+.goods-spec-control input:focus, .goods-spec-control select:focus { outline: none; border-color: var(--gold); box-shadow: var(--ring); }
+.goods-spec-control input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--gold); cursor: pointer; }
+.goods-spec-sub { align-self: flex-start; font-size: 11px; font-weight: 700; color: var(--gold-dark); margin: 6px 0 2px; padding: 4px 8px; background: rgba(249, 184, 29, 0.12); border-radius: 6px; }
 .goods-card { padding: 16px 18px; }
 .goods-card .goods-card-cat { flex: none; font-size: 10px; padding: 2px 8px; }
 .el-fields-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

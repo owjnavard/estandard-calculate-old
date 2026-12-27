@@ -59,14 +59,16 @@
   const SAFETY_GEAR_TYPES = [['تدریجی', 'تدریجی'], ['غلطکی', 'غلطکی'], ['لحظه ای', 'لحظه ای']];
   const GUIDE_SHOE_TYPES = [['لغزشی بی روغن', 'لغزشی بی روغن'], ['لغزشی با روغن', 'لغزشی با روغن'], ['غلطکی', 'غلطکی']];
   const SYSTEM_TYPES = [
-    ['traction', 'کششی با موتورخانه'],
-    ['mrl', 'کششی بدون موتورخانه (MRL)'],
-    ['hydraulic', 'هیدرولیک']
+    ['geared', 'کششی گیربکس'],
+    ['gearless', 'کششی گیرلس'],
+    ['hydraulicIndirect', 'هیدرولیک غیر مستقیم (به زودی)', true],
+    ['hydraulicDirect', 'هیدرولیک مستقیم (به زودی)', true]
   ];
+  const SYSTEM_TYPE_KEYS = ['geared', 'gearless'];
   const LANDING_DOOR_TYPES = [
-    ['auto', 'تمام اتوماتیک'],
-    ['semi-auto', 'نیمه اتوماتیک'],
-    ['manual', 'دستی (لولایی)']
+    ['auto', 'اتوماتیک'],
+    ['hinged', 'لولایی'],
+    ['combo', 'ترکیبی']
   ];
   const SUSPENSIONS = [[1, '۱:۱'], [2, '۲:۱'], [4, '۴:۱'], [8, '۸:۱']];
   const GOODS_CATEGORIES = [
@@ -94,62 +96,68 @@
     'سایر تجهیزات': 'other'
   };
   // فیلدهای فنی هر دستهٔ کالا؛ مقدارشان با مسیر spec در AppState هم‌گام می‌شود تا محاسبات استاندارد از همان اعداد استفاده کند.
+  // مشخصات فلکه کشش جزئی از کالای «موتور» است؛ group عنوان زیرگروه را در کارت مشخص می‌کند.
   const GOODS_FIELDS = {
     motor: [
-      { key: 'type', label: 'نام سازنده موتور', type: 'text', maxlength: 80, spec: 'motor.type', param: 'Motor Type', wide: true },
-      { key: 'wout', label: 'توان خروجی', type: 'number', min: 0, max: 1000, step: 0.1, spec: 'motor.wout', param: 'Wout', unit: 'kW' },
-      { key: 'csmax', label: 'بار استاتیکی', type: 'number', min: 0, max: 100000, step: 10, spec: 'motor.csmax', param: 'Csmax', unit: 'kg' }
-    ],
-    tractionSheave: [
-      { key: 'grooveType', label: 'نوع شیار فلکه کشش', type: 'select', options: GROOVE_TYPES, spec: 'motor.grooveType', param: 'Groove Type' },
-      { key: 'gamma', label: 'زاویه شیار فلکه کشش', type: 'select', options: GAMMA_OPTIONS, spec: 'motor.gamma', numeric: true, param: 'γ' },
-      { key: 'grooveHardened', label: 'سخت‌کاری شیار', type: 'checkbox', spec: 'motor.grooveHardened', param: 'Hardened' },
-      { key: 'beta', label: 'زاویه زیر برش', type: 'select', options: BETA_OPTIONS, spec: 'motor.beta', numeric: true, param: 'β' },
-      { key: 'dt', label: 'قطر فلکه کشش موتور', type: 'number', min: 100, max: 2000, step: 10, spec: 'motor.dt', param: 'Dt', unit: 'mm' },
-      { key: 'dr', label: 'قطر سیم بکسل', type: 'select', options: ROPE_DIAMETERS, spec: 'rope.dr', numeric: true, param: 'dr', unit: 'mm' },
-      { key: 'nt', label: 'تعداد طناب‌های تعلیق', type: 'select', options: ROPE_COUNTS, spec: 'rope.nt', numeric: true, param: 'ns' },
-      { key: 'r', label: 'ضریب طناب‌بندی', type: 'select', options: SUSPENSION_FACTORS, spec: 'rope.r', numeric: true, param: 'r' }
+      { key: 'type', label: 'نام سازنده موتور', type: 'text', maxlength: 80, spec: 'motor.type', wide: true },
+      { key: 'wout', label: 'توان خروجی', type: 'number', min: 0, max: 1000, step: 0.1, spec: 'motor.wout', unit: 'kW' },
+      { key: 'csmax', label: 'بار استاتیکی', type: 'number', min: 0, max: 100000, step: 10, spec: 'motor.csmax', unit: 'kg' },
+      { key: 'grooveType', group: 'مشخصات فلکه کشش', label: 'نوع شیار فلکه کشش', type: 'select', options: GROOVE_TYPES, spec: 'motor.grooveType' },
+      { key: 'gamma', label: 'زاویه شیار فلکه کشش', type: 'select', options: GAMMA_OPTIONS, spec: 'motor.gamma', numeric: true, unit: '°' },
+      { key: 'grooveHardened', label: 'سخت‌کاری شیار', type: 'checkbox', spec: 'motor.grooveHardened' },
+      { key: 'beta', label: 'زاویه زیر برش', type: 'select', options: BETA_OPTIONS, spec: 'motor.beta', numeric: true, unit: '°' },
+      { key: 'dt', label: 'قطر فلکه کشش موتور', type: 'number', min: 100, max: 2000, step: 10, spec: 'motor.dt', unit: 'mm' },
+      { key: 'dr', label: 'قطر سیم بکسل', type: 'select', options: ROPE_DIAMETERS, spec: 'rope.dr', numeric: true, unit: 'mm' },
+      { key: 'nt', label: 'تعداد طناب‌های تعلیق', type: 'select', options: ROPE_COUNTS, spec: 'rope.nt', numeric: true },
+      { key: 'r', label: 'ضریب طناب‌بندی', type: 'select', options: SUSPENSION_FACTORS, spec: 'rope.r', numeric: true }
     ],
     rope: [
-      { key: 'ropeType', label: 'نوع سیم بکسل', type: 'select', options: ROPE_TYPES, spec: 'rope.type', param: 'Rope Type', wide: true }
+      { key: 'ropeType', label: 'نوع سیم بکسل', type: 'select', options: ROPE_TYPES, spec: 'rope.type', wide: true }
     ],
     rail: [
-      { key: 'railType', label: 'نوع ریل راهنما', type: 'select', options: RAIL_TYPES, spec: 'rail.type', param: 'Rail Type', wide: true },
-      { key: 'n', label: 'تعداد ریل', type: 'select', options: numberPairs([2, 4]), spec: 'rail.n', numeric: true, param: 'n' }
+      { key: 'railType', label: 'نوع ریل راهنما', type: 'select', options: RAIL_TYPES, spec: 'rail.type', wide: true },
+      { key: 'n', label: 'تعداد ریل', type: 'select', options: numberPairs([2, 4]), spec: 'rail.n', numeric: true }
     ],
     safetyGear: [
-      { key: 'safetyGearType', label: 'نوع ترمز ایمنی', type: 'select', options: SAFETY_GEAR_TYPES, spec: 'rail.safetyGearType', param: 'Safety Gear', wide: true }
+      { key: 'safetyGearType', label: 'نوع ترمز ایمنی', type: 'select', options: SAFETY_GEAR_TYPES, spec: 'rail.safetyGearType', wide: true }
     ],
     cabin: [
-      { key: 'p', label: 'جرم کابین خالی و اجزای متصل به آن', type: 'number', min: 0, max: 10000, step: 10, spec: 'lift.p', param: 'P', unit: 'kg' },
-      { key: 'guideShoeType', label: 'نوع کفشک‌های راهنما', type: 'select', options: GUIDE_SHOE_TYPES, spec: 'lift.guideShoeType', param: 'Guide Shoe', wide: true },
-      { key: 'h', label: 'فاصله عمودی بین کفشک‌های بالا و پایین کابین', type: 'number', min: 0, max: 5000, step: 10, spec: 'rail.h', param: 'h', unit: 'mm' }
+      { key: 'p', label: 'جرم کابین خالی و اجزای متصل به آن', type: 'number', min: 0, max: 10000, step: 10, spec: 'lift.p', unit: 'kg' },
+      { key: 'guideShoeType', label: 'نوع کفشک‌های راهنما', type: 'select', options: GUIDE_SHOE_TYPES, spec: 'lift.guideShoeType', wide: true },
+      { key: 'h', label: 'فاصله عمودی بین کفشک‌های بالا و پایین کابین', type: 'number', min: 0, max: 5000, step: 10, spec: 'rail.h', unit: 'mm' },
+      { key: 'karaSling', label: 'سیستم کاراسلینگ دار (ریل معکوس)', type: 'checkbox', spec: 'lift.karaSling' },
+      { key: 'cwtSafetyGear', label: 'کادر وزنه پاراشوت دار (چاه معلق)', type: 'checkbox', spec: 'lift.cwtSafetyGear' }
     ],
     travelCable: [
-      { key: 'ntc', label: 'تعداد کابل متحرک (تراول کابین)', type: 'select', options: numberPairs([1, 2, 3]), spec: 'rope.ntc', numeric: true, param: 'nt' },
-      { key: 'mt', label: 'جرم واحد طول کابل متحرک', type: 'number', min: 0, max: 20, step: 0.01, spec: 'rope.mt', param: 'MT', unit: 'kg/m' }
-    ]
+      { key: 'ntc', label: 'تعداد کابل متحرک (تراول کابین)', type: 'select', options: numberPairs([1, 2, 3]), spec: 'rope.ntc', numeric: true },
+      { key: 'mt', label: 'جرم واحد طول کابل متحرک', type: 'number', min: 0, max: 20, step: 0.01, spec: 'rope.mt', unit: 'kg/m' }
+    ],
+    // فقط برای سازگاری با دادهٔ قدیمی؛ در نسخهٔ جدید مشخصات فلکه کشش داخل کالای «موتور» ادغام شده است.
+    tractionSheave: []
   };
   const GOODS_SPEC_ITEMS = [
-    { category: 'motor', title: 'موتور آسانسور' },
-    { category: 'tractionSheave', title: 'فلکه کشش موتور' },
+    { category: 'motor', title: 'موتور و فلکه کشش' },
     { category: 'rope', title: 'سیم بکسل' },
     { category: 'safetyGear', title: 'پاراشوت' },
     { category: 'rail', title: 'ریل راهنما' },
     { category: 'cabin', title: 'کابین آسانسور' },
     { category: 'travelCable', title: 'تراول کابل' }
   ];
+  const REQUIRED_GOODS_CATEGORIES = GOODS_SPEC_ITEMS.map(item => item.category);
+  const GOODS_SEED_TITLE_RENAMES = { motor: 'موتور آسانسور' };
+  // واحد ابعاد در تب مشخصات آسانسور سانتی‌متر است؛ هنگام انتقال به AppState به میلی‌متر تبدیل می‌شود.
+  const INQUIRY_UNIT_VERSION = 2;
   const PULLEY_DEFAULTS = {
     npr: 0,
     list: [
-      { location: 'فلکه فاصله انداز سمت کابین (ثابت)', material: 'پلیمری', diameter: 400, count: 1 },
-      { location: 'فلکه فاصله انداز سمت وزنه تعادل (ثابت)', material: 'چدنی', diameter: 400, count: 0 },
-      { location: 'فلکه هرزگرد متصل به کابین (متحرک)', material: 'پلیمری', diameter: 400, count: 2 },
-      { location: 'فلکه هرزگرد روی وزنه تعادل (متحرک)', material: 'پلیمری', diameter: 440, count: 1 }
+      { location: 'فلکه فاصله انداز سمت کابین (ثابت)', material: 'پلیمری', diameter: 40, count: 1 },
+      { location: 'فلکه فاصله انداز سمت وزنه تعادل (ثابت)', material: 'چدنی', diameter: 40, count: 0 },
+      { location: 'فلکه هرزگرد متصل به کابین (متحرک)', material: 'پلیمری', diameter: 40, count: 2 },
+      { location: 'فلکه هرزگرد روی وزنه تعادل (متحرک)', material: 'پلیمری', diameter: 44, count: 1 }
     ]
   };
   const PULLEY_MATERIALS = ['پلیمری', 'چدنی'];
-  const PULLEY_DIAMETERS = [240, 320, 330, 410, 440, 480, 520, 540, 560, 580, 600, 400];
+  const PULLEY_DIAMETERS = [24, 32, 33, 40, 41, 44, 48, 52, 54, 56, 58, 60];
   const PULLEY_COUNTS = [0, 1, 2];
   const DOOR_POSITIONS = ['در اول (جلو)', 'در دوم (راست)', 'در سوم (عقب)', 'در چهارم (چپ)'];
   const DOOR_TYPES = [
@@ -162,10 +170,10 @@
     ['center8', 'سانترال ۸ لنگه']
   ];
   const DOOR_DEFAULTS = [
-    { active: true, position: DOOR_POSITIONS[0], type: 'bus', width: 900, dd: 60 },
-    { active: false, position: DOOR_POSITIONS[1], type: 'telescopic2', width: 800, dd: 60 },
-    { active: false, position: DOOR_POSITIONS[2], type: 'telescopic3', width: 800, dd: 60 },
-    { active: false, position: DOOR_POSITIONS[3], type: 'center2', width: 800, dd: 60 }
+    { active: true, position: DOOR_POSITIONS[0], type: 'bus', width: 90, dd: 6 },
+    { active: false, position: DOOR_POSITIONS[1], type: 'telescopic2', width: 80, dd: 6 },
+    { active: false, position: DOOR_POSITIONS[2], type: 'telescopic3', width: 80, dd: 6 },
+    { active: false, position: DOOR_POSITIONS[3], type: 'center2', width: 80, dd: 6 }
   ];
   const PROJECT_STAGES = [
     ['survey', 'برداشت و طراحی آسانسور'],
@@ -199,7 +207,7 @@
   }
 
   const DEFAULT_SPECS = {
-    lift: { type: 'مسافری', dx: 1350, dy: 1400, vcar: '1.6', persons: 10, q: 750, stops: 10, height: 28.8, p: 800, guideShoeType: 'لغزشی با روغن', oh: 3700, pitDepth: 1400 },
+    lift: { type: 'مسافری', dx: 1350, dy: 1400, vcar: '1.6', persons: 10, q: 750, stops: 10, height: 28.8, p: 800, guideShoeType: 'لغزشی با روغن', oh: 3700, pitDepth: 1400, karaSling: false, cwtSafetyGear: false },
     motor: { type: 'Wittur/SG8', wout: 11, csmax: 5000, gamma: 25, grooveType: 'U', grooveHardened: false, beta: 97, dt: 400 },
     rail: { type: 'T89/A-B', safetyGearType: 'تدریجی', l: 1800, h: 3200 },
     rope: { type: 'G-Wolf F819 W-FE', dr: 10, nt: 4, r: 2, ntc: 1, mt: 0.45 }
@@ -218,6 +226,40 @@
     return attrs;
   }
 
+  // ابعاد در AppState میلی‌متر است و در تب مشخصات آسانسور سانتی‌متر نمایش داده می‌شود.
+  const mmToCm = value => {
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.round(n) / 10 : value;
+  };
+  const asCm = (value, fromMillimeter, threshold) => {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return value;
+    return fromMillimeter || n > threshold ? Math.round(n) / 10 : n;
+  };
+
+  function pulleysToInquiryCm(pulleys, fromMillimeter) {
+    const src = pulleys && typeof pulleys === 'object' ? pulleys : {};
+    const list = Array.isArray(src.list) ? src.list : [];
+    return normalizeInquiryPulleys({
+      npr: src.npr,
+      list: list.map(row => ({
+        material: row.material,
+        diameter: asCm(row.diameter, fromMillimeter, 100),
+        count: row.count
+      }))
+    });
+  }
+
+  function doorsToInquiryCm(doors, fromMillimeter) {
+    if (!Array.isArray(doors) || !doors.length) return normalizeInquiryDoors(DOOR_DEFAULTS);
+    return normalizeInquiryDoors(doors.map(row => ({
+      active: row.active,
+      type: row.type,
+      width: asCm(row.width, fromMillimeter, 300),
+      dd: asCm(row.dd, fromMillimeter, 25)
+    })));
+  }
+
   function defaultInquiry(specs) {
     const src = specs || DEFAULT_SPECS;
     const lift = src.lift || DEFAULT_SPECS.lift;
@@ -230,21 +272,21 @@
       width: 150,
       depth: 150,
       stops: 6,
-      cabinDepth: Number(lift.dx) || DEFAULT_SPECS.lift.dx,
-      cabinWidth: Number(lift.dy) || DEFAULT_SPECS.lift.dy,
-      typeMode: 'package',
+      cabinDepth: mmToCm(Number(lift.dx) || DEFAULT_SPECS.lift.dx),
+      cabinWidth: mmToCm(Number(lift.dy) || DEFAULT_SPECS.lift.dy),
+      typeMode: 'custom',
       persons: persons,
       q: Number.isFinite(liftQ) && liftQ >= persons * 75 ? liftQ : persons * 75,
       speed: VCAR_OPTIONS.includes(fallbackSpeed) ? fallbackSpeed : Number(DEFAULT_SPECS.lift.vcar),
-      systemType: 'traction',
+      systemType: 'geared',
       landingDoor: 'auto',
       suspension: 2,
-      bracketSpacing: Number(rail.l) || DEFAULT_SPECS.rail.l,
-      karaSling: false,
-      cwtSafetyGear: false,
+      bracketSpacing: mmToCm(Number(rail.l) || DEFAULT_SPECS.rail.l),
+      machineRoom: true,
       rows: buildInquiryRows(6),
-      pulleys: clone(src.pulleys || PULLEY_DEFAULTS),
-      doors: clone(src.doors || DOOR_DEFAULTS)
+      pulleys: pulleysToInquiryCm(src.pulleys, true),
+      doors: doorsToInquiryCm(src.doors, true),
+      unitVersion: INQUIRY_UNIT_VERSION
     };
   }
 
@@ -256,6 +298,7 @@
       brand: '',
       qty: 1,
       note: '',
+      locked: true,
       attrs: defaultGoodsAttrs(seed.category, specs)
     }));
   }
@@ -318,16 +361,33 @@
 
   // داده‌های قدیمی: «تعداد دستگاه مشابه» و «ظرفیت انتخابی» حذف شده‌اند؛ کاربری، ابعاد کابین، سرعت نامی و تعداد مسافر
   // و همچنین مشخصات فلکه‌ها و درهای کابین از محاسبات استاندارد خوانده می‌شوند و بازشوی جلو برای همهٔ توقف‌ها پیش‌فرض است.
+  // همهٔ ابعاد این فرم بر حسب سانتی‌متر است؛ نسخه‌های قبلی ابعاد کابین، براکت، درها و فلکه‌ها را میلی‌متر ذخیره می‌کردند.
   function migrateInquiry(inquiry, specs) {
     const src = specs || {};
     const lift = src.lift || {};
     delete inquiry.units;
     delete inquiry.capacityMode;
+    const legacyUnits = Number(inquiry.unitVersion) !== INQUIRY_UNIT_VERSION;
     if (!LIFT_TYPES.some(([key]) => key === inquiry.liftType)) {
       inquiry.liftType = LIFT_TYPES.some(([key]) => key === lift.type) ? lift.type : 'مسافری';
     }
-    if (!Number.isFinite(Number(inquiry.cabinDepth))) inquiry.cabinDepth = Number(lift.dx) || DEFAULT_SPECS.lift.dx;
-    if (!Number.isFinite(Number(inquiry.cabinWidth))) inquiry.cabinWidth = Number(lift.dy) || DEFAULT_SPECS.lift.dy;
+    const legacySystems = { traction: 'geared', mrl: 'gearless', hydraulic: 'geared' };
+    if (legacySystems[inquiry.systemType]) inquiry.systemType = legacySystems[inquiry.systemType];
+    if (!SYSTEM_TYPE_KEYS.includes(inquiry.systemType)) inquiry.systemType = 'geared';
+    const legacyDoors = { 'semi-auto': 'auto', manual: 'hinged' };
+    if (legacyDoors[inquiry.landingDoor]) inquiry.landingDoor = legacyDoors[inquiry.landingDoor];
+    if (!LANDING_DOOR_TYPES.some(([key]) => key === inquiry.landingDoor)) inquiry.landingDoor = 'auto';
+    if (inquiry.typeMode !== 'package' && inquiry.typeMode !== 'custom') inquiry.typeMode = 'custom';
+    if (typeof inquiry.machineRoom !== 'boolean') inquiry.machineRoom = true;
+
+    const hasCabinDepth = inquiry.cabinDepth !== '' && inquiry.cabinDepth !== undefined && inquiry.cabinDepth !== null && Number.isFinite(Number(inquiry.cabinDepth));
+    inquiry.cabinDepth = hasCabinDepth
+      ? asCm(inquiry.cabinDepth, false, legacyUnits ? 300 : Infinity)
+      : mmToCm(Number(lift.dx) || DEFAULT_SPECS.lift.dx);
+    const hasCabinWidth = inquiry.cabinWidth !== '' && inquiry.cabinWidth !== undefined && inquiry.cabinWidth !== null && Number.isFinite(Number(inquiry.cabinWidth));
+    inquiry.cabinWidth = hasCabinWidth
+      ? asCm(inquiry.cabinWidth, false, legacyUnits ? 300 : Infinity)
+      : mmToCm(Number(lift.dy) || DEFAULT_SPECS.lift.dy);
     if (!Number.isFinite(Number(inquiry.persons)) || Number(inquiry.persons) < 1) {
       inquiry.persons = Number(lift.persons) || DEFAULT_SPECS.lift.persons;
     }
@@ -347,9 +407,17 @@
         inquiry.speed = VCAR_OPTIONS.includes(fromSpecs) ? fromSpecs : Number(DEFAULT_SPECS.lift.vcar);
       }
     }
-    if (!Number.isFinite(Number(inquiry.bracketSpacing))) inquiry.bracketSpacing = Number((src.rail || {}).l) || DEFAULT_SPECS.rail.l;
-    inquiry.pulleys = normalizeInquiryPulleys(inquiry.pulleys || src.pulleys);
-    inquiry.doors = normalizeInquiryDoors(inquiry.doors || src.doors);
+    const hasBracket = inquiry.bracketSpacing !== '' && inquiry.bracketSpacing !== undefined && inquiry.bracketSpacing !== null && Number.isFinite(Number(inquiry.bracketSpacing));
+    inquiry.bracketSpacing = hasBracket
+      ? asCm(inquiry.bracketSpacing, false, legacyUnits ? 500 : Infinity)
+      : mmToCm(Number((src.rail || {}).l) || DEFAULT_SPECS.rail.l);
+
+    const doorsFromSpecs = !Array.isArray(inquiry.doors);
+    inquiry.doors = doorsToInquiryCm(inquiry.doors || src.doors, legacyUnits || doorsFromSpecs);
+    const pulleysFromSpecs = !inquiry.pulleys || !Array.isArray(inquiry.pulleys.list);
+    inquiry.pulleys = pulleysToInquiryCm(inquiry.pulleys || src.pulleys, legacyUnits || pulleysFromSpecs);
+    inquiry.unitVersion = INQUIRY_UNIT_VERSION;
+
     if (!Array.isArray(inquiry.rows)) return;
     const floors = inquiry.rows.filter(row => row.index > 0);
     const legacyDefaultRows = floors.length > 0 && floors.every(row =>
@@ -359,8 +427,28 @@
 
   function migrateGoods(elevator) {
     const specs = elevator.specs || DEFAULT_SPECS;
+    const inquiry = elevator.inquiry || {};
+    const lift = specs.lift || {};
     const validKeys = GOODS_CATEGORIES.map(pair => pair[0]);
-    const goods = (Array.isArray(elevator.goods) ? elevator.goods : []).filter(item => item && typeof item === 'object');
+    let goods = (Array.isArray(elevator.goods) ? elevator.goods : []).filter(item => item && typeof item === 'object');
+
+    // دادهٔ قدیمی: مشخصات فلکه کشش کالای جداگانه بود؛ اکنون داخل کالای «موتور» ادغام می‌شود.
+    const sheaveItems = goods.filter(item => item.category === 'tractionSheave');
+    if (sheaveItems.length) {
+      let motorItem = goods.find(item => item.category === 'motor');
+      if (!motorItem) {
+        motorItem = { id: uid('gd'), category: 'motor', title: 'موتور و فلکه کشش', brand: '', qty: 1, note: '', attrs: {} };
+        goods.unshift(motorItem);
+      }
+      motorItem.attrs = motorItem.attrs || {};
+      sheaveItems.forEach(sheave => {
+        Object.keys(sheave.attrs || {}).forEach(key => {
+          if (motorItem.attrs[key] === undefined || motorItem.attrs[key] === '') motorItem.attrs[key] = sheave.attrs[key];
+        });
+      });
+      goods = goods.filter(item => item.category !== 'tractionSheave');
+    }
+
     goods.forEach(item => {
       if (!item.id) item.id = uid('gd');
       const legacyKey = LEGACY_GOODS_CATEGORIES[item.category];
@@ -373,16 +461,22 @@
           if (fallback !== undefined && fallback !== null) item.attrs[field.key] = fallback;
         }
       });
+      if (item.category === 'cabin') {
+        if (item.attrs.karaSling === undefined) item.attrs.karaSling = Boolean(inquiry.karaSling !== undefined ? inquiry.karaSling : lift.karaSling);
+        if (item.attrs.cwtSafetyGear === undefined) item.attrs.cwtSafetyGear = Boolean(inquiry.cwtSafetyGear !== undefined ? inquiry.cwtSafetyGear : lift.cwtSafetyGear);
+      }
       if (item.title === undefined || item.title === null) item.title = '';
       if (item.brand === undefined || item.brand === null) item.brand = '';
       if (item.note === undefined || item.note === null) item.note = '';
       item.qty = Math.max(1, Number(item.qty) || 1);
     });
-    elevator.goods = goods;
-    if (!elevator.goodsV2 || elevator.goodsSeedVersion !== 2) {
-      GOODS_SPEC_ITEMS.forEach(seed => {
-        if (goods.some(item => item.category === seed.category)) return;
-        goods.push({
+
+    // کالاهای دارای فیلد محاسبهٔ استاندارد همیشه باید موجود و غیرقابل حذف باشند.
+    GOODS_SPEC_ITEMS.forEach(seed => {
+      let item = goods.find(good => good.category === seed.category && good.locked);
+      if (!item) item = goods.find(good => good.category === seed.category);
+      if (!item) {
+        item = {
           id: uid('gd'),
           category: seed.category,
           title: seed.title,
@@ -390,11 +484,21 @@
           qty: 1,
           note: '',
           attrs: defaultGoodsAttrs(seed.category, specs)
-        });
-      });
-      elevator.goodsV2 = true;
-      elevator.goodsSeedVersion = 2;
-    }
+        };
+        if (seed.category === 'cabin') {
+          if (item.attrs.karaSling === undefined) item.attrs.karaSling = Boolean(inquiry.karaSling !== undefined ? inquiry.karaSling : lift.karaSling);
+          if (item.attrs.cwtSafetyGear === undefined) item.attrs.cwtSafetyGear = Boolean(inquiry.cwtSafetyGear !== undefined ? inquiry.cwtSafetyGear : lift.cwtSafetyGear);
+        }
+        goods.push(item);
+      }
+      item.locked = true;
+      const oldTitle = GOODS_SEED_TITLE_RENAMES[seed.category];
+      if (!item.title || (oldTitle && item.title === oldTitle)) item.title = seed.title;
+    });
+
+    elevator.goods = goods;
+    elevator.goodsV2 = true;
+    elevator.goodsSeedVersion = 3;
     return goods;
   }
 
@@ -430,6 +534,9 @@
     SUSPENSIONS: SUSPENSIONS,
     GOODS_CATEGORIES: GOODS_CATEGORIES,
     GOODS_FIELDS: GOODS_FIELDS,
+    GOODS_SPEC_ITEMS: GOODS_SPEC_ITEMS,
+    REQUIRED_GOODS_CATEGORIES: REQUIRED_GOODS_CATEGORIES,
+    SYSTEM_TYPE_KEYS: SYSTEM_TYPE_KEYS,
     PULLEY_MATERIALS: PULLEY_MATERIALS,
     PULLEY_DIAMETERS: PULLEY_DIAMETERS,
     PULLEY_COUNTS: PULLEY_COUNTS,
@@ -441,6 +548,14 @@
   hub.labelOf = function (pairs, key) {
     const found = (pairs || []).find(pair => String(pair[0]) === String(key));
     return found ? found[1] : String(key === undefined || key === null ? '' : key);
+  };
+  // گزینه‌ها با پرچم true در خانهٔ سوم غیرفعال (به‌زودی) نمایش داده می‌شوند.
+  hub.optionsHtml = function (pairs, value) {
+    return (pairs || []).map(pair => {
+      const selected = String(pair[0]) === String(value) ? ' selected' : '';
+      const disabled = pair[2] === true ? ' disabled' : '';
+      return `<option value="${hub.escapeHtml(pair[0])}"${selected}${disabled}>${hub.escapeHtml(pair[1])}</option>`;
+    }).join('');
   };
   hub.buildInquiryRows = buildInquiryRows;
   hub.defaultInquiry = defaultInquiry;
@@ -557,6 +672,41 @@
   };
 
   // ===== آسانسورها =====
+  function setElevatorProject(elevatorId, projectId) {
+    hub.data.projects.forEach(project => {
+      if (project.id === projectId) {
+        if (!(project.elevatorIds || []).includes(elevatorId)) {
+          project.elevatorIds = (project.elevatorIds || []).concat(elevatorId);
+          project.updatedAt = Date.now();
+        }
+      } else if (Array.isArray(project.elevatorIds)) {
+        project.elevatorIds = project.elevatorIds.filter(id => id !== elevatorId);
+      }
+    });
+  }
+
+  hub.assignElevatorToProject = function (id, projectId) {
+    if (!hub.getElevator(id)) return;
+    setElevatorProject(id, projectId || null);
+    persist();
+    emit('elevator:project');
+  };
+
+  // اتصال یک پروژه به قرارداد (هر پروژه فقط عضو یک قرارداد است)؛ contractId خالی یعنی بدون قرارداد.
+  hub.setProjectContract = function (projectId, contractId) {
+    if (!hub.getProject(projectId)) return;
+    detachProjects([projectId], contractId || null);
+    if (contractId) {
+      const contract = hub.getContract(contractId);
+      if (contract) {
+        contract.projectIds = (contract.projectIds || []).filter(id => id !== projectId).concat(projectId);
+        contract.updatedAt = Date.now();
+      }
+    }
+    persist();
+    emit('contract:update');
+  };
+
   hub.createElevator = function (info) {
     const now = Date.now();
     const specs = clone(defaultSpecs || (typeof AppState !== 'undefined' && AppState.snapshot ? AppState.snapshot() : {}));
@@ -570,12 +720,14 @@
       inquiry: defaultInquiry(specs),
       goods: defaultGoods(specs),
       goodsV2: true,
+      goodsSeedVersion: 3,
       commitments: defaultCommitments(),
       projectStages: defaultProjectStages(),
       createdAt: now,
       updatedAt: now
     };
     hub.data.elevators.push(elevator);
+    if (info && info.projectId) setElevatorProject(elevator.id, info.projectId);
     persist();
     emit('elevator:create');
     return elevator.id;
@@ -592,26 +744,35 @@
     }
     return candidate;
   }
+  hub.copyNameFor = copyNameFor;
 
-  // کپی آسانسور: همهٔ تب‌ها (قرارداد نه، پروژه بله) با همان مشخصات؛ آسانسور جدید به همان پروژه اضافه می‌شود.
-  hub.copyElevator = function (id) {
+  // کپی آسانسور: همهٔ تب‌ها و مشخصات با همان مقادیر کپی می‌شود؛ در صورت ارسال info
+  // (نام، کد، موقعیت، توضیحات و پروژهٔ مقصد) مقادیر فرم اطلاعات آسانسور روی نسخه اعمال می‌شود.
+  hub.copyElevator = function (id, info) {
     const source = hub.getElevator(id);
     if (!source) return null;
     const now = Date.now();
     const copy = clone(source);
     copy.id = uid('el');
-    copy.name = copyNameFor(source.name);
+    copy.name = (info && String(info.name || '').trim()) || copyNameFor(source.name);
+    ['code', 'location', 'note'].forEach(key => {
+      if (info && info[key] !== undefined) copy[key] = info[key];
+    });
     copy.createdAt = now;
     copy.updatedAt = now;
     (copy.goods || []).forEach(item => { item.id = uid('gd'); });
     (copy.commitments || []).forEach(item => { item.id = uid('cm'); });
     hub.data.elevators.push(copy);
-    hub.data.projects.forEach(project => {
-      if (!(project.elevatorIds || []).includes(copy.id) && (project.elevatorIds || []).includes(id)) {
-        project.elevatorIds.push(copy.id);
-        project.updatedAt = now;
-      }
-    });
+    if (info && info.projectId !== undefined) {
+      setElevatorProject(copy.id, info.projectId || null);
+    } else {
+      hub.data.projects.forEach(project => {
+        if (!(project.elevatorIds || []).includes(copy.id) && (project.elevatorIds || []).includes(id)) {
+          project.elevatorIds.push(copy.id);
+          project.updatedAt = now;
+        }
+      });
+    }
     persist();
     emit('elevator:copy');
     return copy.id;
@@ -623,6 +784,7 @@
     ['name', 'code', 'location', 'note'].forEach(key => {
       if (patch && patch[key] !== undefined) elevator[key] = patch[key];
     });
+    if (patch && patch.projectId !== undefined) setElevatorProject(id, patch.projectId || null);
     elevator.updatedAt = Date.now();
     persist();
     emit('elevator:info');

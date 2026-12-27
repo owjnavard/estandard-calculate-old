@@ -31,7 +31,9 @@ const AppState = {
     vcar: 1.6,
     guideShoeType: 'لغزشی با روغن',
     oh: 3700,
-    pitDepth: 1400
+    pitDepth: 1400,
+    karaSling: false,
+    cwtSafetyGear: false
   },
 
   // ===== موتور و فلکه کشش =====
