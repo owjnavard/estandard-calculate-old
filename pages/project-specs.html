@@ -1142,7 +1142,7 @@
     <table class="sub-table">
       <thead>
         <tr>
-          <th style="width:50px;">فعال <button type="button" class="info-btn table-info" data-table-help="برای منظور کردن این در در مساحت مفید کابین، آن را فعال کنید."><span class="ic" data-icon="info-i" aria-hidden="true"></span></button></th>
+          <th style="width:50px;">فعال <button type="button" class="info-btn table-info" data-table-help="فعال بودن هر درب به‌صورت خودکار از جهت‌های بازشوی جدول توقف‌ها در تب «مشخصات آسانسور» تعیین می‌شود."><span class="ic" data-icon="info-i" aria-hidden="true"></span></button></th>
           <th style="width:130px;">موقعیت</th>
           <th>نوع در <button type="button" class="info-btn table-info" data-table-help="نوع بازشوی این در کابین را از فهرست انتخاب کنید."><span class="ic" data-icon="info-i" aria-hidden="true"></span></button></th>
           <th style="width:120px;">عرض بازشو (mm) <button type="button" class="info-btn table-info" data-table-help="برای محاسبه مساحت جلوی آستانه، در را فعال و عرض بازشوی آن را بر حسب میلی‌متر وارد کنید."><span class="ic" data-icon="info-i" aria-hidden="true"></span></button></th>
@@ -1152,8 +1152,9 @@
       <tbody id="doorsTbody"></tbody>
     </table>
   </div>
+  <p class="form-hint" style="margin-top:8px;">فعال بودن هر درب به‌صورت خودکار از جهت‌های بازشوی «جدول توقف‌ها» در تب «مشخصات آسانسور» تعیین می‌شود؛ برای فعال یا غیرفعال کردن درب، جهت بازشو را در آن جدول تغییر دهید.</p>
   <div id="doorLimitMsg" style="display:none;" class="note-card danger">
-    <span class="ic" data-icon="triangle-alert" aria-hidden="true"></span>حداکثر ۳ درب به‌صورت هم‌زمان مجاز است. برای فعال‌سازی درب چهارم، یکی از درب‌های دیگر را غیرفعال کنید.
+    <span class="ic" data-icon="triangle-alert" aria-hidden="true"></span>حداکثر ۳ درب به‌صورت هم‌زمان مجاز است؛ برای فعال کردن درب چهارم، یکی از جهت‌های بازشو را در جدول توقف‌ها بردارید.
   </div>
 </div>
 
@@ -1233,7 +1234,7 @@ function buildDoorsTable() {
       `<option value="${k}" ${k === d.type ? 'selected' : ''}>${DOOR_TYPES[k].name}</option>`
     ).join('');
     tr.innerHTML = `
-      <td><input type="checkbox" id="door${i}on" ${d.active ? 'checked' : ''}></td>
+      <td><input type="checkbox" id="door${i}on" ${d.active ? 'checked' : ''} disabled aria-label="فعال بودن ${d.position} — خودکار از جدول توقف‌ها" title="این تیک از جهت‌های بازشوی جدول توقف‌ها تعیین می‌شود"></td>
       <td style="font-size:11px; font-weight:700;">${d.position}</td>
       <td>
         <select id="door${i}Type" ${d.active ? '' : 'disabled'}>
@@ -1246,17 +1247,6 @@ function buildDoorsTable() {
     doorsTbody.appendChild(tr);
   });
   for (let i = 1; i <= 4; i++) {
-    document.getElementById('door' + i + 'on').addEventListener('change', (e) => {
-      const activeCount = [1,2,3,4].filter(k => document.getElementById('door' + k + 'on').checked).length;
-      if (e.target.checked && activeCount > 3) {
-        e.target.checked = false;
-        document.getElementById('doorLimitMsg').style.display = 'block';
-        return;
-      }
-      updateDoorStates();
-      AppState.doors[i-1].active = e.target.checked;
-      AppState.set('doors', AppState.doors);
-    });
     document.getElementById('door' + i + 'Type').addEventListener('change', (e) => {
       AppState.doors[i-1].type = e.target.value;
       AppState.set('doors', AppState.doors);

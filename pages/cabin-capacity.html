@@ -121,8 +121,9 @@
         <tbody id="doorsTbody"></tbody>
       </table>
     </div>
+    <p class="form-hint" style="margin-top:8px;">فعال بودن هر درب به‌صورت خودکار از جهت‌های بازشوی «جدول توقف‌ها» در تب «مشخصات آسانسور» تعیین می‌شود؛ برای فعال یا غیرفعال کردن درب، جهت بازشو را در آن جدول تغییر دهید.</p>
     <div id="doorLimitMsg" style="display:none;" class="note-card danger">
-      <span class="ic" data-icon="triangle-alert" aria-hidden="true"></span>حداکثر ۳ درب به‌صورت هم‌زمان مجاز است. برای فعال‌سازی درب چهارم، یکی از درب‌های دیگر را غیرفعال کنید.
+      <span class="ic" data-icon="triangle-alert" aria-hidden="true"></span>حداکثر ۳ درب به‌صورت هم‌زمان مجاز است؛ برای فعال کردن درب چهارم، یکی از جهت‌های بازشو را در جدول توقف‌ها بردارید.
     </div>
   </div>
 
@@ -367,7 +368,7 @@ function buildDoorsTable() {
       `<option value="${k}" ${k === d.type ? 'selected' : ''}>${DOOR_TYPES[k].name}</option>`
     ).join('');
     tr.innerHTML = `
-      <td><input type="checkbox" id="door${i}on" ${d.active ? 'checked' : ''} style="width:18px; height:18px; accent-color:var(--gold); cursor:pointer;"></td>
+      <td><input type="checkbox" id="door${i}on" ${d.active ? 'checked' : ''} disabled aria-label="فعال بودن ${d.position} — خودکار از جدول توقف‌ها" title="این تیک از جهت‌های بازشوی جدول توقف‌ها تعیین می‌شود" style="width:18px; height:18px; accent-color:var(--gold);"></td>
       <td style="font-size:12px; font-weight:700;">${d.position}</td>
       <td>
         <select id="door${i}Type" ${d.active ? '' : 'disabled'} style="width:100%; padding:6px; border:2px solid var(--gray-border); border-radius:6px; font-size:12px;">
@@ -384,17 +385,6 @@ function buildDoorsTable() {
     doorsTbody.appendChild(tr);
   });
   for (let i = 1; i <= 4; i++) {
-    document.getElementById('door' + i + 'on').addEventListener('change', (e) => {
-      var activeCount = [1,2,3,4].filter(k => document.getElementById('door' + k + 'on').checked).length;
-      if (e.target.checked && activeCount > 3) {
-        e.target.checked = false;
-        document.getElementById('doorLimitMsg').style.display = 'block';
-        return;
-      }
-      updateDoorStates();
-      AppState.doors[i-1].active = e.target.checked;
-      AppState.set('doors', AppState.doors);
-    });
     document.getElementById('door' + i + 'Type').addEventListener('change', (e) => {
       AppState.doors[i-1].type = e.target.value;
       AppState.set('doors', AppState.doors);
