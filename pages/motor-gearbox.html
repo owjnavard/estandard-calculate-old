@@ -261,6 +261,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('inNpulley').readOnly = true;
   }
   calculateMotor();
+  if (typeof window.mountCalcReturnBar === 'function') window.mountCalcReturnBar();
 });
 </script>
 

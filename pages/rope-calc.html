@@ -488,6 +488,7 @@ window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('inFsrmin').readOnly = true;
   }
   calculateRope();
+  if (typeof window.mountCalcReturnBar === 'function') window.mountCalcReturnBar();
 });
 </script>
 

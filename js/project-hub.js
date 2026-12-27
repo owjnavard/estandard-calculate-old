@@ -7,7 +7,7 @@
   const STORAGE_KEY = 'owj.projectHub.v1';
 
   const hub = {
-    data: { elevators: [], projects: [], contracts: [], activeProjectId: null },
+    data: { elevators: [], projects: [], contracts: [], activeProjectId: null, ui: { goodsView: 'card' } },
     activeElevatorId: null,
     activeProjectId: null,
     currentPageId: null,
@@ -117,8 +117,6 @@
       { key: 'grooveHardened', label: 'سخت‌کاری شیار', type: 'checkbox', spec: 'motor.grooveHardened' },
       { key: 'beta', label: 'زاویه زیر برش', type: 'select', options: BETA_OPTIONS, spec: 'motor.beta', numeric: true, unit: '°' },
       { key: 'dt', label: 'قطر فلکه کشش موتور', type: 'number', min: 100, max: 2000, step: 10, spec: 'motor.dt', unit: 'mm' },
-      { key: 'ropeAlpha', label: 'زاویه پیچش طناب‌ها روی فلکه کشش', type: 'number', min: 1, max: 720, step: 1, spec: 'rope.alpha', unit: 'درجه' },
-      { key: 'alphaManual', label: 'محاسبه دستی زاویه پیچش طناب', type: 'checkbox', spec: 'motor.alphaManual' },
       { key: 'dr', label: 'قطر سیم بکسل', type: 'select', options: ROPE_DIAMETERS, spec: 'rope.dr', numeric: true, unit: 'mm' },
       { key: 'nt', label: 'تعداد طناب‌های تعلیق', type: 'select', options: ROPE_COUNTS, spec: 'rope.nt', numeric: true },
       { key: 'r', label: 'ضریب طناب‌بندی', type: 'select', options: SUSPENSION_FACTORS, spec: 'rope.r', numeric: true },
@@ -789,7 +787,8 @@
       elevators: list(data.elevators),
       projects: list(data.projects),
       contracts: list(data.contracts),
-      activeProjectId: typeof data.activeProjectId === 'string' ? data.activeProjectId : null
+      activeProjectId: typeof data.activeProjectId === 'string' ? data.activeProjectId : null,
+      ui: { goodsView: data.ui && data.ui.goodsView === 'list' ? 'list' : 'card' }
     };
   }
 
@@ -810,6 +809,16 @@
       console.warn('[ProjectHub] ذخیره‌سازی در مرورگر ممکن نشد.', err);
     }
   }
+
+  hub.getGoodsView = function () {
+    return hub.data.ui && hub.data.ui.goodsView === 'list' ? 'list' : 'card';
+  };
+
+  hub.setGoodsView = function (view) {
+    hub.data.ui = hub.data.ui || {};
+    hub.data.ui.goodsView = view === 'list' ? 'list' : 'card';
+    persist();
+  };
 
   function emit(reason) {
     hub._listeners.slice().forEach(fn => {
