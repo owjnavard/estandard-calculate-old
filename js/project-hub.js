@@ -240,6 +240,55 @@
     // فقط برای سازگاری با دادهٔ قدیمی؛ در نسخهٔ جدید مشخصات فلکه کشش داخل کالای «موتور» ادغام شده است.
     tractionSheave: []
   };
+  // قاعدهٔ ظرفیت کابین: ظرفیت بار نامی حداقل ۷۵ برابر ظرفیت تعداد مسافر است و تغییر هر فیلد، فیلد دیگر را هم‌گام می‌کند.
+  const CAPACITY_MIN_PER_PERSON = 75;
+  const CAPACITY_MAX_PERSONS = 50;
+  const CAPACITY_MAX_LOAD = 10000;
+
+  function capacityNumber(value) {
+    if (value === '' || value === null || value === undefined) return NaN;
+    return Number(value);
+  }
+
+  function clampCapacityPersons(value, fallback) {
+    const n = capacityNumber(value);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.max(1, Math.min(CAPACITY_MAX_PERSONS, Math.round(n)));
+  }
+
+  // حداقل بار نامی را برقرار می‌کند بدون اینکه بار بزرگ‌تر از حداقل را کم کند.
+  function normalizeCabinCapacity(attrs) {
+    const target = attrs && typeof attrs === 'object' ? attrs : {};
+    const persons = clampCapacityPersons(target.persons, 1);
+    const minLoad = persons * CAPACITY_MIN_PER_PERSON;
+    const storedLoad = capacityNumber(target.q);
+    const load = Number.isFinite(storedLoad)
+      ? Math.max(minLoad, Math.min(CAPACITY_MAX_LOAD, Math.round(storedLoad)))
+      : minLoad;
+    target.persons = persons;
+    target.q = load;
+    return target;
+  }
+
+  // changedKey='persons': بار نامی = ۷۵ × مسافر | changedKey='q': مسافر = floor(بار نامی ÷ ۷۵)
+  function syncCabinCapacity(attrs, changedKey) {
+    const target = attrs && typeof attrs === 'object' ? attrs : {};
+    const personsBefore = clampCapacityPersons(target.persons, 1);
+    if (changedKey === 'q') {
+      const storedLoad = capacityNumber(target.q);
+      const load = Number.isFinite(storedLoad)
+        ? Math.max(CAPACITY_MIN_PER_PERSON, Math.min(CAPACITY_MAX_LOAD, Math.round(storedLoad)))
+        : personsBefore * CAPACITY_MIN_PER_PERSON;
+      const persons = Math.max(1, Math.min(CAPACITY_MAX_PERSONS, Math.floor(load / CAPACITY_MIN_PER_PERSON)));
+      target.persons = persons;
+      target.q = load;
+      return { persons: persons, q: load, personsBefore: personsBefore, personsChanged: persons !== personsBefore };
+    }
+    const load = Math.min(CAPACITY_MAX_LOAD, personsBefore * CAPACITY_MIN_PER_PERSON);
+    target.persons = personsBefore;
+    target.q = load;
+    return { persons: personsBefore, q: load, personsBefore: personsBefore, personsChanged: false };
+  }
   const GOODS_SPEC_ITEMS = [
     { category: 'motor', title: 'موتور و فلکه کشش' },
     { category: 'rope', title: 'سیم بکسل' },
@@ -336,6 +385,7 @@
       const value = readSpecPath(specs || DEFAULT_SPECS, field.spec);
       if (value !== undefined && value !== null) attrs[field.key] = value;
     });
+    if (category === 'cabin') normalizeCabinCapacity(attrs);
     return attrs;
   }
 
@@ -627,6 +677,7 @@
       if (item.category === 'cabin') {
         if (item.attrs.karaSling === undefined) item.attrs.karaSling = Boolean(inquiry.karaSling !== undefined ? inquiry.karaSling : lift.karaSling);
         if (item.attrs.cwtSafetyGear === undefined) item.attrs.cwtSafetyGear = Boolean(inquiry.cwtSafetyGear !== undefined ? inquiry.cwtSafetyGear : lift.cwtSafetyGear);
+        normalizeCabinCapacity(item.attrs);
       }
       if (item.title === undefined || item.title === null) item.title = '';
       if (item.brand === undefined || item.brand === null) item.brand = '';
@@ -724,6 +775,8 @@
   hub.defaultInquiry = defaultInquiry;
   hub.defaultGoodsAttrs = defaultGoodsAttrs;
   hub.syncInquiryDoors = syncInquiryDoors;
+  hub.normalizeCabinCapacity = normalizeCabinCapacity;
+  hub.syncCabinCapacity = syncCabinCapacity;
 
   function normalize(raw) {
     const data = raw && typeof raw === 'object' ? raw : {};
@@ -1223,8 +1276,15 @@
     }
     inquiry.cabinDepth = mm(Number(lift.dx) || inquiry.cabinDepth) || inquiry.cabinDepth;
     inquiry.cabinWidth = mm(Number(lift.dy) || inquiry.cabinWidth) || inquiry.cabinWidth;
-    if (Number.isFinite(Number(lift.persons)) && Number(lift.persons) >= 1) inquiry.persons = Math.round(Number(lift.persons));
-    if (Number.isFinite(Number(lift.q)) && Number(lift.q) >= 75) inquiry.q = Math.round(Number(lift.q));
+    if (Number.isFinite(Number(lift.persons)) && Number(lift.persons) >= 1) {
+      inquiry.persons = Math.max(1, Math.min(CAPACITY_MAX_PERSONS, Math.round(Number(lift.persons))));
+    }
+    const minInquiryLoad = Math.max(1, Number(inquiry.persons) || 1) * CAPACITY_MIN_PER_PERSON;
+    if (Number.isFinite(Number(lift.q)) && Number(lift.q) >= 75) {
+      inquiry.q = Math.min(CAPACITY_MAX_LOAD, Math.max(Math.round(Number(lift.q)), minInquiryLoad));
+    } else {
+      inquiry.q = Math.min(CAPACITY_MAX_LOAD, Math.max(Number(inquiry.q) || minInquiryLoad, minInquiryLoad));
+    }
     const speed = Number(lift.vcar);
     if (VCAR_OPTIONS.includes(speed)) inquiry.speed = speed;
     if (typeof lift.machineRoom === 'boolean') inquiry.machineRoom = lift.machineRoom;
@@ -1263,6 +1323,7 @@
         const value = readSpecPath(specs, field.spec);
         if (value !== undefined && value !== null) item.attrs[field.key] = value;
       });
+      if (item.category === 'cabin') normalizeCabinCapacity(item.attrs);
     });
   }
 

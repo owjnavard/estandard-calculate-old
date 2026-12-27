@@ -324,15 +324,20 @@
     if (Number.isFinite(width) && width >= 500 && width <= 5000) iq.cabinWidth = width;
     const persons = Math.round(Number(cabin.persons));
     if (Number.isFinite(persons) && persons >= 1) iq.persons = Math.max(1, Math.min(50, persons));
-    const load = Math.round(Number(cabin.q));
-    if (Number.isFinite(load) && load >= 75) iq.q = Math.min(10000, load);
+    const minLoad = Math.max(1, Number(iq.persons) || 1) * 75;
+    const goodsLoad = Math.round(Number(cabin.q));
+    const currentLoad = Number(iq.q);
+    const fallbackLoad = Number.isFinite(currentLoad) && currentLoad >= 75 ? currentLoad : minLoad;
+    const load = Number.isFinite(goodsLoad) && goodsLoad >= 75 ? goodsLoad : fallbackLoad;
+    iq.q = Math.min(10000, Math.max(load, minLoad));
   }
 
-  function qCapacityHint() {
+  function qCapacityHint(message) {
+    if (message) return `${message} — ${GOODS_SPEC_HINTS.cabin}`;
     return `حداقل مجاز: ${fa(Number(iq.persons) * 75)} کیلوگرم (۷۵ × ${fa(iq.persons)} نفر) — ${GOODS_SPEC_HINTS.cabin}`;
   }
 
-  function refreshLockedSpecFields() {
+  function refreshLockedSpecFields(message) {
     applyGoodsToInquiry();
     const setValue = (id, value) => {
       const el = document.getElementById(id);
@@ -345,7 +350,7 @@
     setValue('iqSuspension', iq.suspension);
     setValue('iqSpeed', iq.speed);
     const qHint = document.getElementById('iqQHint');
-    if (qHint) qHint.textContent = qCapacityHint();
+    if (qHint) qHint.textContent = qCapacityHint(message);
     renderHeader();
   }
 
@@ -1255,6 +1260,12 @@
     return field.unit ? field.label + ' (' + field.unit + ')' : field.label;
   }
 
+  function cabinCapacityHint(item) {
+    const attrs = (item && item.attrs) || {};
+    const persons = Math.max(1, Math.min(50, Math.round(Number(attrs.persons)) || 1));
+    return `ظرفیت بار نامی حداقل ۷۵ برابر ظرفیت تعداد مسافر است؛ برای ${fa(persons)} نفر حداقل ${fa(persons * 75)} کیلوگرم. با تغییر هر فیلد، فیلد دیگر به‌روز می‌شود.`;
+  }
+
   function goodsFieldDisabled(item, field) {
     if (field.readonly) return true;
     const attrs = item.attrs || {};
@@ -1407,6 +1418,15 @@
         statusEl.className = 'goods-calc-status ' + (res ? res.status : 'incomplete');
         statusEl.innerHTML = goodsStatusInner(item.category, item);
       }
+      if (item.category === 'cabin') {
+        const attrs = item.attrs || {};
+        const persons = Math.max(1, Math.min(50, Math.round(Number(attrs.persons)) || 1));
+        const qControl = card.querySelector('[data-goods-attr="q"]');
+        const qRow = qControl ? qControl.closest('.goods-spec-row') : null;
+        if (qRow) qRow.classList.toggle('is-invalid', Number(attrs.q) < persons * 75);
+        const hint = card.querySelector('[data-cabin-capacity-hint]');
+        if (hint) hint.textContent = cabinCapacityHint(item);
+      }
       if (item.category === 'safetyGear') {
         const res = goodsStatusResult('safetyGear', item);
         const checks = (res && res.checks) || [];
@@ -1459,6 +1479,9 @@
         <label class="goods-spec-label" for="${id}">${esc(goodsFieldLabel(field))}:</label>
         <span class="goods-spec-control">${goodsFieldControl(item, idx, field)}</span>
       </div>`);
+      if (item.category === 'cabin' && field.key === 'q') {
+        rows.push(`<p class="form-hint goods-capacity-hint" data-cabin-capacity-hint>${esc(cabinCapacityHint(item))}</p>`);
+      }
     });
     const lockChip = locked
       ? '<span class="chip muted goods-lock-chip" title="کالای دارای فیلد محاسبهٔ استاندارد — قابل حذف نیست"><span class="ic" data-icon="lock" aria-hidden="true"></span>الزامی</span>'
@@ -1563,6 +1586,20 @@
       else value = target.value;
       item.attrs[attrKey] = value;
 
+      let capacityMessage = '';
+      const isCabinCapacity = item.category === 'cabin' && (attrKey === 'persons' || attrKey === 'q');
+      if (isCabinCapacity && event.type === 'change') {
+        const result = hub.syncCabinCapacity(item.attrs, attrKey);
+        const holderEl = target.closest('[data-idx]');
+        const partnerKey = attrKey === 'persons' ? 'q' : 'persons';
+        const partner = holderEl ? holderEl.querySelector(`[data-goods-attr="${partnerKey}"]`) : null;
+        target.value = item.attrs[attrKey];
+        if (partner) partner.value = item.attrs[partnerKey];
+        if (attrKey === 'q' && result.personsChanged) {
+          capacityMessage = `با تغییر ظرفیت بار نامی به ${fa(result.q)} کیلوگرم، تعداد مسافر از ${fa(result.personsBefore)} به ${fa(result.persons)} نفر تغییر کرد.`;
+        }
+      }
+
       if (item.category === 'rope' && attrKey === 'ropeType') {
         if (typeof AppState !== 'undefined' && AppState.set) AppState.set('rope.customMsr', null);
         const info = window.CalcStatus ? window.CalcStatus.ropeInfo(value, item.attrs.ropeDiameter) : null;
@@ -1578,7 +1615,7 @@
       if (item.category === 'motor' && attrKey === 'dr') {
         if (typeof AppState !== 'undefined' && AppState.set) AppState.set('rope.customMsr', null);
       }
-      if (item.category === 'motor' || item.category === 'cabin') refreshLockedSpecFields();
+      if (item.category === 'motor' || item.category === 'cabin') refreshLockedSpecFields(capacityMessage);
       saveInquiry();
     };
     box.addEventListener('input', event => {
