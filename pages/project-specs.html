@@ -1737,9 +1737,24 @@ function saveAll() {
   const committed = projectHub && typeof projectHub.commitCalcDraft === 'function'
     ? projectHub.commitCalcDraft()
     : null;
+  if (committed && committed.needsNewElevator) {
+    // ماژول مستقیم باز شده و آسانسور فعالی نیست: فرم آسانسور جدید نمایش داده می‌شود.
+    status.classList.remove('saved');
+    if (typeof window.openNewElevatorModal === 'function') {
+      window.openNewElevatorModal();
+      status.textContent = 'فرم آسانسور جدید باز شد؛ اطلاعات آسانسور را تکمیل و ثبت کنید.';
+    } else {
+      status.textContent = 'برای ذخیره، اطلاعات آسانسور جدید لازم است.';
+    }
+    return;
+  }
   if (!committed) {
     status.classList.remove('saved');
     status.textContent = 'ذخیره امکان‌پذیر نشد؛ دوباره تلاش کنید.';
+    return;
+  }
+  if (typeof window.applyCalcCommitStatus === 'function') {
+    window.applyCalcCommitStatus(committed);
     return;
   }
   const parts = [];
