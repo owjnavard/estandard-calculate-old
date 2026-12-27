@@ -1158,12 +1158,16 @@
 </div>
 
 <div class="save-bar">
-  <div class="status" id="saveStatus">تغییرات به‌صورت خودکار در State ذخیره می‌شود</div>
+  <div class="status" id="saveStatus">تا دکمهٔ ذخیره زده نشود، تغییرات به پروژه منتقل نمی‌شود</div>
   <button class="btn-gold" style="padding:8px 24px; font-size:13px;" onclick="saveAll()"><span class="ic" data-icon="save" aria-hidden="true"></span>ذخیره</button>
 </div>
 
 <script src="../js/state.js"></script>
 <script>
+// این فرم بخشی از ماژول محاسبات است؛ تا زدن دکمهٔ ذخیره، داده‌ای به پروژه منتقل نمی‌شود.
+if (window.ProjectHub && typeof window.ProjectHub.beginCalcDraft === 'function') {
+  window.ProjectHub.beginCalcDraft();
+}
 // ============================================
 // داده‌های درها
 // ============================================
@@ -1251,15 +1255,19 @@ function buildDoorsTable() {
       }
       updateDoorStates();
       AppState.doors[i-1].active = e.target.checked;
+      AppState.set('doors', AppState.doors);
     });
     document.getElementById('door' + i + 'Type').addEventListener('change', (e) => {
       AppState.doors[i-1].type = e.target.value;
+      AppState.set('doors', AppState.doors);
     });
     document.getElementById('door' + i + 'Width').addEventListener('input', (e) => {
       AppState.doors[i-1].width = +e.target.value;
+      AppState.set('doors', AppState.doors);
     });
     document.getElementById('door' + i + 'DD').addEventListener('input', (e) => {
       AppState.doors[i-1].dd = +e.target.value;
+      AppState.set('doors', AppState.doors);
     });
   }
   updateDoorStates();
@@ -1519,12 +1527,15 @@ document.addEventListener('keydown', event => {
 PULLEY_DATA.forEach((p, idx) => {
   document.getElementById('pulley' + idx + 'Mat').addEventListener('change', e => {
     AppState.pulleys.list[idx].material = e.target.value;
+    AppState.set('pulleys.list', AppState.pulleys.list);
   });
   document.getElementById('pulley' + idx + 'Dia').addEventListener('change', e => {
     AppState.pulleys.list[idx].diameter = +e.target.value;
+    AppState.set('pulleys.list', AppState.pulleys.list);
   });
   document.getElementById('pulley' + idx + 'Count').addEventListener('change', e => {
     AppState.pulleys.list[idx].count = +e.target.value;
+    AppState.set('pulleys.list', AppState.pulleys.list);
   });
 });
 
@@ -1722,12 +1733,25 @@ if (elevatorMount && typeof AppState.subscribe === 'function') {
 
 function saveAll() {
   const status = document.getElementById('saveStatus');
-  status.textContent = '✅ تغییرات با موفقیت ذخیره شد';
+  const projectHub = window.ProjectHub;
+  const committed = projectHub && typeof projectHub.commitCalcDraft === 'function'
+    ? projectHub.commitCalcDraft()
+    : null;
+  if (!committed) {
+    status.classList.remove('saved');
+    status.textContent = 'ذخیره امکان‌پذیر نشد؛ دوباره تلاش کنید.';
+    return;
+  }
+  const parts = [];
+  if (committed.projectCreated) parts.push('پروژهٔ جدید «' + committed.projectName + '» ساخته شد');
+  else parts.push('اطلاعات در پروژهٔ «' + committed.projectName + '» ذخیره شد');
+  if (committed.elevatorCreated) parts.push('آسانسور «' + committed.elevatorName + '» ساخته شد');
+  status.textContent = parts.join(' و ') + '؛ اطلاعات به پروژه منتقل شد.';
   status.classList.add('saved');
   setTimeout(() => {
-    status.textContent = 'تغییرات به‌صورت خودکار در State ذخیره می‌شود';
+    status.textContent = 'تا دکمهٔ ذخیره زده نشود، تغییرات به پروژه منتقل نمی‌شود';
     status.classList.remove('saved');
-  }, 2500);
+  }, 4000);
 }
 </script>
 

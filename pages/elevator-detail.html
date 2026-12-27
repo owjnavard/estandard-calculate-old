@@ -31,11 +31,8 @@
 <div id="elHeader"></div>
 
 <div class="el-tabs" role="tablist" aria-label="تب‌های آسانسور">
-  <button type="button" class="el-tab" role="tab" data-tab="contract">
-    <span class="ic" data-icon="scroll-text" aria-hidden="true"></span>مشخصات قرارداد
-  </button>
-  <button type="button" class="el-tab" role="tab" data-tab="project">
-    <span class="ic" data-icon="folders" aria-hidden="true"></span>مشخصات پروژه
+  <button type="button" class="el-tab" role="tab" data-tab="party">
+    <span class="ic" data-icon="folders" aria-hidden="true"></span>مشخصات قرارداد و پروژه
   </button>
   <button type="button" class="el-tab active" role="tab" data-tab="specs">
     <span class="ic" data-icon="clipboard-list" aria-hidden="true"></span>مشخصات آسانسور
@@ -51,12 +48,9 @@
   </button>
 </div>
 
-<section class="el-panel" data-panel="contract">
-  <div id="elContractInfo"></div>
-</section>
-
-<section class="el-panel" data-panel="project">
+<section class="el-panel" data-panel="party">
   <div id="elProjectInfo"></div>
+  <div id="elContractInfo"></div>
 </section>
 
 <section class="el-panel active" data-panel="specs">
@@ -249,8 +243,12 @@
     return hub.optionsHtml(pairs, value);
   }
   function saveInquiry() {
-    hub.saveElevatorData(elevator.id, el => { el.inquiry = iq; el.goods = elevator.goods; });
-    syncInquiryToSpecs();
+    hub.runSilently(() => syncInquiryToSpecs());
+    hub.saveElevatorData(elevator.id, el => {
+      el.inquiry = iq;
+      el.goods = elevator.goods;
+      if (typeof AppState !== 'undefined' && AppState.snapshot) el.specs = AppState.snapshot();
+    });
   }
 
   function clone(value) {
@@ -302,7 +300,7 @@
   }
 
   // تب «مشخصات آسانسور» مرجع این فیلدهاست و فرم محاسبات استاندارد آن‌ها را قفل و از همین‌جا می‌خواند.
-  // تعداد ایستگاه و مقادیر کورس حرکت/اورهد/چاهک از جدول توقف‌ها و مشخصات کالاهای «کابین آسانسور» و «تراول کابل» می‌آیند.
+  // همهٔ ابعاد این تب میلی‌متر است و بی‌تبدیل به AppState می‌رود؛ فقط کورس حرکت بر حسب متر محاسبه می‌شود.
   function syncInquiryToSpecs() {
     if (typeof AppState === 'undefined' || !AppState.set) return;
     const computed = computeInquiry();
@@ -310,21 +308,20 @@
     AppState.set('lift.stops', Number(iq.stops));
     AppState.set('lift.heightManual', true);
     if (computed.travel > 0) AppState.set('lift.height', Math.round(computed.travel * 100) / 100);
-    if (Number(computed.overhead) > 0) AppState.set('lift.oh', Number(computed.overhead) * 10);
-    if (Number(computed.pit) > 0) AppState.set('lift.pitDepth', Number(computed.pit) * 10);
-    // واحد ابعاد در تب مشخصات آسانسور سانتی‌متر است؛ AppState و فرم محاسبات بر حسب میلی‌متر کار می‌کنند.
-    AppState.set('lift.dx', Math.round(Number(iq.cabinDepth) * 10));
-    AppState.set('lift.dy', Math.round(Number(iq.cabinWidth) * 10));
+    if (Number(computed.overhead) > 0) AppState.set('lift.oh', Math.round(Number(computed.overhead)));
+    if (Number(computed.pit) > 0) AppState.set('lift.pitDepth', Math.round(Number(computed.pit)));
+    AppState.set('lift.dx', Math.round(Number(iq.cabinDepth)));
+    AppState.set('lift.dy', Math.round(Number(iq.cabinWidth)));
     AppState.set('lift.vcar', String(iq.speed));
     AppState.set('lift.persons', Number(iq.persons));
     AppState.set('lift.q', Number(iq.q) || Number(iq.persons) * 75);
     AppState.set('lift.machineRoom', Boolean(iq.machineRoom));
     AppState.set('lift.systemType', iq.systemType);
     AppState.set('lift.landingDoor', iq.landingDoor);
-    AppState.set('rail.l', Math.round(Number(iq.bracketSpacing) * 10));
+    AppState.set('rail.l', Math.round(Number(iq.bracketSpacing)));
     AppState.set('pulleys.npr', Number(iq.pulleys ? iq.pulleys.npr : 0));
-    AppState.set('pulleys.list', clone(iq.pulleys ? iq.pulleys.list : []).map(row => Object.assign({}, row, { diameter: Math.round(Number(row.diameter) * 10) })));
-    AppState.set('doors', clone(iq.doors || []).map(row => Object.assign({}, row, { width: Math.round(Number(row.width) * 10), dd: Math.round(Number(row.dd) * 10) })));
+    AppState.set('pulleys.list', clone(iq.pulleys ? iq.pulleys.list : []));
+    AppState.set('doors', clone(iq.doors || []));
     applyGoodsToSpecs();
   }
 
@@ -574,10 +571,18 @@
     const floors = iq.rows.filter(row => row.index > 0);
     const entrances = dirs.filter(dir => floors.some(row => row[dir])).length;
     const doors = floors.reduce((sum, row) => sum + dirs.filter(dir => row[dir]).length, 0);
-    const travel = floors.filter(row => row.index < iq.stops).reduce((sum, row) => sum + (Number(row.height) || 0), 0) / 100;
+    const travel = floors.filter(row => row.index < iq.stops).reduce((sum, row) => sum + (Number(row.height) || 0), 0) / 1000;
     const pit = iq.rows.find(row => row.index === 0)?.height;
     const overhead = iq.rows.find(row => row.index === iq.stops)?.height;
     return { entrances: entrances, doors: doors, travel: travel, pit: pit, overhead: overhead };
+  }
+
+  // درهای کابین بر اساس جهت‌های بازشوی جدول توقف‌ها تیک می‌خورند (حداکثر سه درب فعال).
+  function syncDoorsFromStops() {
+    if (!hub.syncInquiryDoors(iq)) return false;
+    saveInquiry();
+    renderExtrasPanel();
+    return true;
   }
 
   function renderStopsTable() {
@@ -589,7 +594,7 @@
         <tr>
           <th scope="col">طبقه</th>
           <th scope="col">شاخص طبقه</th>
-          <th scope="col">فاصله / ارتفاع (cm)</th>
+          <th scope="col">فاصله / ارتفاع (میلی‌متر)</th>
           ${dirs.map(pair => `<th scope="col">${esc(pair[1])}</th>`).join('')}
         </tr>
       </thead>`;
@@ -601,7 +606,7 @@
         <tr data-index="${row.index}">
           <th scope="row">${title}</th>
           <td>${isPit ? '—' : `<input type="text" data-row-field="label" maxlength="24" value="${esc(row.label)}" aria-label="شاخص طبقه ${row.index}">`}</td>
-          <td><input type="number" data-row-field="height" min="0" step="1" value="${row.height === null || row.height === undefined ? '' : row.height}" aria-label="فاصله یا ارتفاع ${title}"></td>
+          <td><input type="number" data-row-field="height" min="0" step="10" value="${row.height === null || row.height === undefined ? '' : row.height}" aria-label="فاصله یا ارتفاع ${title}"></td>
           ${dirs.map(pair => `
             <td><input type="checkbox" data-row-field="${pair[0]}" ${row[pair[0]] ? 'checked' : ''} ${isPit ? 'disabled' : ''} aria-label="${pair[1]} ${title}"></td>`).join('')}
         </tr>`;
@@ -618,9 +623,9 @@
       ['تعداد ایستگاه', fa(iq.stops)],
       ['تعداد ورودی کابین', fa(c.entrances)],
       ['تعداد درب طبقات', fa(c.doors)],
-      ['کورس حرکت', fa(Math.round(c.travel * 100)) + ' سانتی‌متر'],
-      ['ارتفاع پیت', c.pit === '' || c.pit === null || c.pit === undefined ? '—' : fa(c.pit) + ' سانتی‌متر'],
-      ['ارتفاع اورهد', c.overhead === '' || c.overhead === null || c.overhead === undefined ? '—' : fa(c.overhead) + ' سانتی‌متر']
+      ['کورس حرکت', fa(Math.round(c.travel * 100) / 100) + ' متر'],
+      ['ارتفاع پیت', c.pit === '' || c.pit === null || c.pit === undefined ? '—' : fa(c.pit) + ' میلی‌متر'],
+      ['ارتفاع اورهد', c.overhead === '' || c.overhead === null || c.overhead === undefined ? '—' : fa(c.overhead) + ' میلی‌متر']
     ];
     list.innerHTML = items.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
     if (alertEl) alertEl.hidden = c.entrances <= 3;
@@ -650,20 +655,20 @@
             <small class="form-hint">تعداد ایستگاه‌ها در فرم محاسبات استاندارد قفل می‌شود و از همین‌جا خوانده می‌شود.</small>
           </div>
           <div class="form-field">
-            <label for="iqWidth">عرض مفید چاله (سانتی‌متر)</label>
-            <input type="number" id="iqWidth" min="60" max="600" step="1" value="${iq.width}">
+            <label for="iqWidth">عرض مفید چاله (میلی‌متر)</label>
+            <input type="number" id="iqWidth" min="600" max="6000" step="10" value="${iq.width}">
           </div>
           <div class="form-field">
-            <label for="iqDepth">عمق مفید چاله (سانتی‌متر)</label>
-            <input type="number" id="iqDepth" min="60" max="600" step="1" value="${iq.depth}">
+            <label for="iqDepth">عمق مفید چاله (میلی‌متر)</label>
+            <input type="number" id="iqDepth" min="600" max="6000" step="10" value="${iq.depth}">
           </div>
           <div class="form-field">
-            <label for="iqCabinDepth">عمق کابین (سانتی‌متر)</label>
-            <input type="number" id="iqCabinDepth" min="50" max="500" step="1" value="${iq.cabinDepth}">
+            <label for="iqCabinDepth">عمق کابین (میلی‌متر)</label>
+            <input type="number" id="iqCabinDepth" min="500" max="5000" step="10" value="${iq.cabinDepth}">
           </div>
           <div class="form-field">
-            <label for="iqCabinWidth">عرض کابین (سانتی‌متر)</label>
-            <input type="number" id="iqCabinWidth" min="50" max="500" step="1" value="${iq.cabinWidth}">
+            <label for="iqCabinWidth">عرض کابین (میلی‌متر)</label>
+            <input type="number" id="iqCabinWidth" min="500" max="5000" step="10" value="${iq.cabinWidth}">
           </div>
           <div class="form-field">
             <label for="iqTypeMode">نوع آسانسور</label>
@@ -695,8 +700,8 @@
             <select id="iqSpeed">${OPT.VCAR_OPTIONS.map(v => `<option value="${v}"${Number(iq.speed) === v ? ' selected' : ''}>${v}</option>`).join('')}</select>
           </div>
           <div class="form-field">
-            <label for="iqBracketSpacing">بیشترین فاصله بین دو براکت (سانتی‌متر)</label>
-            <input type="number" id="iqBracketSpacing" min="0" max="500" step="1" value="${iq.bracketSpacing}">
+            <label for="iqBracketSpacing">بیشترین فاصله بین دو براکت (میلی‌متر)</label>
+            <input type="number" id="iqBracketSpacing" min="0" max="5000" step="10" value="${iq.bracketSpacing}">
           </div>
           <div class="form-field full">
             <span style="font-size:12px; font-weight:700; color:var(--navy);">وضعیت موتورخانه</span>
@@ -723,9 +728,9 @@
         </div>
         <div class="stops-toolbar">
           <div class="form-field">
-            <label for="iqEqual">فاصله یکسان طبقات (سانتی‌متر)</label>
+            <label for="iqEqual">فاصله یکسان طبقات (میلی‌متر)</label>
             <div class="inline-input">
-              <input type="number" id="iqEqual" min="200" max="600" step="1" value="315">
+              <input type="number" id="iqEqual" min="2000" max="6000" step="10" value="3200">
               <button type="button" class="btn-ghost btn-sm" id="iqEqualApply">اعمال</button>
             </div>
           </div>
@@ -738,7 +743,7 @@
             </button>
             <input type="file" id="iqImportFile" accept=".xlsx,.xls,.csv,.txt" hidden>
           </div>
-          <small class="form-hint" style="flex:1 1 260px;">ارتفاع اورهد در ردیف بالاترین توقف و ارتفاع چاهک در ردیف چاهک وارد می‌شود؛ سایر ردیف‌ها فاصلهٔ بین کف طبقات به سانتی‌متر هستند. برای ورود گروهی، فایل اکسل یا CSV با ستون‌های «طبقه»، «شاخص طبقه»، «فاصله / ارتفاع (cm)» و بازشو جلو/روبرو/راست/چپ را وارد کنید.</small>
+          <small class="form-hint" style="flex:1 1 260px;">ارتفاع اورهد در ردیف بالاترین توقف و ارتفاع چاهک در ردیف چاهک وارد می‌شود؛ سایر ردیف‌ها فاصلهٔ بین کف طبقات به میلی‌متر هستند (پیش‌فرض ۳۲۰۰ میلی‌متر). برای ورود گروهی، فایل اکسل یا CSV با ستون‌های «طبقه»، «شاخص طبقه»، «فاصله / ارتفاع (mm)» و بازشو جلو/روبرو/راست/چپ را وارد کنید.</small>
         </div>
         <p class="form-hint" id="iqImportMsg" aria-live="polite" hidden style="margin-bottom:8px;"></p>
         <div class="data-table-wrap">
@@ -769,11 +774,11 @@
         renderHeader();
       });
     };
-    bindNumber('iqWidth', 'width', 60, 600);
-    bindNumber('iqDepth', 'depth', 60, 600);
-    bindNumber('iqCabinDepth', 'cabinDepth', 50, 500);
-    bindNumber('iqCabinWidth', 'cabinWidth', 50, 500);
-    bindNumber('iqBracketSpacing', 'bracketSpacing', 0, 500);
+    bindNumber('iqWidth', 'width', 600, 6000);
+    bindNumber('iqDepth', 'depth', 600, 6000);
+    bindNumber('iqCabinDepth', 'cabinDepth', 500, 5000);
+    bindNumber('iqCabinWidth', 'cabinWidth', 500, 5000);
+    bindNumber('iqBracketSpacing', 'bracketSpacing', 0, 5000);
 
     const personsEl = document.getElementById('iqPersons');
     const qEl = document.getElementById('iqQ');
@@ -822,8 +827,10 @@
       stops = Math.max(2, Math.min(50, stops));
       iq.stops = stops;
       iq.rows = hub.buildInquiryRows(stops, iq.rows);
+      hub.syncInquiryDoors(iq);
       saveInquiry();
       renderInquiryForm();
+      renderExtrasPanel();
       renderHeader();
     });
 
@@ -869,13 +876,15 @@
       if (field === 'height') {
         row.height = input.value === '' ? '' : Math.max(0, Number(input.value));
         renderComputed();
+        saveInquiry();
       } else if (field === 'label') {
         row.label = input.value;
+        saveInquiry();
       } else {
         row[field] = input.checked;
         renderComputed();
+        if (!syncDoorsFromStops()) saveInquiry();
       }
-      saveInquiry();
     });
     table.addEventListener('change', event => {
       const input = event.target.closest('[data-row-field]');
@@ -1040,14 +1049,16 @@
     const ignored = parsed.filter(row => row.index > stops).length;
     iq.stops = stops;
     iq.rows = rows;
+    hub.syncInquiryDoors(iq);
     saveInquiry();
     renderInquiryForm();
+    renderExtrasPanel();
     renderHeader();
     setImportMessage(`${fa(applied)} ردیف از فایل خوانده شد و تعداد ایستگاه‌ها ${fa(stops)} قرار گرفت.${ignored ? ' ' + fa(ignored) + ' ردیف خارج از محدوده نادیده گرفته شد.' : ''}`, false);
   }
 
   function downloadStopsTemplate() {
-    const header = ['طبقه', 'شاخص طبقه', 'فاصله / ارتفاع (cm)', 'بازشو جلو', 'بازشو روبرو', 'بازشو راست', 'بازشو چپ'];
+    const header = ['طبقه', 'شاخص طبقه', 'فاصله / ارتفاع (mm)', 'بازشو جلو', 'بازشو روبرو', 'بازشو راست', 'بازشو چپ'];
     const lines = iq.rows.slice().sort((a, b) => b.index - a.index).map(row => {
       const name = row.index === 0 ? 'چاهک' : (row.index === iq.stops ? `طبقه ${row.index} (اورهد)` : `طبقه ${row.index}`);
       return [name, row.index, row.height === null || row.height === undefined ? '' : row.height, row.front ? 1 : 0, row.rear ? 1 : 0, row.right ? 1 : 0, row.left ? 1 : 0];
@@ -1110,8 +1121,8 @@
         <td><input type="checkbox" data-door-field="active" ${row.active ? 'checked' : ''} aria-label="فعال بودن ${esc(row.position)}"></td>
         <th scope="row">${esc(row.position)}</th>
         <td><select data-door-field="type" aria-label="نوع ${esc(row.position)}"${row.active ? '' : ' disabled'}>${OPT.DOOR_TYPES.map(([key, label]) => `<option value="${esc(key)}"${key === row.type ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select></td>
-        <td><input type="number" data-door-field="width" min="60" max="300" step="1" value="${esc(row.width)}" aria-label="عرض بازشو ${esc(row.position)}"${row.active ? '' : ' disabled'}></td>
-        <td><input type="number" data-door-field="dd" min="0" max="30" step="1" value="${esc(row.dd)}" aria-label="عمق آستانه ${esc(row.position)}"${row.active ? '' : ' disabled'}></td>
+        <td><input type="number" data-door-field="width" min="600" max="3000" step="10" value="${esc(row.width)}" aria-label="عرض بازشو ${esc(row.position)}"${row.active ? '' : ' disabled'}></td>
+        <td><input type="number" data-door-field="dd" min="0" max="300" step="10" value="${esc(row.dd)}" aria-label="عمق آستانه ${esc(row.position)}"${row.active ? '' : ' disabled'}></td>
       </tr>`).join('');
     const activeDoors = doors.filter(row => row.active).length;
     box.innerHTML = `
@@ -1132,8 +1143,8 @@
                 <th scope="col">فعال</th>
                 <th scope="col" class="txt-start">موقعیت</th>
                 <th scope="col">نوع در</th>
-                <th scope="col">عرض بازشو (cm)</th>
-                <th scope="col">عمق آستانه (cm)</th>
+                <th scope="col">عرض بازشو (میلی‌متر)</th>
+                <th scope="col">عمق آستانه (میلی‌متر)</th>
               </tr>
             </thead>
             <tbody>${doorRows}</tbody>
@@ -1164,7 +1175,7 @@
               <tr>
                 <th scope="col" class="txt-start">محل قرارگیری فلکه</th>
                 <th scope="col">جنس فلکه</th>
-                <th scope="col">قطر فلکه (cm)</th>
+                <th scope="col">قطر فلکه (میلی‌متر)</th>
                 <th scope="col">تعداد</th>
               </tr>
             </thead>
@@ -1592,7 +1603,7 @@
     const details = document.getElementById('techDetails');
     if (details && !details.open) return;
     const mount = document.getElementById('elSpecsMount');
-    syncInquiryToSpecs();
+    hub.runSilently(() => syncInquiryToSpecs());
     mount.innerHTML = '<div class="loader"><div class="spinner"></div><div style="font-size:13px; color:#6B7280;">در حال بارگذاری فرم مشخصات فنی...</div></div>';
     try {
       const ok = await hub.runSilentlyAsync(() => window.mountFragment(mount, 'pages/project-specs.html'));
@@ -1615,9 +1626,9 @@
     document.querySelectorAll('.el-panel').forEach(panel => {
       panel.classList.toggle('active', panel.dataset.panel === name);
     });
+    if (hub.setCalcDraftActive) hub.setCalcDraftActive(name === 'calc');
     if (name === 'calc') ensureSpecsMounted();
-    else if (name === 'contract') renderContractTab();
-    else if (name === 'project') renderProjectTab();
+    else if (name === 'party') { renderProjectTab(); renderContractTab(); }
     else if (name === 'obligations') renderCommitmentsTab();
     else if (name === 'stages') renderStagesTab();
   }
@@ -1771,7 +1782,7 @@
     closeInfoModal();
     renderHeader();
     const activePanel = document.querySelector('.el-panel.active');
-    if (activePanel && activePanel.dataset.panel === 'project') renderProjectTab();
+    if (activePanel && activePanel.dataset.panel === 'party') { renderProjectTab(); renderContractTab(); }
   });
 
   // ===== افزودن سریع پروژه / قرارداد از داخل فرم اطلاعات آسانسور =====
@@ -1875,13 +1886,16 @@
     renderHeader();
     if (suppressTabRender) return;
     const activePanel = document.querySelector('.el-panel.active');
-    if (activePanel && activePanel.dataset.panel === 'contract') renderContractTab();
+    if (activePanel && activePanel.dataset.panel === 'party') renderContractTab();
   };
   hub.subscribe(onHubChange);
 
   bindExtrasPanel();
   bindGoodsPanel();
   renderHeader();
+  if (hub.syncInquiryDoors(iq)) {
+    hub.saveElevatorData(elevator.id, el => { el.inquiry = iq; });
+  }
   syncInquiryToSpecs();
   renderInquiryForm();
   renderExtrasPanel();

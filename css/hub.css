@@ -745,29 +745,34 @@ button.chip:hover { border-color: var(--gold); background: #FFF9E8; }
 .goods-section-head h2 { margin: 0; font-size: 14px; font-weight: 800; color: var(--navy); display: flex; align-items: center; gap: 8px; }
 .goods-section-head h2 .ic { width: 19px; height: 19px; color: var(--navy-light); }
 .goods-list { display: flex; flex-direction: column; gap: 14px; }
-.goods-spec-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; align-items: start; }
-.goods-spec-card { padding: 14px; border-radius: 14px; background: #fff; border: 1px solid #E5E9F0; box-shadow: 0 2px 6px rgba(15, 35, 60, 0.04); }
+.goods-spec-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+@media (min-width: 1500px) { .goods-spec-list { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 980px) { .goods-spec-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .goods-spec-list { grid-template-columns: 1fr; } }
+.goods-spec-card { display: flex; flex-direction: column; padding: 14px; border-radius: 14px; background: #fff; border: 1px solid #E5E9F0; box-shadow: 0 2px 6px rgba(15, 35, 60, 0.04); }
 .goods-spec-card:hover { border-color: #DAE4F0; box-shadow: 0 6px 16px rgba(15, 35, 60, 0.08); }
 .goods-spec-card .el-card-head { margin: 0 0 10px; padding-bottom: 6px; border-bottom: 2px solid var(--cream); }
 .goods-spec-card .el-card-head .card-title { font-size: 13px; gap: 8px; }
 .goods-spec-card .el-card-head .card-title::before { height: 17px; }
 .goods-spec-card .el-card-toggle .ic { width: 17px; height: 17px; }
+.goods-spec-card .el-card-title-text { white-space: normal; overflow: visible; line-height: 1.5; }
 .goods-spec-card .goods-lock-chip { flex: none; font-size: 10px; padding: 2px 7px; display: inline-flex; align-items: center; gap: 4px; }
 .goods-spec-card .goods-lock-chip .ic { width: 12px; height: 12px; }
-.goods-spec-rows { display: flex; flex-direction: column; gap: 4px; }
-.goods-spec-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: rgba(244, 246, 249, 0.7); border-radius: 6px; font-size: 12px; }
+.goods-spec-rows { flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; }
+.goods-spec-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 34px; padding: 6px 10px; background: rgba(244, 246, 249, 0.7); border-radius: 6px; font-size: 12px; }
 .goods-spec-row .goods-spec-label { flex: 1 1 auto; min-width: 0; font-weight: 600; color: #374151; line-height: 1.6; }
-.goods-spec-row .goods-spec-control { flex: 0 1 auto; display: flex; align-items: center; gap: 6px; max-width: 58%; }
+.goods-spec-row .goods-spec-control { flex: 0 0 104px; width: 104px; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .goods-spec-control input[type="text"],
 .goods-spec-control input[type="number"],
 .goods-spec-control select {
-  width: 108px; max-width: 100%; min-width: 58px; padding: 4px 7px;
+  width: 100%; max-width: 100%; min-width: 0; padding: 4px 7px;
   border: 1px solid var(--gray-border); border-radius: 5px; background: #fff;
   color: var(--navy); font-family: 'JetBrains Mono', 'Vazirmatn', ui-monospace, monospace;
   font-size: 12px; font-weight: 700; text-align: center;
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
-.goods-spec-control input.wide, .goods-spec-control select.wide { width: 132px; }
+.goods-spec-control select { text-overflow: ellipsis; }
+.goods-spec-control input.wide, .goods-spec-control select.wide { width: 100%; }
 .goods-spec-control input:focus, .goods-spec-control select:focus { outline: none; border-color: var(--gold); box-shadow: var(--ring); }
 .goods-spec-control input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--gold); cursor: pointer; }
 .goods-spec-sub { align-self: flex-start; font-size: 11px; font-weight: 700; color: var(--gold-dark); margin: 6px 0 2px; padding: 4px 8px; background: rgba(249, 184, 29, 0.12); border-radius: 6px; }

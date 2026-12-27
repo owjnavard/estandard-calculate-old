@@ -393,15 +393,19 @@ function buildDoorsTable() {
       }
       updateDoorStates();
       AppState.doors[i-1].active = e.target.checked;
+      AppState.set('doors', AppState.doors);
     });
     document.getElementById('door' + i + 'Type').addEventListener('change', (e) => {
       AppState.doors[i-1].type = e.target.value;
+      AppState.set('doors', AppState.doors);
     });
     document.getElementById('door' + i + 'Width').addEventListener('input', (e) => {
       AppState.doors[i-1].width = +e.target.value;
+      AppState.set('doors', AppState.doors);
     });
     document.getElementById('door' + i + 'DD').addEventListener('input', (e) => {
       AppState.doors[i-1].dd = +e.target.value;
+      AppState.set('doors', AppState.doors);
     });
   }
   updateDoorStates();
