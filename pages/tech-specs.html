@@ -71,6 +71,22 @@
     text-align: center;
   }
   .spec-row .value.empty { color: #9CA3AF; font-weight: 400; }
+  .spec-row { gap: 8px; }
+  .spec-row .label { flex: 1 1 auto; min-width: 0; }
+  .spec-row input.value,
+  .spec-row select.value {
+    width: 104px;
+    max-width: 58%;
+    min-width: 60px;
+    padding: 3px 6px;
+    font-family: 'JetBrains Mono', 'Vazirmatn', ui-monospace, monospace;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  }
+  .spec-row select.value { width: auto; text-align: center; }
+  .spec-row input.value:focus,
+  .spec-row select.value:focus { outline: none; border-color: var(--gold); box-shadow: var(--ring); }
+  .spec-row input.value[readonly] { background: var(--surface-soft); color: var(--ink-soft); }
+  .spec-row input.value:disabled { background: #EFF2F6; color: #93A0B3; }
   .spec-4col {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -85,13 +101,13 @@
 <div class="page-header">
   <div>
     <h2><span class="ic" data-icon="file-text" aria-hidden="true"></span>مشخصات فنی</h2>
-    <div class="subtitle">گزارش کامل مشخصات فنی آسانسور (فقط خواندنی)</div>
+    <div class="subtitle">گزارش کامل مشخصات فنی آسانسور — هم‌گام با مشخصات پروژه</div>
   </div>
   <span class="badge">OWJNAVARD</span>
 </div>
 
 <div class="note-card gold" style="font-size:12px; margin-bottom:14px;">
-  <span class="ic" data-icon="info" aria-hidden="true"></span>این صفحه یک گزارش فنی از داده‌های واردشده در «مشخصات پروژه» است. برای ویرایش، به منوی «مشخصات پروژه» بروید.
+  <span class="ic" data-icon="info" aria-hidden="true"></span>این صفحه با «مشخصات پروژه» هم‌گام است؛ هر فیلد را می‌توانید از همین‌جا تغییر دهید و مقدار جدید در مشخصات پروژه و محاسبات اعمال می‌شود.
 </div>
 
 <!-- ردیف ۱ -->
@@ -306,73 +322,165 @@ const ROPE_BRANDS = {
 };
 
 // ============================================
-// بارگذاری از AppState
+// هم‌گام‌سازی دوطرفه با AppState (قابل ویرایش)
 // ============================================
-function loadTechSpecs() {
+function tsFirstDoorIndex() {
+  const idx = AppState.doors.findIndex(d => d.active);
+  return idx >= 0 ? idx : 0;
+}
+function tsFirstDoor() {
+  return AppState.doors[tsFirstDoorIndex()];
+}
+
+const TS_SELECT_OPTIONS = {
+  groove: [['U', 'U شکل'], ['V', 'V شکل']],
+  alpha: [['1', '1'], ['2', '2']],
+  beta: [0, 75, 80, 85, 90, 95, 96, 97, 100, 102, 105, 106].map(a => [String(a), a + '°']),
+  gamma: [25, 30, 35, 36, 38, 40, 42, 45, 50, 55, 60].map(a => [String(a), a + '°']),
+  shoe: [['لغزشی بی روغن', 'لغزشی بی روغن'], ['لغزشی با روغن', 'لغزشی با روغن'], ['غلطکی', 'غلطکی']],
+  safety: [['تدریجی', 'تدریجی'], ['غلطکی', 'غلطکی'], ['لحظه ای', 'لحظه ای']],
+  door: Object.keys(DOOR_TYPE_NAMES).map(k => [k, DOOR_TYPE_NAMES[k]]),
+  ropeType: Object.keys(ROPE_BRANDS).map(k => [k, (ROPE_BRANDS[k] || '') + ' — ' + k]),
+  railType: Object.keys(RAIL_TABLE_DIM).map(k => [k, k])
+};
+
+const TS_CONTROLS = {
+  'ts-height': { kind: 'number', step: '0.1', get: () => AppState.lift.height, set: v => AppState.set('lift.height', v) },
+  'ts-vfast': { kind: 'number', step: '0.05', get: () => AppState.lift.vcar, set: v => AppState.set('lift.vcar', v) },
+  'ts-door-width': { kind: 'number', step: '1', get: () => Math.round(tsFirstDoor().width / 10), set: v => { tsFirstDoor().width = v * 10; } },
+  'ts-pulley-dia': { kind: 'number', step: '1', get: () => Math.round(AppState.motor.dt / 10), set: v => AppState.set('motor.dt', v * 10) },
+  'ts-pulley-groove': { kind: 'select', options: TS_SELECT_OPTIONS.groove, get: () => AppState.motor.grooveType, set: v => AppState.set('motor.grooveType', v) },
+  'ts-pulley-undercut': { kind: 'select', options: [['دارد', 'دارد'], ['ندارد', 'ندارد']], get: () => AppState.motor.beta > 0 ? 'دارد' : 'ندارد', set: v => AppState.set('motor.beta', v === 'دارد' ? (AppState.motor.beta > 0 ? AppState.motor.beta : 97) : 0) },
+  'ts-pulley-alpha': { kind: 'select', options: TS_SELECT_OPTIONS.alpha, get: () => String(AppState.motor.alpha), set: v => AppState.set('motor.alpha', Number(v)) },
+  'ts-pulley-beta': { kind: 'select', options: TS_SELECT_OPTIONS.beta, get: () => String(AppState.motor.beta), set: v => AppState.set('motor.beta', Number(v)) },
+  'ts-pulley-gamma': { kind: 'select', options: TS_SELECT_OPTIONS.gamma, get: () => String(AppState.motor.gamma), set: v => AppState.set('motor.gamma', Number(v)) },
+  'ts-idler-mat': { kind: 'text', get: () => AppState.pulleys.list[0].material, set: v => { AppState.pulleys.list[0].material = v; } },
+  'ts-idler-dia': { kind: 'number', step: '1', get: () => Math.round(AppState.pulleys.list[0].diameter / 10), set: v => { AppState.pulleys.list[0].diameter = v * 10; } },
+  'ts-idler-count': { kind: 'number', step: '1', get: () => AppState.pulleys.list.reduce((sum, p) => sum + p.count, 0), set: v => { AppState.pulleys.list[0].count = Math.max(0, Math.round(v)); for (let i = 1; i < AppState.pulleys.list.length; i++) AppState.pulleys.list[i].count = 0; } },
+  'ts-shoe-type': { kind: 'select', options: TS_SELECT_OPTIONS.shoe, get: () => AppState.lift.guideShoeType, set: v => AppState.set('lift.guideShoeType', v) },
+  'ts-motor-type': { kind: 'text', get: () => AppState.motor.type, set: v => AppState.set('motor.type', v) },
+  'ts-motor-power': { kind: 'number', step: '0.1', get: () => AppState.motor.wout, set: v => AppState.set('motor.wout', v) },
+  'ts-cabin-w': { kind: 'number', step: '1', get: () => Math.round(AppState.lift.dy / 10), set: v => AppState.set('lift.dy', v * 10) },
+  'ts-cabin-d': { kind: 'number', step: '1', get: () => Math.round(AppState.lift.dx / 10), set: v => AppState.set('lift.dx', v * 10) },
+  'ts-cabin-p': { kind: 'number', step: '10', get: () => AppState.lift.p, set: v => AppState.set('lift.p', v) },
+  'ts-cabin-door-type': { kind: 'select', options: TS_SELECT_OPTIONS.door, get: () => tsFirstDoor().type, set: v => { tsFirstDoor().type = v; } },
+  'ts-cabin-door-w': { kind: 'number', step: '1', get: () => Math.round(tsFirstDoor().width / 10), set: v => { tsFirstDoor().width = v * 10; } },
+  'ts-safety-type': { kind: 'select', options: TS_SELECT_OPTIONS.safety, get: () => AppState.rail.safetyGearType, set: v => AppState.set('rail.safetyGearType', v) },
+  'ts-safety-cap': { kind: 'number', step: '5', get: () => AppState.lift.p + AppState.lift.q, set: v => AppState.set('lift.q', Math.max(75, v - AppState.lift.p)) },
+  'ts-rope-brand': { kind: 'select', options: TS_SELECT_OPTIONS.ropeType, get: () => AppState.rope.type, set: v => AppState.set('rope.type', v) },
+  'ts-rope-count': { kind: 'number', step: '1', get: () => AppState.rope.nt, set: v => AppState.set('rope.nt', Math.max(1, Math.round(v))) },
+  'ts-rope-dia': { kind: 'number', step: '0.5', get: () => AppState.rope.dr, set: v => AppState.set('rope.dr', v) },
+  'ts-rope-structure': { kind: 'select', options: TS_SELECT_OPTIONS.ropeType, get: () => AppState.rope.type, set: v => AppState.set('rope.type', v) },
+  'ts-rope-mass': { kind: 'number', step: '1', get: () => Math.round(AppState.rope.mt * 1000), set: v => AppState.set('rope.mt', v / 1000) },
+  'ts-rail-type': { kind: 'select', options: TS_SELECT_OPTIONS.railType, get: () => AppState.rail.type, set: v => AppState.set('rail.type', v) },
+  'ts-rail-lube': { kind: 'tech', key: 'railLube', get: () => AppState.lift.guideShoeType },
+  'ts-rail-cabin': { kind: 'readonly', get: () => RAIL_TABLE_DIM[AppState.rail.type] || '—' },
+  'ts-rail-bracket': { kind: 'number', step: '1', get: () => Math.round(AppState.rail.l / 10), set: v => AppState.set('rail.l', v * 10) }
+};
+
+const tsBindings = [];
+const tsExtras = [];
+
+function tsEnsureOption(select, value) {
+  const v = String(value);
+  if (!Array.from(select.options).some(o => o.value === v)) {
+    const opt = document.createElement('option');
+    opt.value = v;
+    opt.textContent = v;
+    select.appendChild(opt);
+  }
+}
+
+function tsBuildControl(id, cfg) {
+  const old = document.getElementById(id);
+  if (!old) return;
+  const label = old.closest('.spec-row') && old.closest('.spec-row').querySelector('.label');
+  let el;
+  if (cfg.kind === 'select') {
+    el = document.createElement('select');
+    cfg.options.forEach(([value, text]) => {
+      const opt = document.createElement('option');
+      opt.value = value;
+      opt.textContent = text;
+      el.appendChild(opt);
+    });
+    tsEnsureOption(el, cfg.get());
+    el.value = String(cfg.get() ?? '');
+    el.addEventListener('change', () => { cfg.set(el.value); tsRefresh(); });
+  } else if (cfg.kind === 'readonly') {
+    el = document.createElement('input');
+    el.type = 'text';
+    el.readOnly = true;
+    el.tabIndex = -1;
+  } else {
+    el = document.createElement('input');
+    el.type = cfg.kind === 'number' ? 'number' : 'text';
+    if (cfg.step) el.step = cfg.step;
+    el.addEventListener('change', () => {
+      const raw = el.value;
+      if (raw === '') { tsRefresh(); return; }
+      const value = cfg.kind === 'number' ? Number(raw) : raw;
+      if (cfg.kind === 'number' && !Number.isFinite(value)) { tsRefresh(); return; }
+      if (cfg.kind === 'tech') {
+        AppState.techSpecs[cfg.key] = raw;
+        return;
+      }
+      cfg.set(value);
+      tsRefresh();
+    });
+  }
+  el.id = id;
+  el.className = 'value';
+  if (label) el.setAttribute('aria-label', label.textContent.replace(/[:：]\s*$/, '').trim());
+  old.replaceWith(el);
+  tsBindings.push({ el, cfg });
+}
+
+function tsConvertExtras() {
+  document.querySelectorAll('.spec-row .value.empty').forEach((span, index) => {
+    const key = 'extra' + index;
+    if (AppState.techSpecs[key] === undefined) AppState.techSpecs[key] = '';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'value';
+    input.value = AppState.techSpecs[key];
+    const row = span.closest('.spec-row');
+    const label = row && row.querySelector('.label');
+    if (label) input.setAttribute('aria-label', label.textContent.replace(/[:：]\s*$/, '').trim());
+    input.addEventListener('input', () => { AppState.techSpecs[key] = input.value; });
+    span.replaceWith(input);
+    tsExtras.push({ input, key });
+  });
+}
+
+function tsRefresh() {
+  tsBindings.forEach(({ el, cfg }) => {
+    const raw = cfg.kind === 'readonly' ? (cfg.get() ?? '—') : (cfg.get() ?? '');
+    if (cfg.kind === 'select') {
+      tsEnsureOption(el, raw);
+      if (document.activeElement !== el) el.value = String(raw);
+      return;
+    }
+    if (cfg.kind === 'tech') {
+      if (document.activeElement !== el) el.value = AppState.techSpecs[cfg.key] ?? '';
+      return;
+    }
+    if (document.activeElement !== el) el.value = String(raw);
+  });
+  tsExtras.forEach(({ input, key }) => {
+    if (document.activeElement !== input) input.value = AppState.techSpecs[key] ?? '';
+  });
+}
+
+function initTechSpecs() {
   if (typeof AppState === 'undefined') return;
-
-  // مشخصات آسانسور
-  setText('ts-height', AppState.lift.height);
-  setText('ts-vfast', AppState.lift.vcar);
-
-  // درب طبقات (اولین درب فعال)
-  const firstDoor = AppState.doors.find(d => d.active) || AppState.doors[0];
-  setText('ts-door-width', (firstDoor.width / 10).toFixed(0));
-
-  // فلکه‌ها
-  setText('ts-pulley-dia', (AppState.motor.dt / 10).toFixed(0));
-  setText('ts-pulley-groove', AppState.motor.grooveType);
-  setText('ts-pulley-undercut', AppState.motor.beta > 0 ? 'دارد' : 'ندارد');
-  setText('ts-pulley-alpha', AppState.motor.alpha);
-  setText('ts-pulley-beta', AppState.motor.beta);
-  setText('ts-pulley-gamma', AppState.motor.gamma);
-
-  // هرزگرد (فلکه‌های هرزگرد)
-  const idler = AppState.pulleys.list[0];
-  setText('ts-idler-mat', idler.material);
-  setText('ts-idler-dia', (idler.diameter / 10).toFixed(0));
-  const totalIdlers = AppState.pulleys.list.reduce((sum, p) => sum + p.count, 0);
-  setText('ts-idler-count', totalIdlers);
-
-  // کفشک
-  setText('ts-shoe-type', AppState.lift.guideShoeType);
-
-  // موتور
-  setText('ts-motor-type', AppState.motor.type);
-  setText('ts-motor-power', AppState.motor.wout);
-
-  // کابین
-  setText('ts-cabin-w', (AppState.lift.dy / 10).toFixed(0));
-  setText('ts-cabin-d', (AppState.lift.dx / 10).toFixed(0));
-  setText('ts-cabin-p', AppState.lift.p);
-  setText('ts-cabin-door-type', DOOR_TYPE_NAMES[firstDoor.type] || firstDoor.type);
-  setText('ts-cabin-door-w', (firstDoor.width / 10).toFixed(0));
-
-  // ترمز ایمنی
-  setText('ts-safety-type', AppState.rail.safetyGearType);
-  setText('ts-safety-cap', AppState.lift.p + AppState.lift.q);
-
-  // طناب‌ها
-  setText('ts-rope-brand', ROPE_BRANDS[AppState.rope.type] || AppState.rope.type);
-  setText('ts-rope-count', AppState.rope.nt);
-  setText('ts-rope-dia', AppState.rope.dr);
-  setText('ts-rope-structure', AppState.rope.type);
-  setText('ts-rope-mass', Math.round(AppState.rope.mt * 1000));
-
-  // ریل
-  setText('ts-rail-type', AppState.rail.type);
-  setText('ts-rail-lube', AppState.lift.guideShoeType);
-  setText('ts-rail-cabin', RAIL_TABLE_DIM[AppState.rail.type] || '—');
-  setText('ts-rail-bracket', (AppState.rail.l / 10).toFixed(0));
+  if (AppState.techSpecs.railLube === undefined) AppState.techSpecs.railLube = AppState.lift.guideShoeType || '';
+  Object.entries(TS_CONTROLS).forEach(([id, cfg]) => tsBuildControl(id, cfg));
+  tsConvertExtras();
+  tsRefresh();
 }
 
-function setText(id, value) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.textContent = value !== undefined && value !== null ? value : '—';
-}
-
-window.addEventListener('DOMContentLoaded', loadTechSpecs);
+initTechSpecs();
 </script>
 
 </body>

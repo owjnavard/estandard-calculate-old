@@ -48,11 +48,12 @@
 
   .fields-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
   .spec-card > [hidden] { display: none !important; }
-  .mcr-calculated { display:block; grid-column:1/-1; padding:4px 10px 0; color:#526071; font-size:11px; }
+  .mcr-calculated { display:flex; flex-wrap:wrap; gap:2px 16px; grid-column:1/-1; padding:4px 10px 0; color:#526071; font-size:11px; }
+  .mcr-calculated .mcr-meta-item { white-space: nowrap; }
   @media (max-width: 700px) { .fields-grid { grid-template-columns: 1fr; } }
 
   .spec-field {
@@ -76,10 +77,12 @@
     line-height: 1.5;
   }
   .table-info { width:17px; height:17px; font-size:10px; vertical-align:middle; }
+  .table-info .ic { width:10px; height:10px; }
   .table-wrap th { position:relative; }
-  .spec-field .label-with-info { display:flex; align-items:center; gap:7px; min-width:0; }
-  .spec-field .label-with-info label { flex:1; }
+  .spec-field .label-with-info { display:flex; align-items:center; justify-content:flex-start; gap:7px; min-width:0; }
+  .spec-field .label-with-info label { flex:0 1 auto; }
   .spec-field .info-btn { flex:0 0 auto; width:19px; height:19px; font-size:11px; }
+  .spec-field .info-btn .ic { width:13px; height:13px; }
   .spec-popover {
     display:none; position:absolute; z-index:60; top:calc(100% + 5px); right:10px;
     width:min(340px, calc(100vw - 48px)); max-width:85vw; padding:12px 14px;
@@ -95,13 +98,13 @@
     padding: 3px 8px;
     border-radius: 7px;
     border: 1px solid #D9E4F1;
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-family: 'JetBrains Mono', 'Vazirmatn', ui-monospace, monospace;
     font-weight: 500;
     white-space: nowrap;
   }
   .spec-field input,
   .spec-field select {
-    width: 100px;
+    width: 92px;
     padding: 7px 8px;
     border: 1.5px solid var(--gray-border);
     border-radius: 10px;
@@ -128,8 +131,8 @@
     border-color: #E2E8F0;
     box-shadow: none;
   }
-  .spec-field input.wide { width: 140px; }
-  .spec-field select.wide { width: 140px; }
+  .spec-field input.wide { width: 126px; }
+  .spec-field select.wide { width: 126px; }
   .spec-field input.full { width: 100%; }
   .spec-field .unit {
     font-size: 11px;
@@ -251,10 +254,19 @@
   }
   .groove-caption { margin: 0; text-align: center; font-size: 11px; color: var(--muted); line-height: 1.8; }
 
+  /* پنل نوع شیار: تصاویر مقطع در یک ستون و فیلدهای مرتبط (γ، سخت‌کاری، β) در ستون مقابل */
+  .groove-panel {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px; align-items: stretch;
+  }
+  .groove-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: center; }
+  .groove-panel .groove-options { flex-wrap: nowrap; }
+  .groove-panel .groove-option { width: auto; flex: 1 1 0; min-width: 0; max-width: 210px; }
+
   /* ===== پنل نمودار مراکز و فواصل کابین ===== */
   .centers-panel {
-    display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-    gap: 14px; align-items: start;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px; align-items: start;
   }
   .spec-reference.centers-figure { margin: 0; padding: 12px; }
   .centers-canvas { position: relative; display: block; max-width: 430px; margin: 0 auto; }
@@ -268,20 +280,34 @@
   .centers-overlay .dim.is-active rect { fill: rgba(220, 38, 38, 0.16); stroke: #DC2626; }
   .centers-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
 
-  /* ===== کامنت‌های خواندنی درصد و وضعیت جبران ===== */
-  .spec-comment {
-    margin: 0; padding: 10px 14px; border-radius: 10px;
-    border: 1px dashed #D3E0EF; background: linear-gradient(180deg, #F8FAFD, #EEF4FB);
-    display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline;
-    font-size: 12px; color: var(--ink-soft); line-height: 1.9;
+  /* ===== پنل نمودار هندسه محاسبه زاویه پیچش ===== */
+  .wrap-panel {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px; align-items: start;
   }
-  .spec-comment-label { font-weight: 700; color: var(--navy-mid); }
-  .spec-comment-value { font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .spec-reference.wrap-figure { margin: 0; padding: 12px; }
+  .spec-reference.wrap-figure img { width: 100%; height: auto; max-width: 100%; max-height: none; margin: 0 auto; }
+  .wrap-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+
+  /* ===== پیام همگام‌سازی تعداد مسافر / بار نامی — بدون تغییر ارتفاع فیلد ===== */
+  .spec-field .capacity-sync {
+    position: absolute;
+    top: calc(100% - 0.5px);
+    inset-inline-start: 12px;
+    max-width: calc(100% - 24px);
+    margin: 0; padding: 0; border: 0; background: none;
+    color: #526071; font-size: 10px; font-weight: 500; line-height: 1.1;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    pointer-events: none; z-index: 2;
+  }
+  .spec-field .capacity-sync:empty { display: none; }
 
   /* ===== فیلد mCR به همراه باکس انتخاب درصد جبران ===== */
-  .mcr-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .mcr-controls { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+  .spec-field.mcr-field select#mcr { width: 84px; padding: 7px 4px; }
+  .spec-field.mcr-field .unit { width: auto; min-width: 28px; }
   .spec-field .pct-select {
-    width: 78px; padding: 7px 4px;
+    width: 64px; padding: 7px 4px;
     font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px;
   }
   @media (max-width: 700px) {
@@ -289,8 +315,10 @@
     .spec-field.mcr-field > .param { justify-self: start; }
   }
 
-  @media (max-width: 900px) {
+  @media (max-width: 700px) {
     .centers-panel { grid-template-columns: minmax(0, 1fr); }
+    .wrap-panel { grid-template-columns: minmax(0, 1fr); }
+    .groove-panel { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
 </head>
@@ -373,6 +401,7 @@
         <input type="number" id="persons" value="10" min="1" max="50" step="1">
         <span class="unit">نفر</span>
       </div>
+      <p id="capacitySyncMessage" class="capacity-sync" aria-live="polite"></p>
     </div>
 
     <div class="spec-field">
@@ -383,7 +412,6 @@
         <span class="unit">Kg</span>
       </div>
     </div>
-    <div id="capacitySyncMessage" class="capacity-sync" aria-live="polite"></div>
 
     <div class="spec-field">
       <label>جرم کابین خالی و اجزای متصل به آن</label>
@@ -516,101 +544,6 @@
     </div>
 
     <div class="spec-field">
-      <label>قطر فلکه کششی موتور</label>
-      <span class="param">Dt</span>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="dt" value="400" min="100" max="2000" step="10">
-        <span class="unit">mm</span>
-      </div>
-    </div>
-
-    <div class="spec-field">
-      <label>قطر فلکه فاصله‌انداز (تکی مطابق شکل روبرو)</label>
-      <span class="param">Dp</span>
-      <select id="dp" class="wide">
-        <option value="240">240</option>
-        <option value="320">320</option>
-        <option value="330">330</option>
-        <option value="400" selected>400</option>
-        <option value="410">410</option>
-        <option value="440">440</option>
-        <option value="480">480</option>
-        <option value="520">520</option>
-        <option value="540">540</option>
-        <option value="560">560</option>
-        <option value="580">580</option>
-        <option value="600">600</option>
-      </select>
-    </div>
-
-    <div class="spec-field">
-      <label>زاویه شیار فلکه کشش</label>
-      <span class="param">γ</span>
-      <select id="gamma" class="wide">
-        <option value="25" selected>25°</option>
-        <option value="30">30°</option>
-        <option value="35">35°</option>
-        <option value="36">36°</option>
-        <option value="38">38°</option>
-        <option value="40">40°</option>
-        <option value="42">42°</option>
-        <option value="45">45°</option>
-        <option value="50">50°</option>
-        <option value="55">55°</option>
-        <option value="60">60°</option>
-      </select>
-    </div>
-
-    <div class="spec-field full-row groove-type-field">
-      <div class="groove-header">
-        <label>نوع شیار فلکه کشش</label>
-        <span class="param">Groove Type</span>
-      </div>
-      <div class="groove-options" role="radiogroup" aria-label="نوع شیار فلکه کشش">
-        <label class="groove-option">
-          <input type="radio" name="grooveTypeChoice" value="V">
-          <img src="assets/excel-reference/image39.png" alt="نمای مقطع شیار V فلکه کشش">
-          <span class="groove-label"><span class="groove-radio" aria-hidden="true"></span>V شکل</span>
-        </label>
-        <label class="groove-option">
-          <input type="radio" name="grooveTypeChoice" value="U" checked>
-          <img src="assets/excel-reference/image40.png" alt="نمای مقطع شیار U فلکه کشش">
-          <span class="groove-label"><span class="groove-radio" aria-hidden="true"></span>U شکل</span>
-        </label>
-      </div>
-      <p class="groove-caption">برای انتخاب نوع شیار، روی تصویر مقطع مورد نظر کلیک کنید. نمونه شکل مقطع شیارهای فلکه کشش از فایل اکسل</p>
-      <select id="grooveType" hidden>
-        <option value="U" selected>U شکل</option>
-        <option value="V">V شکل</option>
-      </select>
-    </div>
-
-    <div class="spec-field">
-      <label>سخت کاری شیار</label>
-      <span class="param">Hardened</span>
-      <input type="checkbox" id="grooveHardened" checked style="width:18px; height:18px; accent-color:var(--gold);">
-    </div>
-
-    <div class="spec-field">
-      <label>زاویه زیر برش فلکه کشش</label>
-      <span class="param">β</span>
-      <select id="beta" class="wide">
-        <option value="0">0°</option>
-        <option value="75">75°</option>
-        <option value="80">80°</option>
-        <option value="85">85°</option>
-        <option value="90">90°</option>
-        <option value="95">95°</option>
-        <option value="96">96°</option>
-        <option value="97" selected>97°</option>
-        <option value="100">100°</option>
-        <option value="102">102°</option>
-        <option value="105">105°</option>
-        <option value="106">106°</option>
-      </select>
-    </div>
-
-    <div class="spec-field">
       <label>راندمان گیربکس</label>
       <span class="param">ηG</span>
       <div style="display:flex; align-items:center; gap:6px;">
@@ -619,41 +552,148 @@
       </div>
     </div>
 
-    <div class="spec-field">
-      <label>فاصله افقی بکسل‌های کابین و وزنه (شکل روبرو)</label>
-      <span class="param">RDB</span>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="rdb" value="700" min="0" max="2000" step="10">
-        <span class="unit">mm</span>
+    <div class="groove-panel full-row">
+      <div class="spec-field groove-type-field">
+        <div class="groove-header">
+          <label>نوع شیار فلکه کشش</label>
+          <span class="param">Groove Type</span>
+        </div>
+        <div class="groove-options" role="radiogroup" aria-label="نوع شیار فلکه کشش">
+          <label class="groove-option">
+            <input type="radio" name="grooveTypeChoice" value="V">
+            <img src="assets/excel-reference/image39.png" alt="نمای مقطع شیار V فلکه کشش">
+            <span class="groove-label"><span class="groove-radio" aria-hidden="true"></span>V شکل</span>
+          </label>
+          <label class="groove-option">
+            <input type="radio" name="grooveTypeChoice" value="U" checked>
+            <img src="assets/excel-reference/image40.png" alt="نمای مقطع شیار U فلکه کشش">
+            <span class="groove-label"><span class="groove-radio" aria-hidden="true"></span>U شکل</span>
+          </label>
+        </div>
+        <p class="groove-caption">برای انتخاب نوع شیار، روی تصویر مقطع مورد نظر کلیک کنید. نمونه شکل مقطع شیارهای فلکه کشش از فایل اکسل</p>
+        <select id="grooveType" hidden>
+          <option value="U" selected>U شکل</option>
+          <option value="V">V شکل</option>
+        </select>
+      </div>
+
+      <div class="groove-fields">
+        <div class="spec-field">
+          <label>زاویه شیار فلکه کشش</label>
+          <span class="param">γ</span>
+          <select id="gamma" class="wide">
+            <option value="25" selected>25°</option>
+            <option value="30">30°</option>
+            <option value="35">35°</option>
+            <option value="36">36°</option>
+            <option value="38">38°</option>
+            <option value="40">40°</option>
+            <option value="42">42°</option>
+            <option value="45">45°</option>
+            <option value="50">50°</option>
+            <option value="55">55°</option>
+            <option value="60">60°</option>
+          </select>
+        </div>
+
+        <div class="spec-field">
+          <label>سخت کاری شیار</label>
+          <span class="param">Hardened</span>
+          <input type="checkbox" id="grooveHardened" style="width:18px; height:18px; accent-color:var(--gold);">
+        </div>
+
+        <div class="spec-field">
+          <label>زاویه زیر برش فلکه کشش</label>
+          <span class="param">β</span>
+          <select id="beta" class="wide">
+            <option value="0">0°</option>
+            <option value="75">75°</option>
+            <option value="80">80°</option>
+            <option value="85">85°</option>
+            <option value="90">90°</option>
+            <option value="95">95°</option>
+            <option value="96">96°</option>
+            <option value="97" selected>97°</option>
+            <option value="100">100°</option>
+            <option value="102">102°</option>
+            <option value="105">105°</option>
+            <option value="106">106°</option>
+          </select>
+        </div>
       </div>
     </div>
 
-    <div class="spec-field">
-      <label>فاصله عمودی مرکز فلکه کشش تا مرکز فلکه هرزگرد</label>
-      <span class="param">hp</span>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="hp" value="800" min="0" max="5000" step="10">
-        <span class="unit">mm</span>
-      </div>
-    </div>
+    <div class="wrap-panel full-row">
+      <figure class="spec-reference wrap-figure">
+        <img src="assets/excel-reference/rope-angle-single.png" alt="Excel rope wrap geometry">
+        <figcaption>&#1606;&#1605;&#1608;&#1583;&#1575;&#1585; &#1607;&#1606;&#1583;&#1587;&#1607; &#1605;&#1581;&#1575;&#1587;&#1576;&#1607; &#1586;&#1575;&#1608;&#1740;&#1607; &#1662;&#1740;&#1670;&#1588;</figcaption>
+      </figure>
 
-    <div class="spec-field">
-      <label>تعداد پیچش طناب‌ها روی فلکه کشش</label>
-      <span class="param">تعداد پیچش</span>
-      <select id="alpha" class="wide">
-        <option value="1" selected>1</option>
-        <option value="2">2</option>
-      </select>
-    </div>
+      <div class="wrap-fields">
+        <div class="spec-field">
+          <label>قطر فلکه کششی موتور</label>
+          <span class="param">Dt</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input type="number" id="dt" value="400" min="100" max="2000" step="10">
+            <span class="unit">mm</span>
+          </div>
+        </div>
 
-    <figure class="spec-reference full-row"><img src="assets/excel-reference/rope-angle-single.png" alt="Excel rope wrap geometry"><figcaption>&#1606;&#1605;&#1608;&#1583;&#1575;&#1585; &#1607;&#1606;&#1583;&#1587;&#1607; &#1605;&#1581;&#1575;&#1587;&#1576;&#1607; &#1586;&#1575;&#1608;&#1740;&#1607; &#1662;&#1740;&#1670;&#1588;</figcaption></figure>
-    <div class="spec-field">
-      <label>زاویه پیچش طناب‌ها روی فلکه کشش</label>
-      <span class="param">α</span>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="ropeAlpha" value="180" min="1" max="720" step="1">
-        <label class="manual-toggle" style="padding:2px 8px; font-size:11px;"><input type="checkbox" id="alphaManual"> &#1583;&#1587;&#1578;&#1740;</label>
-        <span class="unit">درجه</span>
+        <div class="spec-field">
+          <label>قطر فلکه فاصله‌انداز (تکی مطابق شکل روبرو)</label>
+          <span class="param">Dp</span>
+          <select id="dp" class="wide">
+            <option value="240">240</option>
+            <option value="320">320</option>
+            <option value="330">330</option>
+            <option value="400" selected>400</option>
+            <option value="410">410</option>
+            <option value="440">440</option>
+            <option value="480">480</option>
+            <option value="520">520</option>
+            <option value="540">540</option>
+            <option value="560">560</option>
+            <option value="580">580</option>
+            <option value="600">600</option>
+          </select>
+        </div>
+
+        <div class="spec-field">
+          <label>فاصله افقی بکسل‌های کابین و وزنه (شکل روبرو)</label>
+          <span class="param">RDB</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input type="number" id="rdb" value="700" min="0" max="2000" step="10">
+            <span class="unit">mm</span>
+          </div>
+        </div>
+
+        <div class="spec-field">
+          <label>فاصله عمودی مرکز فلکه کشش تا مرکز فلکه هرزگرد</label>
+          <span class="param">hp</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input type="number" id="hp" value="800" min="0" max="5000" step="10">
+            <span class="unit">mm</span>
+          </div>
+        </div>
+
+        <div class="spec-field">
+          <label>تعداد پیچش طناب‌ها روی فلکه کشش</label>
+          <span class="param">تعداد پیچش</span>
+          <select id="alpha" class="wide">
+            <option value="1" selected>1</option>
+            <option value="2">2</option>
+          </select>
+        </div>
+
+        <div class="spec-field">
+          <label>زاویه پیچش طناب‌ها روی فلکه کشش</label>
+          <span class="param">α</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input type="number" id="ropeAlpha" value="180" min="1" max="720" step="1">
+            <label class="manual-toggle" style="padding:2px 8px; font-size:11px;"><input type="checkbox" id="alphaManual"> &#1583;&#1587;&#1578;&#1740;</label>
+            <span class="unit">درجه</span>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -966,13 +1006,11 @@
           <option value="100">100%</option>
         </select>
       </div>
-      <small id="mcrCalculated" class="mcr-calculated" aria-live="polite"></small>
+      <small id="mcrMeta" class="mcr-calculated" aria-live="polite">
+        <span class="mcr-meta-item">درصد واقعی جبران: <span id="compActual">&#8212;</span></span>
+        <span class="mcr-meta-item">وضعیت وزن جبران: <span id="compStatus">&#8212;</span></span>
+      </small>
     </div>
-
-    <p class="spec-comment full-row">
-      <span class="spec-comment-item"><span class="spec-comment-label">درصد واقعی جبران:</span> <span id="compActual" class="spec-comment-value">&#8212;</span></span>
-      <span class="spec-comment-item"><span class="spec-comment-label">وضعیت وزن جبران:</span> <span id="compStatus" class="spec-comment-value">&#8212;</span></span>
-    </p>
     <div class="spec-field">
       <label>جرم وسیله تأمین کشش شامل جرم فلکه‌ها</label>
       <span class="param">MComp</span>
@@ -1045,10 +1083,10 @@
     <table class="sub-table">
       <thead>
         <tr>
-          <th>محل قرارگیری فلکه <button type="button" class="info-btn table-info" data-table-help="موقعیت فلکه را مطابق چیدمان آسانسور انتخاب کنید.">i</button></th>
-          <th>جنس فلکه <button type="button" class="info-btn table-info" data-table-help="جنس فلکه را مطابق مشخصات سازنده انتخاب کنید.">i</button></th>
-          <th>قطر فلکه (mm) <button type="button" class="info-btn table-info" data-table-help="قطر فلکه را بر حسب میلی‌متر انتخاب کنید. در اکسل برای فلکه‌های فاصله‌انداز، قطر باید دست‌کم ۴۰ برابر قطر سیم‌بکسل باشد.">i</button></th>
-          <th>تعداد <button type="button" class="info-btn table-info" data-table-help="تعداد فلکه‌های هر ردیف را وارد کنید. تعداد فلکه ثابت سمت کابین و سمت وزنه، و فلکه‌های متحرک متصل به کابین یا وزنه در شیت اکسل هر کدام راهنمای جدا دارند.">i</button></th>
+          <th>محل قرارگیری فلکه <button type="button" class="info-btn table-info" data-table-help="موقعیت فلکه را مطابق چیدمان آسانسور انتخاب کنید."><span class="ic" data-icon="info-i" aria-hidden="true"></span></button></th>
+          <th>جنس فلکه <button type="button" class="info-btn table-info" data-table-help="جنس فلکه را مطابق مشخصات سازنده انتخاب کنید."><span class="ic" data-icon="info-i" aria-hidden="true"></span></button></th>
+          <th>قطر فلکه (mm) <button type="button" class="info-btn table-info" data-table-help="قطر فلکه را بر حسب میلی‌متر انتخاب کنید. در اکسل برای فلکه‌های فاصله‌انداز، قطر باید دست‌کم ۴۰ برابر قطر سیم‌بکسل باشد."><span class="ic" data-icon="info-i" aria-hidden="true"></span></button></th>
+          <th>تعداد <button type="button" class="info-btn table-info" data-table-help="تعداد فلکه‌های هر ردیف را وارد کنید. تعداد فلکه ثابت سمت کابین و سمت وزنه، و فلکه‌های متحرک متصل به کابین یا وزنه در شیت اکسل هر کدام راهنمای جدا دارند."><span class="ic" data-icon="info-i" aria-hidden="true"></span></button></th>
         </tr>
       </thead>
       <tbody id="pulleysTbody"></tbody>
@@ -1063,11 +1101,11 @@
     <table class="sub-table">
       <thead>
         <tr>
-          <th style="width:50px;">فعال <button type="button" class="info-btn table-info" data-table-help="برای منظور کردن این در در مساحت مفید کابین، آن را فعال کنید.">i</button></th>
+          <th style="width:50px;">فعال <button type="button" class="info-btn table-info" data-table-help="برای منظور کردن این در در مساحت مفید کابین، آن را فعال کنید."><span class="ic" data-icon="info-i" aria-hidden="true"></span></button></th>
           <th style="width:130px;">موقعیت</th>
-          <th>نوع در <button type="button" class="info-btn table-info" data-table-help="نوع بازشوی این در کابین را از فهرست انتخاب کنید.">i</button></th>
-          <th style="width:120px;">عرض بازشو (mm) <button type="button" class="info-btn table-info" data-table-help="برای محاسبه مساحت جلوی آستانه، در را فعال و عرض بازشوی آن را بر حسب میلی‌متر وارد کنید.">i</button></th>
-          <th style="width:120px;">عمق آستانه (mm) <button type="button" class="info-btn table-info" data-table-help="عمق آستانه جلوی این در کابین را بر حسب میلی‌متر وارد کنید.">i</button></th>
+          <th>نوع در <button type="button" class="info-btn table-info" data-table-help="نوع بازشوی این در کابین را از فهرست انتخاب کنید."><span class="ic" data-icon="info-i" aria-hidden="true"></span></button></th>
+          <th style="width:120px;">عرض بازشو (mm) <button type="button" class="info-btn table-info" data-table-help="برای محاسبه مساحت جلوی آستانه، در را فعال و عرض بازشوی آن را بر حسب میلی‌متر وارد کنید."><span class="ic" data-icon="info-i" aria-hidden="true"></span></button></th>
+          <th style="width:120px;">عمق آستانه (mm) <button type="button" class="info-btn table-info" data-table-help="عمق آستانه جلوی این در کابین را بر حسب میلی‌متر وارد کنید."><span class="ic" data-icon="info-i" aria-hidden="true"></span></button></th>
         </tr>
       </thead>
       <tbody id="doorsTbody"></tbody>
@@ -1388,7 +1426,7 @@ function addFieldHelp(field, message) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'info-btn';
-  button.textContent = 'i';
+  button.innerHTML = '<span class="ic" data-icon="info-i" aria-hidden="true"></span>';
   button.setAttribute('aria-label', `راهنمای ${label.textContent.trim()}`);
   button.setAttribute('aria-expanded', 'false');
   labelRow.appendChild(button);
@@ -1480,14 +1518,27 @@ updateProjectSynchronizers();
 const mcrOptions=[0.5,0.8,1,1.2,1.5,1.8,2.2,3,3.2,4.2];
 const mcrField=document.getElementById('mcr');
 if(!mcrOptions.includes(Number(mcrField.value))){mcrField.value='3.2';AppState.set('rope.mcr',3.2);}
-function closestMcrOption(value){return mcrOptions.reduce((best,item)=>Math.abs(item-value)<Math.abs(best-value)?item:best,mcrOptions[0]);}
+function setMcrComputedValue(value){
+ const computed=Number(Number(value).toFixed(3));
+ const oldOption=mcrField.querySelector('option[data-computed="true"]');
+ if(oldOption) oldOption.remove();
+ if(!mcrOptions.some(item=>item===computed)){
+  const computedOption=document.createElement('option');
+  computedOption.dataset.computed='true';
+  computedOption.value=String(computed);
+  computedOption.textContent=String(computed);
+  const next=Array.from(mcrField.options).find(opt=>Number(opt.value)>computed);
+  mcrField.insertBefore(computedOption,next||null);
+ }
+ mcrField.value=String(computed);
+ AppState.set('rope.mcr',computed);
+}
 function updateCompensationFields(recalculateMcr=false){
  const nc=document.getElementById('nc'),comp=document.getElementById('comp'),targetField=document.getElementById('compTarget'),count=Number(nc.value)||0,enabled=count>0;
  comp.value=enabled?'\u062f\u0627\u0631\u062f':'\u0646\u062f\u0627\u0631\u062f';comp.disabled=true;['mcr','mptd','mcomp'].forEach(id=>document.getElementById(id).disabled=!enabled);targetField.disabled=!enabled;
  AppState.set('rope.comp',enabled?'\u062f\u0627\u0631\u062f':'\u0646\u062f\u0627\u0631\u062f');let result=AppState.derive();
- if(enabled&&recalculateMcr&&result.mcrSuggested!==null){mcrField.value=String(closestMcrOption(result.mcrSuggested));AppState.set('rope.mcr',Number(mcrField.value));result=AppState.derive();}
+ if(enabled&&recalculateMcr&&result.mcrSuggested!==null){setMcrComputedValue(result.mcrSuggested);result=AppState.derive();}
  document.getElementById('compActual').textContent=enabled&&result.compActual!==null?result.compActual.toFixed(1)+'%':String.fromCharCode(8212);
- document.getElementById('mcrCalculated').textContent=enabled&&result.mcrSuggested!==null?'محاسبه فرمول: '+result.mcrSuggested.toFixed(3)+' kg/m؛ مقدار انتخابی: '+mcrField.value+' kg/m':'';
  document.getElementById('compStatus').textContent=!enabled?String.fromCharCode(8212):result.compWarning?"<-Warning-> \u0648\u0632\u0646 \u0632\u0646\u062c\u06cc\u0631 \u062c\u0628\u0631\u0627\u0646(\u0647\u0627) \u0628\u06cc\u0634 \u0627\u0632 \u0648\u0632\u0646 \u0633\u06cc\u0645 \u0628\u06a9\u0633\u0644\u0647\u0627 \u0627\u0633\u062a":"<-OK-> ";
 }
 const compTargetField=document.getElementById('compTarget');

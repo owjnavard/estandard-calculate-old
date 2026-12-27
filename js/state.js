@@ -12,6 +12,9 @@ const AppState = {
     address: ''
   },
 
+  // ===== فیلدهای آزاد صفحه مشخصات فنی =====
+  techSpecs: {},
+
   // ===== مشخصات آسانسور و کابین =====
   lift: {
     type: 'مسافری',
@@ -41,7 +44,7 @@ const AppState = {
     dp: 400,
     gamma: 25,
     grooveType: 'U',
-    grooveHardened: true,
+    grooveHardened: false,
     beta: 97,
     etaG: 100,
     rdb: 700,
