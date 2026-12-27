@@ -396,7 +396,6 @@
       AppState.set('lift.machineRoom', Boolean(iq.machineRoom));
       AppState.set('lift.systemType', iq.systemType);
       AppState.set('lift.landingDoor', iq.landingDoor);
-      AppState.set('rail.l', Math.round(Number(iq.bracketSpacing)));
       AppState.set('pulleys.npr', Number(iq.pulleys ? iq.pulleys.npr : 0));
       AppState.set('pulleys.list', clone(iq.pulleys ? iq.pulleys.list : []));
       AppState.set('doors', clone(iq.doors || []));
@@ -782,10 +781,6 @@
             <select id="iqSpeed" disabled title="${GOODS_SPEC_HINTS.speed}">${OPT.VCAR_OPTIONS.map(v => `<option value="${v}"${Number(iq.speed) === v ? ' selected' : ''}>${v}</option>`).join('')}</select>
             <small class="form-hint locked-hint">${GOODS_SPEC_HINTS.speed}</small>
           </div>
-          <div class="form-field">
-            <label for="iqBracketSpacing">بیشترین فاصله بین دو براکت (میلی‌متر)</label>
-            <input type="number" id="iqBracketSpacing" min="0" max="5000" step="10" value="${iq.bracketSpacing}">
-          </div>
           <div class="form-field full">
             <span style="font-size:12px; font-weight:700; color:var(--navy);">وضعیت موتورخانه</span>
             <div class="check-list">
@@ -859,7 +854,6 @@
     };
     bindNumber('iqWidth', 'width', 600, 6000);
     bindNumber('iqDepth', 'depth', 600, 6000);
-    bindNumber('iqBracketSpacing', 'bracketSpacing', 0, 5000);
 
     const stopsEl = document.getElementById('iqStops');
     stopsEl.addEventListener('change', () => {
@@ -1456,7 +1450,7 @@
   }
 
   function alphaStatusClass(alpha) {
-    return 'goods-calc-status goods-alpha-box ' + (alpha.value === null ? 'incomplete' : 'ok');
+    return 'goods-calc-status is-clickable goods-alpha-box ' + (alpha.value === null ? 'incomplete' : 'ok');
   }
 
   function alphaStatusInner(alpha) {
@@ -1464,19 +1458,12 @@
     const detail = alpha.value === null
       ? 'برای محاسبه، چیدمان فلکه‌ها در تب مشخصات آسانسور را کامل کنید یا در صفحهٔ محاسبه زاویه آلفا مقدار دستی وارد کنید.'
       : (alpha.manual ? 'مقدار دستی ثبت‌شده در صفحهٔ محاسبه زاویه آلفا.' : 'به‌صورت خودکار از چیدمان فلکه‌ها محاسبه می‌شود.');
-    return `<div class="goods-status-head"><span class="ic" data-icon="drafting-compass" aria-hidden="true"></span><span>زاویه پیچش طناب روی فلکه کشش (α):</span><strong data-goods-alpha-value>${esc(valueText)}</strong></div><p class="goods-status-detail">${esc(detail)}</p>`;
+    return `<div class="goods-status-head"><span class="ic" data-icon="drafting-compass" aria-hidden="true"></span><span>وضعیت محاسبه زاویه پیچش طناب روی فلکه کشش (α):</span><strong data-goods-alpha-value>${esc(valueText)}</strong></div><p class="goods-status-detail">${esc(detail)}</p><span class="goods-status-go"><span>رفتن به محاسبه زاویه آلفا</span><span class="ic" data-icon="arrow-left" aria-hidden="true"></span></span>`;
   }
 
   function renderMotorAlphaBlock(item) {
     const alpha = motorAlphaInfo(item);
-    return `<div class="goods-alpha-block">
-      <a href="#" class="goods-alpha-link" data-calc-link="rope-angle" data-calc-category="motor" title="باز شدن صفحهٔ محاسبه زاویه آلفا در ماژول محاسبات با حفظ همین آسانسور">
-        <span class="ic" data-icon="drafting-compass" aria-hidden="true"></span>
-        <span>محاسبه زاویه آلفا در ماژول محاسبات</span>
-        <span class="ic" data-icon="arrow-left" aria-hidden="true"></span>
-      </a>
-      <div class="${alphaStatusClass(alpha)}" data-goods-alpha>${alphaStatusInner(alpha)}</div>
-    </div>`;
+    return `<a href="#" class="${alphaStatusClass(alpha)}" data-goods-alpha data-calc-link="rope-angle" data-calc-category="motor" title="باز شدن صفحهٔ محاسبه زاویه آلفا در ماژول محاسبات با حفظ همین آسانسور" aria-label="رفتن به صفحه محاسبه زاویه آلفا">${alphaStatusInner(alpha)}</a>`;
   }
 
   function goodsStatusSummary(item) {
@@ -1635,9 +1622,6 @@
       if (item.category === 'cabin' && field.key === 'q') {
         rows.push(`<p class="form-hint goods-capacity-hint" data-cabin-capacity-hint>${esc(cabinCapacityHint(item))}</p>`);
       }
-      if (item.category === 'motor' && field.key === 'dt') {
-        rows.push(renderMotorAlphaBlock(item));
-      }
     });
     const lockChip = locked
       ? '<span class="chip muted goods-lock-chip" title="کالای دارای فیلد محاسبهٔ استاندارد — قابل حذف نیست"><span class="ic" data-icon="lock" aria-hidden="true"></span>الزامی</span>'
@@ -1661,6 +1645,7 @@
           ${removeBtn}
         </div>
         <div class="goods-spec-rows">${rows.join('')}</div>
+        ${item.category === 'motor' ? renderMotorAlphaBlock(item) : ''}
         ${renderGoodsStatus(item.category, item)}
       </article>`;
   }
