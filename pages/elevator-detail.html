@@ -260,6 +260,7 @@
 
   // ===== گروه‌های جمع‌شونده (همان رفتار گروه‌های صفحه محاسبات) =====
   const collapsedGroups = new Set();
+  const listExpandedGroups = new Set();
   function initCollapsibleCards(root) {
     if (!root) return;
     root.querySelectorAll('.el-card').forEach(card => {
@@ -267,6 +268,7 @@
       const toggle = head ? head.querySelector('.el-card-toggle') : null;
       if (!head || !toggle) return;
       const key = card.dataset.group || '';
+      const listMode = card.dataset.view === 'list';
       const apply = collapsed => {
         card.classList.toggle('collapsed', collapsed);
         toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
@@ -275,10 +277,16 @@
           child.hidden = collapsed;
         });
       };
-      if (key && collapsedGroups.has(key)) apply(true);
+      if (listMode ? !(key && listExpandedGroups.has(key)) : (key && collapsedGroups.has(key))) apply(true);
       toggle.addEventListener('click', () => {
         const collapsed = !card.classList.contains('collapsed');
         apply(collapsed);
+        if (listMode) {
+          if (!key) return;
+          if (collapsed) listExpandedGroups.delete(key);
+          else listExpandedGroups.add(key);
+          return;
+        }
         if (!key) return;
         if (collapsed) collapsedGroups.add(key);
         else collapsedGroups.delete(key);
@@ -1286,7 +1294,6 @@
     if (field.readonly) return true;
     const attrs = item.attrs || {};
     if (item.category === 'motor' && field.key === 'beta') return Boolean(attrs.grooveHardened);
-    if (item.category === 'motor' && field.key === 'ropeAlpha') return !attrs.alphaManual;
     if (item.category === 'rope' && field.key === 'ropeMass') {
       const info = window.CalcStatus ? window.CalcStatus.ropeInfo(attrs.ropeType, attrs.ropeDiameter) : null;
       return !(info && info.isOther);
@@ -1296,7 +1303,6 @@
 
   function goodsFieldLockHint(item, field) {
     if (item.category === 'motor' && field.key === 'beta') return 'با فعال بودن سخت‌کاری شیار، زاویه زیر برش غیرفعال می‌شود.';
-    if (item.category === 'motor' && field.key === 'ropeAlpha') return 'در حالت خودکار از چیدمان فلکه‌ها محاسبه می‌شود؛ برای وارد کردن مقدار دلخواه، «محاسبه دستی زاویه پیچش طناب» را فعال کنید.';
     if (item.category === 'rope' && (field.key === 'ropeCount' || field.key === 'ropeDiameter')) return 'از فیلدهای موتور و فلکه کشش خوانده می‌شود.';
     if (item.category === 'rope' && field.key === 'ropeStructure') return 'از جدول سیم‌بکسل ماژول محاسبات استخراج می‌شود.';
     if (item.category === 'rope' && field.key === 'ropeMass') return 'فقط برای نوع «سایر» قابل ویرایش است؛ در غیر این صورت از جدول سیم‌بکسل خوانده می‌شود.';
@@ -1386,6 +1392,13 @@
     cabin: 'مساحت کابین',
     safetyGear: 'پاراشوت'
   };
+  // وضعیت محاسبات هر کالا به صفحهٔ محاسبهٔ همان کالا در ماژول محاسبات لینک می‌شود.
+  const GOODS_STATUS_PAGES = {
+    motor: { page: 'motor', title: 'محاسبه موتور و گیربکس' },
+    rope: { page: 'rope', title: 'محاسبه سیم بکسل' },
+    rail: { page: 'rail', title: 'محاسبه ریل' },
+    cabin: { page: 'calc', title: 'محاسبه ظرفیت کابین' }
+  };
 
   function goodsStatusResult(category, item) {
     const calc = window.CalcStatus;
@@ -1403,14 +1416,74 @@
       ? `<ul class="goods-status-list">${res.issues.map(text => `<li>${esc(text)}</li>`).join('')}</ul>`
       : '';
     const title = category === 'safetyGear' ? 'اعتبارسنجی پاراشوت' : ('وضعیت محاسبات ' + (GOODS_STATUS_TITLES[category] || ''));
-    return `<div class="goods-status-head"><span class="ic" data-icon="${icon}" aria-hidden="true"></span><span>${esc(title)}:</span><strong>${esc(res.label)}</strong></div><p class="goods-status-detail">${esc(res.detail || '')}</p>${issues}`;
+    const target = GOODS_STATUS_PAGES[category];
+    const go = target
+      ? `<span class="goods-status-go"><span>رفتن به ${esc(target.title)}</span><span class="ic" data-icon="arrow-left" aria-hidden="true"></span></span>`
+      : '';
+    return `<div class="goods-status-head"><span class="ic" data-icon="${icon}" aria-hidden="true"></span><span>${esc(title)}:</span><strong>${esc(res.label)}</strong></div><p class="goods-status-detail">${esc(res.detail || '')}</p>${issues}${go}`;
   }
 
   function renderGoodsStatus(category, item) {
     if (!GOODS_STATUS_CATEGORIES.includes(category)) return '';
     const res = goodsStatusResult(category, item);
     const status = res ? res.status : 'incomplete';
-    return `<div class="goods-calc-status ${status}" data-goods-status="${category}">${goodsStatusInner(category, item)}</div>`;
+    const target = GOODS_STATUS_PAGES[category];
+    if (!target) return `<div class="goods-calc-status ${status}" data-goods-status="${category}">${goodsStatusInner(category, item)}</div>`;
+    return `<a href="#" class="goods-calc-status is-clickable ${status}" data-goods-status="${category}" data-calc-link="${target.page}" data-calc-category="${category}" title="باز شدن صفحه ${esc(target.title)} در ماژول محاسبات با حفظ همین آسانسور" aria-label="رفتن به صفحه ${esc(target.title)}">${goodsStatusInner(category, item)}</a>`;
+  }
+
+  // زاویه آلفا در کارت موتور فقط نمایش داده می‌شود؛ مقدار خودکار از چیدمان فلکه‌ها و مقدار دستی از صفحهٔ محاسبه زاویه آلفا می‌آید.
+  function motorAlphaInfo(item) {
+    const attrs = (item && item.attrs) || {};
+    let manual = Boolean(attrs.alphaManual);
+    let value = null;
+    if (typeof AppState !== 'undefined' && AppState) {
+      if (AppState.motor) manual = Boolean(AppState.motor.alphaManual);
+      if (manual) {
+        const raw = Number(AppState.rope && AppState.rope.alpha !== undefined ? AppState.rope.alpha : attrs.ropeAlpha);
+        value = Number.isFinite(raw) && raw > 0 ? raw : null;
+      } else if (typeof AppState.calculateWrapAngle === 'function') {
+        const calculated = AppState.calculateWrapAngle();
+        const num = calculated === null || calculated === undefined ? NaN : Number(calculated);
+        value = Number.isFinite(num) && num > 0 ? num : null;
+      }
+    }
+    if (value === null) {
+      const raw = Number(attrs.ropeAlpha);
+      if (Number.isFinite(raw) && raw > 0) value = raw;
+    }
+    return { value: value, manual: manual };
+  }
+
+  function alphaStatusClass(alpha) {
+    return 'goods-calc-status goods-alpha-box ' + (alpha.value === null ? 'incomplete' : 'ok');
+  }
+
+  function alphaStatusInner(alpha) {
+    const valueText = alpha.value === null ? 'محاسبه نشد' : fa(Math.round(alpha.value * 10) / 10) + '°';
+    const detail = alpha.value === null
+      ? 'برای محاسبه، چیدمان فلکه‌ها در تب مشخصات آسانسور را کامل کنید یا در صفحهٔ محاسبه زاویه آلفا مقدار دستی وارد کنید.'
+      : (alpha.manual ? 'مقدار دستی ثبت‌شده در صفحهٔ محاسبه زاویه آلفا.' : 'به‌صورت خودکار از چیدمان فلکه‌ها محاسبه می‌شود.');
+    return `<div class="goods-status-head"><span class="ic" data-icon="drafting-compass" aria-hidden="true"></span><span>زاویه پیچش طناب روی فلکه کشش (α):</span><strong data-goods-alpha-value>${esc(valueText)}</strong></div><p class="goods-status-detail">${esc(detail)}</p>`;
+  }
+
+  function renderMotorAlphaBlock(item) {
+    const alpha = motorAlphaInfo(item);
+    return `<div class="goods-alpha-block">
+      <a href="#" class="goods-alpha-link" data-calc-link="rope-angle" data-calc-category="motor" title="باز شدن صفحهٔ محاسبه زاویه آلفا در ماژول محاسبات با حفظ همین آسانسور">
+        <span class="ic" data-icon="drafting-compass" aria-hidden="true"></span>
+        <span>محاسبه زاویه آلفا در ماژول محاسبات</span>
+        <span class="ic" data-icon="arrow-left" aria-hidden="true"></span>
+      </a>
+      <div class="${alphaStatusClass(alpha)}" data-goods-alpha>${alphaStatusInner(alpha)}</div>
+    </div>`;
+  }
+
+  function goodsStatusSummary(item) {
+    if (!GOODS_STATUS_PAGES[item.category]) return '';
+    const res = goodsStatusResult(item.category, item);
+    if (!res) return '';
+    return `<span class="goods-list-state-dot" aria-hidden="true"></span><span>${esc(res.label)}</span>`;
   }
 
   function refreshGoodsDynamicDom() {
@@ -1427,12 +1500,11 @@
         if (!control) return;
         const disabled = goodsFieldDisabled(item, field);
         control.disabled = disabled;
-        if (item.category === 'motor' && (field.key === 'beta' || field.key === 'ropeAlpha')) {
+        if (item.category === 'motor' && field.key === 'beta') {
           control.title = disabled ? goodsFieldLockHint(item, field) : '';
         }
         const linkedToState = field.readonly
-          || (item.category === 'rope' && field.key === 'ropeMass')
-          || (item.category === 'motor' && (field.key === 'ropeAlpha' || field.key === 'alphaManual'));
+          || (item.category === 'rope' && field.key === 'ropeMass');
         if (linkedToState) {
           const currentValue = (item.attrs || {})[field.key];
           if (field.type === 'checkbox') {
@@ -1449,8 +1521,19 @@
       const statusEl = card.querySelector('[data-goods-status]');
       if (statusEl) {
         const res = goodsStatusResult(item.category, item);
-        statusEl.className = 'goods-calc-status ' + (res ? res.status : 'incomplete');
+        const clickable = Boolean(GOODS_STATUS_PAGES[item.category]);
+        statusEl.className = 'goods-calc-status' + (clickable ? ' is-clickable' : '') + ' ' + (res ? res.status : 'incomplete');
         statusEl.innerHTML = goodsStatusInner(item.category, item);
+      }
+      const summaryEl = card.querySelector('[data-goods-status-summary]');
+      if (summaryEl) summaryEl.innerHTML = goodsStatusSummary(item);
+      if (item.category === 'motor') {
+        const alphaBox = card.querySelector('[data-goods-alpha]');
+        if (alphaBox) {
+          const alpha = motorAlphaInfo(item);
+          alphaBox.className = alphaStatusClass(alpha);
+          alphaBox.innerHTML = alphaStatusInner(alpha);
+        }
       }
       if (item.category === 'cabin') {
         const attrs = item.attrs || {};
@@ -1513,12 +1596,21 @@
     return changed;
   }
 
-  function renderGoodsCard(item, idx) {
+  function renderGoodsCard(item, idx, view) {
+    const isList = view === 'list';
     const fields = OPT.GOODS_FIELDS[item.category] || [];
     const catLabel = goodsCategoryLabel(item.category);
     const heading = String(item.title || '').trim() || catLabel || `کالای ${fa(idx + 1)}`;
     const icon = GOODS_ICONS[item.category] || 'package';
     const locked = Boolean(item.locked);
+    const statusRes = goodsStatusResult(item.category, item);
+    const statusClass = statusRes ? statusRes.status : 'incomplete';
+    const catChip = isList && catLabel && catLabel !== heading
+      ? `<span class="goods-list-cat">${esc(catLabel)}</span>`
+      : '';
+    const stateChip = isList && GOODS_STATUS_PAGES[item.category]
+      ? `<span class="goods-list-state ${statusClass}" data-goods-status-summary>${goodsStatusSummary(item)}</span>`
+      : '';
     const rows = [
       `<div class="goods-spec-row goods-product-row">
         <label class="goods-spec-label" for="goods-${idx}-product">انتخاب محصول <span class="goods-soon-chip">به زودی</span></label>
@@ -1542,18 +1634,9 @@
       </div>`);
       if (item.category === 'cabin' && field.key === 'q') {
         rows.push(`<p class="form-hint goods-capacity-hint" data-cabin-capacity-hint>${esc(cabinCapacityHint(item))}</p>`);
-        rows.push(`<div class="goods-calc-link-row">
-          <a href="#" class="goods-calc-link" data-calc-link="calc" data-calc-category="cabin" title="باز شدن مستقیم بخش محاسبه ظرفیت کابین در ماژول محاسبات با حفظ همین آسانسور">
-            <span class="ic" data-icon="calculator" aria-hidden="true"></span><span>محاسبه ظرفیت کابین</span>
-          </a>
-        </div>`);
       }
-      if (item.category === 'motor' && field.key === 'alphaManual') {
-        rows.push(`<div class="goods-calc-link-row">
-          <a href="#" class="goods-calc-link" data-calc-link="rope-angle" data-calc-category="motor" title="باز شدن مستقیم بخش محاسبه زاویه آلفا در ماژول محاسبات با حفظ همین آسانسور">
-            <span class="ic" data-icon="drafting-compass" aria-hidden="true"></span><span>محاسبه زاویه آلفا</span>
-          </a>
-        </div>`);
+      if (item.category === 'motor' && field.key === 'dt') {
+        rows.push(renderMotorAlphaBlock(item));
       }
     });
     const lockChip = locked
@@ -1563,12 +1646,14 @@
       ? ''
       : '<button type="button" class="icon-btn-sm" data-goods-remove aria-label="حذف کالا"><span class="ic" data-icon="trash-2" aria-hidden="true"></span></button>';
     return `
-      <article class="card el-card goods-spec-card" data-idx="${idx}" data-group="goods-${esc(item.id || idx)}">
+      <article class="card el-card goods-spec-card${isList ? ' is-list' : ''}" data-idx="${idx}" data-group="goods-${esc(item.id || idx)}" data-view="${isList ? 'list' : 'card'}">
         <div class="el-card-head">
           <h2 class="card-title">
             <button type="button" class="el-card-toggle" aria-expanded="true">
               <span class="ic" data-icon="${icon}" aria-hidden="true"></span>
               <span class="el-card-title-text goods-card-name">${esc(heading)}</span>
+              ${catChip}
+              ${stateChip}
               <span class="el-chevron" aria-hidden="true"></span>
             </button>
             ${lockChip}
@@ -1585,19 +1670,30 @@
     if (!box) return;
     syncGoodsLinksFromState();
     syncGoodsDerived();
+    const view = typeof hub.getGoodsView === 'function' ? hub.getGoodsView() : 'card';
     const goods = elevator.goods || [];
-    const cards = goods.map(renderGoodsCard).join('');
+    const cards = goods.map((item, idx) => renderGoodsCard(item, idx, view)).join('');
     box.innerHTML = `
       <div class="goods-section-head">
         <div>
           <h2><span class="ic" data-icon="package" aria-hidden="true"></span>مشخصات کالا</h2>
           <p class="form-hint" style="margin-top:4px;">فهرست کالاها و تجهیزات این آسانسور همراه با مشخصات فنی هر کالا؛ مقادیر فنی این بخش مبنای محاسبات استاندارد است و در فرم محاسبات قفل می‌شود. کالاهای دارای فیلد محاسبهٔ استاندارد به‌صورت پیش‌فرض هستند و قابل حذف نیستند.</p>
         </div>
-        <button type="button" class="btn-ghost btn-sm" id="goodsAdd">
-          <span class="ic" data-icon="plus" aria-hidden="true"></span>افزودن کالا
-        </button>
+        <div class="goods-head-actions">
+          <div class="goods-view-toggle" role="group" aria-label="نحوه نمایش مشخصات کالا">
+            <button type="button" class="goods-view-btn" data-goods-view="card" aria-pressed="${view === 'card' ? 'true' : 'false'}" title="نمایش کارتی">
+              <span class="ic" data-icon="table-2" aria-hidden="true"></span><span>کارتی</span>
+            </button>
+            <button type="button" class="goods-view-btn" data-goods-view="list" aria-pressed="${view === 'list' ? 'true' : 'false'}" title="نمایش لیستی به صورت ردیفی">
+              <span class="ic" data-icon="list-tree" aria-hidden="true"></span><span>لیستی</span>
+            </button>
+          </div>
+          <button type="button" class="btn-ghost btn-sm" id="goodsAdd">
+            <span class="ic" data-icon="plus" aria-hidden="true"></span>افزودن کالا
+          </button>
+        </div>
       </div>
-      <div class="goods-spec-list">${cards || '<div class="hub-empty" style="grid-column:1/-1;">هنوز کالایی ثبت نشده است.</div>'}</div>`;
+      <div class="goods-spec-list${view === 'list' ? ' is-list' : ''}">${cards || '<div class="hub-empty" style="grid-column:1/-1;">هنوز کالایی ثبت نشده است.</div>'}</div>`;
     initCollapsibleCards(box);
     refreshGoodsDynamicDom();
   }
@@ -1731,6 +1827,15 @@
     });
     box.addEventListener('click', event => {
       if (event.target.closest('#goodsAdd')) { openGoodsAddModal(); return; }
+      const viewBtn = event.target.closest('[data-goods-view]');
+      if (viewBtn) {
+        const view = viewBtn.dataset.goodsView === 'list' ? 'list' : 'card';
+        if (view !== (typeof hub.getGoodsView === 'function' ? hub.getGoodsView() : 'card')) {
+          if (typeof hub.setGoodsView === 'function') hub.setGoodsView(view);
+          renderGoodsPanel();
+        }
+        return;
+      }
       const calcLink = event.target.closest('[data-calc-link]');
       if (calcLink) {
         event.preventDefault();
