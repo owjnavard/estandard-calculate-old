@@ -119,6 +119,7 @@
       { key: 'dr', label: 'قطر سیم بکسل', type: 'select', options: ROPE_DIAMETERS, spec: 'rope.dr', numeric: true, unit: 'mm' },
       { key: 'nt', label: 'تعداد طناب‌های تعلیق', type: 'select', options: ROPE_COUNTS, spec: 'rope.nt', numeric: true },
       { key: 'r', label: 'ضریب طناب‌بندی', type: 'select', options: SUSPENSION_FACTORS, spec: 'rope.r', numeric: true },
+      { key: 'speed', label: 'سرعت نامی کابین آسانسور', type: 'select', options: VCAR_OPTIONS.map(v => [String(v), String(v)]), spec: 'lift.vcar', numeric: true, unit: 'متر بر ثانیه' },
       { key: 'motorSerial', group: 'مدارک سیستم محرکه', label: 'شماره سریال موتور', type: 'text', maxlength: 60 },
       { key: 'motorKind', label: 'نوع موتور', type: 'text', maxlength: 60 },
       { key: 'motorBrand', label: 'علامت تجاری موتور', type: 'text', maxlength: 60 },
@@ -165,6 +166,10 @@
       { key: 'safetyPosition', label: 'موقعیت نصب در کابین', type: 'text', maxlength: 80 }
     ],
     cabin: [
+      { key: 'cabinWidth', label: 'عرض کابین', type: 'number', min: 500, max: 5000, step: 10, spec: 'lift.dy', unit: 'mm' },
+      { key: 'cabinDepth', label: 'عمق کابین', type: 'number', min: 500, max: 5000, step: 10, spec: 'lift.dx', unit: 'mm' },
+      { key: 'persons', label: 'ظرفیت تعداد مسافر', type: 'number', min: 1, max: 50, step: 1, spec: 'lift.persons', unit: 'نفر' },
+      { key: 'q', label: 'ظرفیت بار نامی', type: 'number', min: 75, max: 10000, step: 5, spec: 'lift.q', unit: 'kg' },
       { key: 'p', label: 'جرم کابین خالی و اجزای متصل به آن', type: 'number', min: 0, max: 10000, step: 10, spec: 'lift.p', unit: 'kg' },
       { key: 'guideShoeType', label: 'نوع کفشک‌های راهنما', type: 'select', options: GUIDE_SHOE_TYPES, spec: 'lift.guideShoeType' },
       { key: 'h', label: 'فاصله عمودی بین کفشک‌های بالا و پایین کابین', type: 'number', min: 0, max: 5000, step: 10, spec: 'rail.h', unit: 'mm' },
@@ -365,6 +370,8 @@
     const lift = src.lift || DEFAULT_SPECS.lift;
     const rail = src.rail || DEFAULT_SPECS.rail;
     const fallbackSpeed = Number(lift.vcar);
+    const rope = src.rope || DEFAULT_SPECS.rope;
+    const suspensionFactor = Number(rope.r);
     const persons = Math.max(1, Number(lift.persons) || DEFAULT_SPECS.lift.persons);
     const liftQ = Number(lift.q);
     const stops = Math.max(2, Math.min(50, Math.round(Number(lift.stops) || 6)));
@@ -381,7 +388,7 @@
       speed: VCAR_OPTIONS.includes(fallbackSpeed) ? fallbackSpeed : Number(DEFAULT_SPECS.lift.vcar),
       systemType: 'geared',
       landingDoor: 'auto',
-      suspension: 2,
+      suspension: [1, 2, 4, 8].includes(suspensionFactor) ? suspensionFactor : 2,
       bracketSpacing: mm(Number(rail.l) || DEFAULT_SPECS.rail.l),
       machineRoom: true,
       rows: buildInquiryRows(stops),

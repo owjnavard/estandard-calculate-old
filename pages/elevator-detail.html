@@ -298,10 +298,62 @@
     });
   }
 
+  const GOODS_SPEC_HINTS = {
+    suspension: 'از فیلد «ضریب طناب‌بندی» در مشخصات کالای «موتور و فلکه کشش» خوانده می‌شود و در این تب قفل است.',
+    speed: 'از فیلد «سرعت نامی کابین آسانسور» در مشخصات کالای «موتور و فلکه کشش» خوانده می‌شود و در این تب قفل است.',
+    cabin: 'از مشخصات کالای «کابین آسانسور» خوانده می‌شود و در این تب قفل است.'
+  };
+
+  function goodsAttrsOf(category) {
+    const item = (elevator.goods || []).find(entry => entry && entry.category === category);
+    return (item && item.attrs) || {};
+  }
+
+  // فیلدهای قفل‌شدهٔ تب «مشخصات آسانسور» مقدارشان را از مشخصات کالا می‌گیرند:
+  // سیستم تعلیق و سرعت نامی از کالای «موتور و فلکه کشش» و ابعاد و ظرفیت کابین از کالای «کابین آسانسور».
+  function applyGoodsToInquiry() {
+    const motor = goodsAttrsOf('motor');
+    const cabin = goodsAttrsOf('cabin');
+    const factor = Number(motor.r);
+    if (OPT.SUSPENSIONS.some(pair => Number(pair[0]) === factor)) iq.suspension = factor;
+    const speed = Number(motor.speed);
+    if (OPT.VCAR_OPTIONS.includes(speed)) iq.speed = speed;
+    const depth = Math.round(Number(cabin.cabinDepth));
+    if (Number.isFinite(depth) && depth >= 500 && depth <= 5000) iq.cabinDepth = depth;
+    const width = Math.round(Number(cabin.cabinWidth));
+    if (Number.isFinite(width) && width >= 500 && width <= 5000) iq.cabinWidth = width;
+    const persons = Math.round(Number(cabin.persons));
+    if (Number.isFinite(persons) && persons >= 1) iq.persons = Math.max(1, Math.min(50, persons));
+    const load = Math.round(Number(cabin.q));
+    if (Number.isFinite(load) && load >= 75) iq.q = Math.min(10000, load);
+  }
+
+  function qCapacityHint() {
+    return `حداقل مجاز: ${fa(Number(iq.persons) * 75)} کیلوگرم (۷۵ × ${fa(iq.persons)} نفر) — ${GOODS_SPEC_HINTS.cabin}`;
+  }
+
+  function refreshLockedSpecFields() {
+    applyGoodsToInquiry();
+    const setValue = (id, value) => {
+      const el = document.getElementById(id);
+      if (el) el.value = value;
+    };
+    setValue('iqCabinDepth', iq.cabinDepth);
+    setValue('iqCabinWidth', iq.cabinWidth);
+    setValue('iqPersons', iq.persons);
+    setValue('iqQ', Number(iq.q) || Number(iq.persons) * 75);
+    setValue('iqSuspension', iq.suspension);
+    setValue('iqSpeed', iq.speed);
+    const qHint = document.getElementById('iqQHint');
+    if (qHint) qHint.textContent = qCapacityHint();
+    renderHeader();
+  }
+
   // تب «مشخصات آسانسور» مرجع این فیلدهاست و فرم محاسبات استاندارد آن‌ها را قفل و از همین‌جا می‌خواند.
   // همهٔ ابعاد این تب میلی‌متر است و بی‌تبدیل به AppState می‌رود؛ فقط کورس حرکت بر حسب متر محاسبه می‌شود.
   function syncInquiryToSpecs() {
     if (typeof AppState === 'undefined' || !AppState.set) return;
+    applyGoodsToInquiry();
     const computed = computeInquiry();
     AppState.set('lift.type', iq.liftType);
     AppState.set('lift.stops', Number(iq.stops));
@@ -312,6 +364,7 @@
     AppState.set('lift.dx', Math.round(Number(iq.cabinDepth)));
     AppState.set('lift.dy', Math.round(Number(iq.cabinWidth)));
     AppState.set('lift.vcar', String(iq.speed));
+    AppState.set('rope.r', Number(iq.suspension));
     AppState.set('lift.persons', Number(iq.persons));
     AppState.set('lift.q', Number(iq.q) || Number(iq.persons) * 75);
     AppState.set('lift.machineRoom', Boolean(iq.machineRoom));
@@ -627,6 +680,7 @@
   }
 
   function renderInquiryForm() {
+    applyGoodsToInquiry();
     const box = document.getElementById('elSpecsForm');
     box.innerHTML = `
       <div class="card inquiry-section el-card" data-group="specs-form">
@@ -657,13 +711,15 @@
             <label for="iqDepth">عمق مفید چاله (میلی‌متر)</label>
             <input type="number" id="iqDepth" min="600" max="6000" step="10" value="${iq.depth}">
           </div>
-          <div class="form-field">
+          <div class="form-field locked-field">
             <label for="iqCabinDepth">عمق کابین (میلی‌متر)</label>
-            <input type="number" id="iqCabinDepth" min="500" max="5000" step="10" value="${iq.cabinDepth}">
+            <input type="number" id="iqCabinDepth" min="500" max="5000" step="10" value="${iq.cabinDepth}" disabled title="${GOODS_SPEC_HINTS.cabin}">
+            <small class="form-hint locked-hint">${GOODS_SPEC_HINTS.cabin}</small>
           </div>
-          <div class="form-field">
+          <div class="form-field locked-field">
             <label for="iqCabinWidth">عرض کابین (میلی‌متر)</label>
-            <input type="number" id="iqCabinWidth" min="500" max="5000" step="10" value="${iq.cabinWidth}">
+            <input type="number" id="iqCabinWidth" min="500" max="5000" step="10" value="${iq.cabinWidth}" disabled title="${GOODS_SPEC_HINTS.cabin}">
+            <small class="form-hint locked-hint">${GOODS_SPEC_HINTS.cabin}</small>
           </div>
           <div class="form-field">
             <label for="iqTypeMode">نوع آسانسور</label>
@@ -677,22 +733,25 @@
             <label for="iqLandingDoor">نوع درب طبقات</label>
             <select id="iqLandingDoor">${optPairs(OPT.LANDING_DOOR_TYPES, iq.landingDoor)}</select>
           </div>
-          <div class="form-field">
+          <div class="form-field locked-field">
             <label for="iqSuspension">سیستم تعلیق</label>
-            <select id="iqSuspension">${OPT.SUSPENSIONS.map(pair => `<option value="${pair[0]}"${Number(iq.suspension) === Number(pair[0]) ? ' selected' : ''}>${esc(pair[1])}</option>`).join('')}</select>
+            <select id="iqSuspension" disabled title="${GOODS_SPEC_HINTS.suspension}">${OPT.SUSPENSIONS.map(pair => `<option value="${pair[0]}"${Number(iq.suspension) === Number(pair[0]) ? ' selected' : ''}>${esc(pair[1])}</option>`).join('')}</select>
+            <small class="form-hint locked-hint">${GOODS_SPEC_HINTS.suspension}</small>
           </div>
-          <div class="form-field">
+          <div class="form-field locked-field">
             <label for="iqPersons">ظرفیت تعداد مسافر (نفر)</label>
-            <input type="number" id="iqPersons" min="1" max="50" step="1" value="${iq.persons}">
+            <input type="number" id="iqPersons" min="1" max="50" step="1" value="${iq.persons}" disabled title="${GOODS_SPEC_HINTS.cabin}">
+            <small class="form-hint locked-hint">${GOODS_SPEC_HINTS.cabin}</small>
           </div>
-          <div class="form-field">
+          <div class="form-field locked-field">
             <label for="iqQ">ظرفیت بار نامی (کیلوگرم)</label>
-            <input type="number" id="iqQ" min="75" max="10000" step="5" value="${Number(iq.q) || Number(iq.persons) * 75}">
-            <small class="form-hint" id="iqQHint">حداقل مجاز: ${fa(Number(iq.persons) * 75)} کیلوگرم (۷۵ × ${fa(iq.persons)} نفر)</small>
+            <input type="number" id="iqQ" min="75" max="10000" step="5" value="${Number(iq.q) || Number(iq.persons) * 75}" disabled title="${GOODS_SPEC_HINTS.cabin}">
+            <small class="form-hint locked-hint" id="iqQHint">${qCapacityHint()}</small>
           </div>
-          <div class="form-field">
+          <div class="form-field locked-field">
             <label for="iqSpeed">سرعت نامی کابین آسانسور (متر بر ثانیه)</label>
-            <select id="iqSpeed">${OPT.VCAR_OPTIONS.map(v => `<option value="${v}"${Number(iq.speed) === v ? ' selected' : ''}>${v}</option>`).join('')}</select>
+            <select id="iqSpeed" disabled title="${GOODS_SPEC_HINTS.speed}">${OPT.VCAR_OPTIONS.map(v => `<option value="${v}"${Number(iq.speed) === v ? ' selected' : ''}>${v}</option>`).join('')}</select>
+            <small class="form-hint locked-hint">${GOODS_SPEC_HINTS.speed}</small>
           </div>
           <div class="form-field">
             <label for="iqBracketSpacing">بیشترین فاصله بین دو براکت (میلی‌متر)</label>
@@ -771,49 +830,7 @@
     };
     bindNumber('iqWidth', 'width', 600, 6000);
     bindNumber('iqDepth', 'depth', 600, 6000);
-    bindNumber('iqCabinDepth', 'cabinDepth', 500, 5000);
-    bindNumber('iqCabinWidth', 'cabinWidth', 500, 5000);
     bindNumber('iqBracketSpacing', 'bracketSpacing', 0, 5000);
-
-    const personsEl = document.getElementById('iqPersons');
-    const qEl = document.getElementById('iqQ');
-    const qHint = document.getElementById('iqQHint');
-    const updateQHint = message => {
-      if (!qHint) return;
-      qHint.textContent = message || `حداقل مجاز: ${fa(Number(iq.persons) * 75)} کیلوگرم (۷۵ × ${fa(iq.persons)} نفر)`;
-    };
-    personsEl.addEventListener('change', () => {
-      let value = Math.round(Number(personsEl.value));
-      if (!Number.isFinite(value)) value = iq.persons;
-      value = Math.max(1, Math.min(50, value));
-      personsEl.value = value;
-      iq.persons = value;
-      iq.q = value * 75;
-      if (qEl) qEl.value = iq.q;
-      updateQHint();
-      saveInquiry();
-      renderHeader();
-    });
-    if (qEl) {
-      qEl.addEventListener('change', () => {
-        let load = Number(qEl.value);
-        if (qEl.value.trim() === '' || !Number.isFinite(load)) load = Number(iq.q) || Number(iq.persons) * 75;
-        load = Math.max(75, Math.min(10000, Math.round(load)));
-        qEl.value = load;
-        iq.q = load;
-        const after = Math.max(1, Math.min(50, Math.floor(load / 75)));
-        let message = '';
-        if (after !== iq.persons) {
-          const before = iq.persons;
-          iq.persons = after;
-          if (personsEl) personsEl.value = after;
-          message = `با تغییر ظرفیت بار نامی به ${fa(load)} کیلوگرم، تعداد مسافر از ${fa(before)} به ${fa(after)} نفر تغییر کرد.`;
-        }
-        updateQHint(message);
-        saveInquiry();
-        renderHeader();
-      });
-    }
 
     const stopsEl = document.getElementById('iqStops');
     stopsEl.addEventListener('change', () => {
@@ -829,11 +846,11 @@
       renderHeader();
     });
 
-    [['iqLiftType', 'liftType'], ['iqTypeMode', 'typeMode'], ['iqSystemType', 'systemType'], ['iqLandingDoor', 'landingDoor'], ['iqSuspension', 'suspension'], ['iqSpeed', 'speed']].forEach(([id, key]) => {
+    [['iqLiftType', 'liftType'], ['iqTypeMode', 'typeMode'], ['iqSystemType', 'systemType'], ['iqLandingDoor', 'landingDoor']].forEach(([id, key]) => {
       const el = document.getElementById(id);
       if (!el) return;
       el.addEventListener('change', () => {
-        iq[key] = key === 'suspension' ? Number(el.value) : (key === 'speed' ? Number(el.value) : el.value);
+        iq[key] = el.value;
         saveInquiry();
         renderHeader();
       });
@@ -1561,6 +1578,7 @@
       if (item.category === 'motor' && attrKey === 'dr') {
         if (typeof AppState !== 'undefined' && AppState.set) AppState.set('rope.customMsr', null);
       }
+      if (item.category === 'motor' || item.category === 'cabin') refreshLockedSpecFields();
       saveInquiry();
     };
     box.addEventListener('input', event => {
