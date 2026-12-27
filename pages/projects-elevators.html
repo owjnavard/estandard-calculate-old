@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>آسانسورها</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../css/shared.css">
+<script src="../js/icons.js"></script>
+</head>
+<body style="padding:0;">
+
+<div class="page-header">
+  <div>
+    <h2><span class="ic" data-icon="building-2" aria-hidden="true"></span>آسانسورها</h2>
+    <div class="subtitle">فهرست آسانسورها و افزودن آسانسور جدید</div>
+  </div>
+  <span class="badge">OWJNAVARD</span>
+</div>
+
+<div class="hub-toolbar">
+  <div class="actions">
+    <button type="button" class="btn-gold btn-sm" id="addElevatorBtn">
+      <span class="ic" data-icon="plus" aria-hidden="true"></span>افزودن آسانسور
+    </button>
+  </div>
+  <span class="chip muted" id="elevatorsCount"></span>
+</div>
+
+<div class="hub-card-grid" id="elevatorGrid"></div>
+
+<div class="modal-backdrop" id="elevatorModal" hidden>
+  <form class="modal" id="elevatorForm" novalidate>
+    <div class="modal-head">
+      <h3 class="modal-title"><span class="ic" data-icon="building-2" aria-hidden="true"></span><span id="elevatorModalTitle">افزودن آسانسور</span></h3>
+      <button type="button" class="modal-close" data-close aria-label="بستن">
+        <span class="ic" data-icon="x" aria-hidden="true"></span>
+      </button>
+    </div>
+    <div class="form-grid">
+      <div class="form-field full">
+        <label for="elevatorName">نام آسانسور <span class="required">*</span></label>
+        <input type="text" id="elevatorName" placeholder="مثلاً آسانسور A1" maxlength="80" autocomplete="off">
+      </div>
+      <div class="form-field">
+        <label for="elevatorCode">کد / شماره ثبت</label>
+        <input type="text" id="elevatorCode" placeholder="مثلاً 223-A" maxlength="40" autocomplete="off">
+      </div>
+      <div class="form-field">
+        <label for="elevatorLocation">موقعیت در ساختمان</label>
+        <input type="text" id="elevatorLocation" placeholder="مثلاً هسته مرکزی / پله غربی" maxlength="90" autocomplete="off">
+      </div>
+      <div class="form-field full">
+        <label for="elevatorNote">توضیحات</label>
+        <textarea id="elevatorNote" placeholder="توضیح کوتاه دربارهٔ این آسانسور (اختیاری)" maxlength="400"></textarea>
+      </div>
+    </div>
+    <div class="modal-error" id="elevatorError" hidden></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost btn-sm" data-close>انصراف</button>
+      <button type="submit" class="btn-gold btn-sm" id="elevatorSubmitBtn">
+        <span class="ic" data-icon="check" aria-hidden="true"></span>ذخیره
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+  const hub = window.ProjectHub;
+  if (!hub) return;
+  const esc = hub.escapeHtml;
+  let editingId = null;
+
+  const grid = document.getElementById('elevatorGrid');
+  const countEl = document.getElementById('elevatorsCount');
+  const modal = document.getElementById('elevatorModal');
+  const form = document.getElementById('elevatorForm');
+  const errorEl = document.getElementById('elevatorError');
+
+  function render() {
+    const elevators = hub.data.elevators.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    countEl.textContent = elevators.length ? elevators.length.toLocaleString('fa-IR') + ' آسانسور' : 'بدون آسانسور';
+    if (!elevators.length) {
+      grid.innerHTML = `
+        <div class="hub-empty" style="grid-column:1/-1;">
+          <span class="ic" data-icon="building-2" aria-hidden="true"></span>
+          هنوز آسانسوری ثبت نشده است. با دکمهٔ «افزودن آسانسور» اولین آسانسور را بسازید.
+        </div>`;
+      return;
+    }
+    grid.innerHTML = elevators.map(item => {
+      const s = hub.summaryForElevator(item);
+      const project = hub.projectOfElevator(item.id);
+      const chips = [
+        s.persons ? `<span class="chip">${esc(s.persons)} نفر</span>` : '',
+        s.q ? `<span class="chip">${esc(s.q)} kg</span>` : '',
+        s.stops ? `<span class="chip">${esc(s.stops)} توقف</span>` : '',
+        s.vcar ? `<span class="chip">${esc(s.vcar)} m/s</span>` : ''
+      ].join('');
+      const projectChip = project
+        ? `<span class="chip gold"><span class="ic" data-icon="folders" aria-hidden="true"></span>پروژه: ${esc(project.name)}</span>`
+        : `<span class="chip muted">بدون پروژه</span>`;
+      return `
+        <article class="hub-card" data-id="${item.id}" data-clickable>
+          <h3>
+            <span class="ic" data-icon="building-2" aria-hidden="true"></span>
+            <span>${esc(item.name)}</span>
+            ${item.code ? `<span class="card-id">${esc(item.code)}</span>` : ''}
+          </h3>
+          <div class="meta">${chips || '<span class="chip muted">مشخصات ثبت نشده</span>'}</div>
+          <div class="meta">${projectChip}<span>آخرین ویرایش: ${hub.formatDate(item.updatedAt)}</span></div>
+          ${item.location ? `<p class="desc">موقعیت: ${esc(item.location)}</p>` : ''}
+          <div class="hub-card-actions">
+            <button type="button" class="btn-ghost btn-sm" data-act="open"><span class="ic" data-icon="list-tree" aria-hidden="true"></span>مشخصات و تب‌ها</button>
+            <button type="button" class="btn-ghost btn-sm" data-act="edit"><span class="ic" data-icon="pencil" aria-hidden="true"></span>ویرایش</button>
+            <button type="button" class="btn-danger-ghost" data-act="delete"><span class="ic" data-icon="trash-2" aria-hidden="true"></span>حذف</button>
+          </div>
+        </article>`;
+    }).join('');
+  }
+
+  function openModal(id) {
+    editingId = id || null;
+    errorEl.hidden = true;
+    const item = editingId ? hub.getElevator(editingId) : null;
+    document.getElementById('elevatorModalTitle').textContent = item ? 'ویرایش شناسنامهٔ آسانسور' : 'افزودن آسانسور';
+    document.getElementById('elevatorName').value = item ? item.name : '';
+    document.getElementById('elevatorCode').value = item ? item.code : '';
+    document.getElementById('elevatorLocation').value = item ? item.location : '';
+    document.getElementById('elevatorNote').value = item ? item.note : '';
+    modal.hidden = false;
+    setTimeout(() => document.getElementById('elevatorName').focus(), 40);
+  }
+
+  function closeModal() {
+    modal.hidden = true;
+    editingId = null;
+  }
+
+  document.getElementById('addElevatorBtn').addEventListener('click', () => openModal(null));
+  modal.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', closeModal));
+  modal.addEventListener('mousedown', event => { if (event.target === modal) closeModal(); });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !modal.hidden) closeModal();
+  });
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const name = document.getElementById('elevatorName').value.trim();
+    if (!name) {
+      errorEl.textContent = 'نام آسانسور را وارد کنید.';
+      errorEl.hidden = false;
+      document.getElementById('elevatorName').focus();
+      return;
+    }
+    const payload = {
+      name: name,
+      code: document.getElementById('elevatorCode').value.trim(),
+      location: document.getElementById('elevatorLocation').value.trim(),
+      note: document.getElementById('elevatorNote').value.trim()
+    };
+    if (editingId) {
+      hub.updateElevatorInfo(editingId, payload);
+      closeModal();
+      render();
+    } else {
+      const id = hub.createElevator(payload);
+      closeModal();
+      hub.openElevator(id);
+    }
+  });
+
+  grid.addEventListener('click', event => {
+    const card = event.target.closest('.hub-card');
+    if (!card) return;
+    const id = card.dataset.id;
+    const actionBtn = event.target.closest('[data-act]');
+    const act = actionBtn ? actionBtn.dataset.act : 'open';
+    if (act === 'open') hub.openElevator(id);
+    else if (act === 'edit') openModal(id);
+    else if (act === 'delete') {
+      const item = hub.getElevator(id);
+      const project = hub.projectOfElevator(id);
+      const note = project ? '\nاین آسانسور از پروژهٔ «' + project.name + '» نیز حذف می‌شود.' : '';
+      if (window.confirm('آسانسور «' + (item ? item.name : '') + '» حذف شود؟' + note)) {
+        hub.deleteElevator(id);
+        render();
+      }
+    }
+  });
+
+  hub.subscribe(render);
+  render();
+
+  if (hub.autoOpen && hub.autoOpen.page === 'projects-elevators') {
+    const shouldOpen = hub.autoOpen.modal;
+    hub.autoOpen = null;
+    if (shouldOpen) openModal(null);
+  }
+</script>
+
+</body>
+</html>

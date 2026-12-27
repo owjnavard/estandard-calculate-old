@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تب‌های آسانسور</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../css/shared.css">
+<script src="../js/icons.js"></script>
+</head>
+<body style="padding:0;">
+
+<div class="el-top" id="elTop">
+  <button type="button" class="btn-ghost btn-sm" id="elBackBtn">
+    <span class="ic" data-icon="arrow-right" aria-hidden="true"></span>بازگشت به آسانسورها
+  </button>
+  <div class="el-top-actions" id="elTopActions" style="display:flex; flex-wrap:wrap; gap:8px;">
+    <button type="button" class="btn-ghost btn-sm" id="elEditBtn">
+      <span class="ic" data-icon="pencil" aria-hidden="true"></span>ویرایش شناسنامه
+    </button>
+    <button type="button" class="btn-ghost btn-sm" id="elCalcBtn">
+      <span class="ic" data-icon="calculator" aria-hidden="true"></span>رفتن به ماژول محاسبات
+    </button>
+  </div>
+</div>
+
+<div id="elHeader"></div>
+
+<div class="el-tabs" role="tablist" aria-label="تب‌های آسانسور">
+  <button type="button" class="el-tab" role="tab" data-tab="contract">
+    <span class="ic" data-icon="scroll-text" aria-hidden="true"></span>مشخصات قرارداد
+  </button>
+  <button type="button" class="el-tab" role="tab" data-tab="project">
+    <span class="ic" data-icon="folders" aria-hidden="true"></span>مشخصات پروژه
+  </button>
+  <button type="button" class="el-tab active" role="tab" data-tab="specs">
+    <span class="ic" data-icon="clipboard-list" aria-hidden="true"></span>مشخصات آسانسور
+  </button>
+  <button type="button" class="el-tab" role="tab" data-tab="goods">
+    <span class="ic" data-icon="package" aria-hidden="true"></span>مشخصات کالا<span class="soon-dot" title="به‌زودی"></span>
+  </button>
+  <button type="button" class="el-tab" role="tab" data-tab="obligations">
+    <span class="ic" data-icon="handshake" aria-hidden="true"></span>تعهدات<span class="soon-dot" title="به‌زودی"></span>
+  </button>
+  <button type="button" class="el-tab" role="tab" data-tab="stages">
+    <span class="ic" data-icon="workflow" aria-hidden="true"></span>مراحل پروژه<span class="soon-dot" title="به‌زودی"></span>
+  </button>
+  <button type="button" class="el-tab" role="tab" data-tab="calc">
+    <span class="ic" data-icon="calculator" aria-hidden="true"></span>محاسبات استاندارد<span class="soon-dot" title="به‌زودی"></span>
+  </button>
+</div>
+
+<section class="el-panel" data-panel="contract">
+  <div id="elContractInfo"></div>
+</section>
+
+<section class="el-panel" data-panel="project">
+  <div id="elProjectInfo"></div>
+</section>
+
+<section class="el-panel active" data-panel="specs">
+  <div id="elSpecsMount"></div>
+</section>
+
+<section class="el-panel" data-panel="goods">
+  <div class="soon-card">
+    <span class="soon-badge">به‌زودی</span>
+    <span class="ic" data-icon="package" aria-hidden="true"></span>
+    <h3>مشخصات کالا</h3>
+    <p>فهرست کالاها و تجهیزات این آسانسور (موتور و گیربکس، ریل، سیم‌بکسل، درب‌ها، تابلو فرمان و …) به‌همراه برند، مدل و تعداد در این تب ثبت خواهد شد. این بخش فعلاً خام است.</p>
+  </div>
+</section>
+
+<section class="el-panel" data-panel="obligations">
+  <div class="soon-card">
+    <span class="soon-badge">به‌زودی</span>
+    <span class="ic" data-icon="handshake" aria-hidden="true"></span>
+    <h3>تعهدات</h3>
+    <p>تعهدات قراردادی، گارانتی، خدمات پس از فروش و مسئولیت‌های اجرایی این آسانسور در این تب ثبت می‌شود. این بخش فعلاً خام است.</p>
+  </div>
+</section>
+
+<section class="el-panel" data-panel="stages">
+  <div class="soon-card">
+    <span class="soon-badge">به‌زودی</span>
+    <span class="ic" data-icon="workflow" aria-hidden="true"></span>
+    <h3>مراحل پروژه</h3>
+    <p>برای نمایش و پیگیری مراحل پروژه (نظیر بازدید، طراحی، ساخت، نصب و تحویل) ابتدا باید «الگوی مراحل» تعریف شود؛ پس از تعریف الگو، مراحل این آسانسور در همین تب نمایش داده می‌شود. این بخش فعلی خام است.</p>
+  </div>
+</section>
+
+<section class="el-panel" data-panel="calc">
+  <div class="soon-card">
+    <span class="soon-badge">به‌زودی</span>
+    <span class="ic" data-icon="calculator" aria-hidden="true"></span>
+    <h3>محاسبات استاندارد</h3>
+    <p>در این تب، محاسبات استاندارد به‌صورت خودکار روی مشخصات همین آسانسور اجرا می‌شود، خطاها نمایش داده می‌شوند و پیشنهادهای اصلاحی مطرح می‌گردد. تا زمان تکمیل، می‌توانید محاسبات را در ماژول «محاسبات بر اساس اکسل استاندارد» با داده‌های همین آسانسور انجام دهید.</p>
+    <div class="soon-actions">
+      <button type="button" class="btn-gold btn-sm" id="elOpenCalc">
+        <span class="ic" data-icon="calculator" aria-hidden="true"></span>باز کردن ماژول محاسبات
+      </button>
+    </div>
+  </div>
+</section>
+
+<div class="modal-backdrop" id="elInfoModal" hidden>
+  <form class="modal" id="elInfoForm" novalidate>
+    <div class="modal-head">
+      <h3 class="modal-title"><span class="ic" data-icon="pencil" aria-hidden="true"></span>ویرایش شناسنامهٔ آسانسور</h3>
+      <button type="button" class="modal-close" data-close aria-label="بستن">
+        <span class="ic" data-icon="x" aria-hidden="true"></span>
+      </button>
+    </div>
+    <div class="form-grid">
+      <div class="form-field full">
+        <label for="elInfoName">نام آسانسور <span class="required">*</span></label>
+        <input type="text" id="elInfoName" maxlength="80" autocomplete="off">
+      </div>
+      <div class="form-field">
+        <label for="elInfoCode">کد / شماره ثبت</label>
+        <input type="text" id="elInfoCode" maxlength="40" autocomplete="off">
+      </div>
+      <div class="form-field">
+        <label for="elInfoLocation">موقعیت در ساختمان</label>
+        <input type="text" id="elInfoLocation" maxlength="90" autocomplete="off">
+      </div>
+      <div class="form-field full">
+        <label for="elInfoNote">توضیحات</label>
+        <textarea id="elInfoNote" maxlength="400"></textarea>
+      </div>
+    </div>
+    <div class="modal-error" id="elInfoError" hidden></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost btn-sm" data-close>انصراف</button>
+      <button type="submit" class="btn-gold btn-sm"><span class="ic" data-icon="check" aria-hidden="true"></span>ذخیره</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  const hub = window.ProjectHub;
+  if (!hub) return;
+  const esc = hub.escapeHtml;
+  const elevator = hub.activeElevatorId ? hub.getElevator(hub.activeElevatorId) : null;
+
+  document.getElementById('elBackBtn').addEventListener('click', () => hub.go('projects-elevators'));
+
+  if (!elevator) {
+    document.getElementById('elTopActions').hidden = true;
+    document.querySelector('.el-tabs').hidden = true;
+    document.querySelectorAll('.el-panel').forEach(panel => panel.classList.remove('active'));
+    document.getElementById('elHeader').innerHTML = `
+      <div class="hub-empty">
+        <span class="ic" data-icon="building-2" aria-hidden="true"></span>
+        آسانسوری انتخاب نشده است. از فهرست آسانسورها یکی را انتخاب کنید تا تب‌های آن نمایش داده شود.
+        <div style="margin-top:12px;">
+          <button type="button" class="btn-gold btn-sm" id="elGoList">
+            <span class="ic" data-icon="building-2" aria-hidden="true"></span>رفتن به آسانسورها
+          </button>
+        </div>
+      </div>`;
+    document.getElementById('elGoList').addEventListener('click', () => hub.go('projects-elevators'));
+    return;
+  }
+
+  let specsMounted = false;
+
+  function infoRow(label, value, full) {
+    return `<div class="info-row${full ? ' full' : ''}"><span class="k">${label}</span><span class="v">${value ? esc(value) : '—'}</span></div>`;
+  }
+
+  function renderHeader() {
+    const project = hub.projectOfElevator(elevator.id);
+    const contract = project ? hub.contractOfProject(project.id) : null;
+    const summary = hub.summaryForElevator(elevator);
+    const chips = [
+      elevator.code ? `<span class="chip"><span class="ic" data-icon="file-text" aria-hidden="true"></span>${esc(elevator.code)}</span>` : '',
+      elevator.location ? `<span class="chip"><span class="ic" data-icon="building-2" aria-hidden="true"></span>${esc(elevator.location)}</span>` : '',
+      project ? `<span class="chip gold"><span class="ic" data-icon="folders" aria-hidden="true"></span>پروژه: ${esc(project.name)}</span>` : '<span class="chip muted">بدون پروژه</span>',
+      contract ? `<span class="chip gold"><span class="ic" data-icon="scroll-text" aria-hidden="true"></span>قرارداد: ${esc(contract.number || contract.title)}</span>` : '',
+      summary.persons ? `<span class="chip">${esc(summary.persons)} نفر / ${esc(summary.q)} kg</span>` : '',
+      `<span class="chip muted">آخرین ویرایش: ${hub.formatDate(elevator.updatedAt)}</span>`
+    ].join('');
+    document.getElementById('elHeader').innerHTML = `
+      <div class="page-header">
+        <div>
+          <h2><span class="ic" data-icon="building-2" aria-hidden="true"></span>${esc(elevator.name)}</h2>
+          <div class="subtitle">تب‌های اطلاعاتی این آسانسور — بدون اطلاعات مالی</div>
+        </div>
+        <span class="badge">OWJNAVARD</span>
+      </div>
+      <div class="el-summary" style="margin-bottom:12px;">${chips}</div>`;
+    const pageTitle = document.getElementById('pageTitle');
+    const pageSubtitle = document.getElementById('pageSubtitle');
+    if (pageTitle) pageTitle.textContent = elevator.name;
+    if (pageSubtitle) pageSubtitle.textContent = 'تب‌های اطلاعاتی آسانسور';
+  }
+
+  function renderContractTab() {
+    const box = document.getElementById('elContractInfo');
+    const project = hub.projectOfElevator(elevator.id);
+    if (!project) {
+      box.innerHTML = `
+        <div class="hub-empty">
+          <span class="ic" data-icon="scroll-text" aria-hidden="true"></span>
+          این آسانسور هنوز در هیچ پروژه‌ای قرار نگرفته است؛ بنابراین قراردادی هم برای آن ثبت نشده است.
+          <div style="margin-top:12px;">
+            <button type="button" class="btn-gold btn-sm" id="elNewProjectBtn">
+              <span class="ic" data-icon="plus" aria-hidden="true"></span>ساخت پروژه با این آسانسور
+            </button>
+          </div>
+        </div>`;
+      document.getElementById('elNewProjectBtn').addEventListener('click', () =>
+        hub.go('projects-projects', { page: 'projects-projects', modal: true, preselect: [elevator.id] }));
+      return;
+    }
+    const contract = hub.contractOfProject(project.id);
+    if (!contract) {
+      box.innerHTML = `
+        <div class="hub-empty">
+          <span class="ic" data-icon="scroll-text" aria-hidden="true"></span>
+          پروژهٔ «${esc(project.name)}» هنوز در هیچ قراردادی ثبت نشده است.
+          <div style="margin-top:12px;">
+            <button type="button" class="btn-gold btn-sm" id="elNewContractBtn">
+              <span class="ic" data-icon="plus" aria-hidden="true"></span>ساخت قرارداد شامل این پروژه
+            </button>
+          </div>
+        </div>`;
+      document.getElementById('elNewContractBtn').addEventListener('click', () =>
+        hub.go('projects-contracts', { page: 'projects-contracts', modal: true, preselect: [project.id] }));
+      return;
+    }
+    const projects = (contract.projectIds || []).map(id => hub.getProject(id)).filter(Boolean);
+    box.innerHTML = `
+      <div class="card">
+        <h2 class="card-title"><span class="ic" data-icon="scroll-text" aria-hidden="true"></span>${esc(contract.title)}</h2>
+        <div class="info-table">
+          ${infoRow('شماره قرارداد', contract.number)}
+          ${infoRow('عنوان قرارداد', contract.title)}
+          ${infoRow('کارفرما', contract.employer)}
+          ${infoRow('مشاور / ناظر', contract.consultant)}
+          ${infoRow('پیمانکار', contract.contractor)}
+          ${infoRow('محل اجرا', contract.location)}
+          ${infoRow('تاریخ شروع', contract.startDate ? hub.formatDate(contract.startDate) : '')}
+          ${infoRow('تاریخ پایان', contract.endDate ? hub.formatDate(contract.endDate) : '')}
+          ${infoRow('مدت قرارداد', contract.duration)}
+          ${infoRow('تعداد پروژه‌های قرارداد', projects.length.toLocaleString('fa-IR') + ' پروژه')}
+          ${infoRow('توضیحات', contract.note, true)}
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-ghost btn-sm" id="elGoContractsBtn">
+            <span class="ic" data-icon="external-link" aria-hidden="true"></span>مشاهده در قراردادها
+          </button>
+        </div>
+      </div>`;
+    document.getElementById('elGoContractsBtn').addEventListener('click', () => hub.go('projects-contracts'));
+  }
+
+  function renderProjectTab() {
+    const box = document.getElementById('elProjectInfo');
+    const project = hub.projectOfElevator(elevator.id);
+    if (!project) {
+      box.innerHTML = `
+        <div class="hub-empty">
+          <span class="ic" data-icon="folders" aria-hidden="true"></span>
+          این آسانسور هنوز عضو هیچ پروژه‌ای نیست. برای تشکیل پروژه از یک یا چند آسانسور، این آسانسور را انتخاب کنید.
+          <div style="margin-top:12px;">
+            <button type="button" class="btn-gold btn-sm" id="elNewProjectBtn2">
+              <span class="ic" data-icon="plus" aria-hidden="true"></span>ساخت پروژه با این آسانسور
+            </button>
+          </div>
+        </div>`;
+      document.getElementById('elNewProjectBtn2').addEventListener('click', () =>
+        hub.go('projects-projects', { page: 'projects-projects', modal: true, preselect: [elevator.id] }));
+      return;
+    }
+    const contract = hub.contractOfProject(project.id);
+    const siblings = (project.elevatorIds || []).map(id => hub.getElevator(id)).filter(Boolean);
+    box.innerHTML = `
+      <div class="card">
+        <h2 class="card-title"><span class="ic" data-icon="folders" aria-hidden="true"></span>${esc(project.name)}</h2>
+        <div class="info-table">
+          ${infoRow('نام پروژه', project.name)}
+          ${infoRow('کد پروژه', project.code)}
+          ${infoRow('کارفرما', project.client)}
+          ${infoRow('قرارداد مرتبط', contract ? contract.title : '')}
+          ${infoRow('آدرس / موقعیت', project.address)}
+          ${infoRow('تعداد آسانسورهای پروژه', siblings.length.toLocaleString('fa-IR'))}
+          ${infoRow('توضیحات', project.note, true)}
+        </div>
+        <div class="meta" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:12px;">
+          ${siblings.map(el => `<button type="button" class="chip" data-sibling="${el.id}">${esc(el.name)}</button>`).join('')}
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-ghost btn-sm" id="elGoProjectsBtn">
+            <span class="ic" data-icon="external-link" aria-hidden="true"></span>مشاهده در پروژه‌ها
+          </button>
+        </div>
+      </div>`;
+    document.getElementById('elGoProjectsBtn').addEventListener('click', () => hub.go('projects-projects'));
+    box.querySelectorAll('[data-sibling]').forEach(btn => {
+      btn.addEventListener('click', () => hub.openElevator(btn.dataset.sibling));
+    });
+  }
+
+  async function ensureSpecsMounted() {
+    if (specsMounted) return;
+    const mount = document.getElementById('elSpecsMount');
+    mount.innerHTML = '<div class="loader"><div class="spinner"></div><div style="font-size:13px; color:#6B7280;">در حال بارگذاری فرم مشخصات آسانسور...</div></div>';
+    try {
+      const ok = await hub.runSilentlyAsync(() => window.mountFragment(mount, 'pages/project-specs.html'));
+      if (ok !== false) specsMounted = true;
+    } catch (err) {
+      console.error(err);
+      mount.innerHTML = '<div class="hub-empty">بارگذاری فرم مشخصات آسانسور ممکن نشد.</div>';
+    }
+  }
+
+  const tabs = Array.from(document.querySelectorAll('.el-tab'));
+  function activateTab(name) {
+    tabs.forEach(tab => {
+      const on = tab.dataset.tab === name;
+      tab.classList.toggle('active', on);
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('.el-panel').forEach(panel => {
+      panel.classList.toggle('active', panel.dataset.panel === name);
+    });
+    if (name === 'specs') ensureSpecsMounted();
+    else if (name === 'contract') renderContractTab();
+    else if (name === 'project') renderProjectTab();
+  }
+  tabs.forEach(tab => tab.addEventListener('click', () => activateTab(tab.dataset.tab)));
+
+  // ===== ویرایش شناسنامه =====
+  const modal = document.getElementById('elInfoModal');
+  const form = document.getElementById('elInfoForm');
+  const errorEl = document.getElementById('elInfoError');
+
+  function openInfoModal() {
+    errorEl.hidden = true;
+    document.getElementById('elInfoName').value = elevator.name || '';
+    document.getElementById('elInfoCode').value = elevator.code || '';
+    document.getElementById('elInfoLocation').value = elevator.location || '';
+    document.getElementById('elInfoNote').value = elevator.note || '';
+    modal.hidden = false;
+    setTimeout(() => document.getElementById('elInfoName').focus(), 40);
+  }
+  function closeInfoModal() { modal.hidden = true; }
+
+  document.getElementById('elEditBtn').addEventListener('click', openInfoModal);
+  modal.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', closeInfoModal));
+  modal.addEventListener('mousedown', event => { if (event.target === modal) closeInfoModal(); });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !modal.hidden) closeInfoModal(); });
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const name = document.getElementById('elInfoName').value.trim();
+    if (!name) {
+      errorEl.textContent = 'نام آسانسور را وارد کنید.';
+      errorEl.hidden = false;
+      document.getElementById('elInfoName').focus();
+      return;
+    }
+    hub.updateElevatorInfo(elevator.id, {
+      name: name,
+      code: document.getElementById('elInfoCode').value.trim(),
+      location: document.getElementById('elInfoLocation').value.trim(),
+      note: document.getElementById('elInfoNote').value.trim()
+    });
+    closeInfoModal();
+  });
+
+  function openCalcModule() {
+    if (typeof window.loadPage === 'function') window.loadPage('project');
+  }
+  document.getElementById('elCalcBtn').addEventListener('click', openCalcModule);
+  document.getElementById('elOpenCalc').addEventListener('click', openCalcModule);
+
+  hub.subscribe(() => {
+    renderHeader();
+    const activeTab = document.querySelector('.el-panel.active');
+    if (activeTab && activeTab.dataset.panel === 'contract') renderContractTab();
+    if (activeTab && activeTab.dataset.panel === 'project') renderProjectTab();
+  });
+
+  renderHeader();
+  activateTab('specs');
+</script>
+
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>پروژه‌ها</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../css/shared.css">
+<script src="../js/icons.js"></script>
+</head>
+<body style="padding:0;">
+
+<div class="page-header">
+  <div>
+    <h2><span class="ic" data-icon="folders" aria-hidden="true"></span>پروژه‌ها</h2>
+    <div class="subtitle">ساخت پروژه از یک یا چند آسانسور</div>
+  </div>
+  <span class="badge">OWJNAVARD</span>
+</div>
+
+<div class="hub-toolbar">
+  <div class="actions">
+    <button type="button" class="btn-gold btn-sm" id="addProjectBtn">
+      <span class="ic" data-icon="plus" aria-hidden="true"></span>ساخت پروژه
+    </button>
+  </div>
+  <span class="chip muted" id="projectsCount"></span>
+</div>
+
+<div class="hub-card-grid" id="projectGrid"></div>
+
+<div class="modal-backdrop" id="projectModal" hidden>
+  <form class="modal" id="projectForm" novalidate>
+    <div class="modal-head">
+      <h3 class="modal-title"><span class="ic" data-icon="folders" aria-hidden="true"></span><span id="projectModalTitle">ساخت پروژه</span></h3>
+      <button type="button" class="modal-close" data-close aria-label="بستن">
+        <span class="ic" data-icon="x" aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-field full">
+        <label for="projectName">نام پروژه <span class="required">*</span></label>
+        <input type="text" id="projectName" placeholder="مثلاً برج مسکونی نیلوفر" maxlength="100" autocomplete="off">
+      </div>
+      <div class="form-field">
+        <label for="projectCode">کد پروژه</label>
+        <input type="text" id="projectCode" placeholder="مثلاً PRJ-1403-01" maxlength="40" autocomplete="off">
+      </div>
+      <div class="form-field">
+        <label for="projectClient">کارفرما</label>
+        <input type="text" id="projectClient" placeholder="نام کارفرما / مالک" maxlength="100" autocomplete="off">
+      </div>
+      <div class="form-field full">
+        <label for="projectAddress">آدرس / موقعیت پروژه</label>
+        <input type="text" id="projectAddress" placeholder="شهر، خیابان و شماره" maxlength="200" autocomplete="off">
+      </div>
+      <div class="form-field full">
+        <label for="projectNote">توضیحات</label>
+        <textarea id="projectNote" placeholder="توضیح کوتاه دربارهٔ پروژه (اختیاری)" maxlength="500"></textarea>
+      </div>
+      <div class="form-field full">
+        <label>آسانسورهای این پروژه <span class="required">*</span></label>
+        <div class="pick-list" id="projectElevatorPicker"></div>
+        <small class="form-hint" id="projectElevatorHint"></small>
+      </div>
+    </div>
+
+    <div class="modal-error" id="projectError" hidden></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost btn-sm" data-close>انصراف</button>
+      <button type="submit" class="btn-gold btn-sm" id="projectSubmitBtn">
+        <span class="ic" data-icon="check" aria-hidden="true"></span>ذخیره
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+  const hub = window.ProjectHub;
+  if (!hub) return;
+  const esc = hub.escapeHtml;
+  let editingId = null;
+  let preselect = [];
+
+  const grid = document.getElementById('projectGrid');
+  const countEl = document.getElementById('projectsCount');
+  const modal = document.getElementById('projectModal');
+  const form = document.getElementById('projectForm');
+  const errorEl = document.getElementById('projectError');
+  const picker = document.getElementById('projectElevatorPicker');
+  const hintEl = document.getElementById('projectElevatorHint');
+
+  function render() {
+    const projects = hub.data.projects.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    countEl.textContent = projects.length ? projects.length.toLocaleString('fa-IR') + ' پروژه' : 'بدون پروژه';
+    if (!projects.length) {
+      const hasElevators = hub.data.elevators.length > 0;
+      grid.innerHTML = `
+        <div class="hub-empty" style="grid-column:1/-1;">
+          <span class="ic" data-icon="folders" aria-hidden="true"></span>
+          هنوز پروژه‌ای ساخته نشده است. ${hasElevators ? 'با دکمهٔ «ساخت پروژه» اولین پروژه را از آسانسورهای موجود بسازید.' : 'ابتدا از بخش «آسانسورها» آسانسور اضافه کنید.'}
+        </div>`;
+      return;
+    }
+    grid.innerHTML = projects.map(project => {
+      const contract = hub.contractOfProject(project.id);
+      const elevators = (project.elevatorIds || []).map(id => hub.getElevator(id)).filter(Boolean);
+      const chips = elevators.map(el =>
+        `<button type="button" class="chip" data-elevator="${el.id}">${esc(el.name)}</button>`
+      ).join('');
+      return `
+        <article class="hub-card" data-id="${project.id}">
+          <h3>
+            <span class="ic" data-icon="folders" aria-hidden="true"></span>
+            <span>${esc(project.name)}</span>
+            ${project.code ? `<span class="card-id">${esc(project.code)}</span>` : ''}
+          </h3>
+          <div class="meta">
+            <span class="chip">${elevators.length.toLocaleString('fa-IR')} آسانسور</span>
+            ${contract
+              ? `<span class="chip gold"><span class="ic" data-icon="scroll-text" aria-hidden="true"></span>قرارداد: ${esc(contract.title)}</span>`
+              : `<span class="chip muted">بدون قرارداد</span>`}
+            ${project.client ? `<span class="chip muted">کارفرما: ${esc(project.client)}</span>` : ''}
+          </div>
+          ${project.address ? `<p class="desc">${esc(project.address)}</p>` : ''}
+          <div class="meta">${chips || '<span class="chip muted">بدون آسانسور</span>'}</div>
+          <div class="hub-card-actions">
+            <button type="button" class="btn-ghost btn-sm" data-act="edit"><span class="ic" data-icon="pencil" aria-hidden="true"></span>ویرایش</button>
+            <button type="button" class="btn-danger-ghost" data-act="delete"><span class="ic" data-icon="trash-2" aria-hidden="true"></span>حذف</button>
+          </div>
+        </article>`;
+    }).join('');
+  }
+
+  function buildPicker(ownElevatorIds, preselectIds) {
+    const elevators = hub.data.elevators;
+    if (!elevators.length) {
+      picker.innerHTML = '<div class="hub-empty" style="grid-column:1/-1;">هنوز آسانسوری ثبت نشده است. ابتدا از بخش «آسانسورها» آسانسور اضافه کنید.</div>';
+      hintEl.textContent = '';
+      return;
+    }
+    picker.innerHTML = elevators.map(el => {
+      const other = hub.data.projects.find(p => p.id !== editingId && (p.elevatorIds || []).includes(el.id));
+      const disabled = Boolean(other);
+      const checked = !disabled && (ownElevatorIds.includes(el.id) || preselectIds.includes(el.id));
+      return `
+        <label class="pick-item ${disabled ? 'disabled' : ''}">
+          <input type="checkbox" value="${el.id}" ${disabled ? 'disabled' : ''} ${checked ? 'checked' : ''}>
+          <span>${esc(el.name)}${disabled ? `<small>در پروژهٔ «${esc(other.name)}» ثبت شده است</small>` : ''}</span>
+        </label>`;
+    }).join('');
+    hintEl.textContent = 'هر آسانسور فقط می‌تواند عضو یک پروژه باشد؛ آسانسورهای عضو پروژه‌های دیگر غیرفعال نمایش داده می‌شوند.';
+  }
+
+  function openModal(id) {
+    editingId = id || null;
+    errorEl.hidden = true;
+    const project = editingId ? hub.getProject(editingId) : null;
+    document.getElementById('projectModalTitle').textContent = project ? 'ویرایش پروژه' : 'ساخت پروژه';
+    document.getElementById('projectName').value = project ? project.name : '';
+    document.getElementById('projectCode').value = project ? project.code : '';
+    document.getElementById('projectClient').value = project ? project.client : '';
+    document.getElementById('projectAddress').value = project ? project.address : '';
+    document.getElementById('projectNote').value = project ? project.note : '';
+    buildPicker(project ? (project.elevatorIds || []) : [], preselect);
+    modal.hidden = false;
+    setTimeout(() => document.getElementById('projectName').focus(), 40);
+  }
+
+  function closeModal() {
+    modal.hidden = true;
+    editingId = null;
+    preselect = [];
+  }
+
+  document.getElementById('addProjectBtn').addEventListener('click', () => openModal(null));
+  modal.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', closeModal));
+  modal.addEventListener('mousedown', event => { if (event.target === modal) closeModal(); });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !modal.hidden) closeModal();
+  });
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const name = document.getElementById('projectName').value.trim();
+    const elevatorIds = Array.from(picker.querySelectorAll('input[type="checkbox"]:checked')).map(input => input.value);
+    if (!name) {
+      errorEl.textContent = 'نام پروژه را وارد کنید.';
+      errorEl.hidden = false;
+      document.getElementById('projectName').focus();
+      return;
+    }
+    if (!elevatorIds.length) {
+      errorEl.textContent = 'برای ساخت پروژه، حداقل یک آسانسور انتخاب کنید.';
+      errorEl.hidden = false;
+      return;
+    }
+    const payload = {
+      name: name,
+      code: document.getElementById('projectCode').value.trim(),
+      client: document.getElementById('projectClient').value.trim(),
+      address: document.getElementById('projectAddress').value.trim(),
+      note: document.getElementById('projectNote').value.trim(),
+      elevatorIds: elevatorIds
+    };
+    if (editingId) hub.updateProject(editingId, payload);
+    else hub.createProject(payload);
+    closeModal();
+    render();
+  });
+
+  grid.addEventListener('click', event => {
+    const elevatorChip = event.target.closest('[data-elevator]');
+    if (elevatorChip) {
+      hub.openElevator(elevatorChip.dataset.elevator);
+      return;
+    }
+    const card = event.target.closest('.hub-card');
+    if (!card) return;
+    const id = card.dataset.id;
+    const actionBtn = event.target.closest('[data-act]');
+    if (!actionBtn) return;
+    if (actionBtn.dataset.act === 'edit') openModal(id);
+    else if (actionBtn.dataset.act === 'delete') {
+      const project = hub.getProject(id);
+      if (window.confirm('پروژهٔ «' + (project ? project.name : '') + '» حذف شود؟\nآسانسورهای آن آزاد می‌شوند و از قرارداد مرتبط نیز حذف می‌شود.')) {
+        hub.deleteProject(id);
+        render();
+      }
+    }
+  });
+
+  hub.subscribe(render);
+  render();
+
+  if (hub.autoOpen && hub.autoOpen.page === 'projects-projects') {
+    const shouldOpen = hub.autoOpen.modal;
+    preselect = Array.isArray(hub.autoOpen.preselect) ? hub.autoOpen.preselect.slice() : [];
+    hub.autoOpen = null;
+    if (shouldOpen) openModal(null);
+  }
+</script>
+
+</body>
+</html>
