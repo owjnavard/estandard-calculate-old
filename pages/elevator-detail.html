@@ -60,12 +60,6 @@
 
 <section class="el-panel active" data-panel="specs">
   <div id="elSpecsForm"></div>
-  <details class="tech-details" id="techDetails" open>
-    <summary>مشخصات فنی تفصیلی (مبنای محاسبات استاندارد)</summary>
-    <div class="tech-body">
-      <div id="elSpecsMount"></div>
-    </div>
-  </details>
 </section>
 
 <section class="el-panel" data-panel="goods">
@@ -81,17 +75,23 @@
 </section>
 
 <section class="el-panel" data-panel="calc">
-  <div class="soon-card">
-    <span class="soon-badge">به‌زودی</span>
-    <span class="ic" data-icon="calculator" aria-hidden="true"></span>
-    <h3>محاسبات استاندارد</h3>
-    <p>در این تب، محاسبات استاندارد به‌صورت خودکار روی مشخصات همین آسانسور اجرا می‌شود، خطاها نمایش داده می‌شوند و پیشنهادهای اصلاحی مطرح می‌گردد. تا زمان تکمیل، می‌توانید محاسبات را در ماژول «محاسبات بر اساس اکسل استاندارد» با داده‌های همین آسانسور انجام دهید.</p>
-    <div class="soon-actions">
-      <button type="button" class="btn-gold btn-sm" id="elOpenCalc">
-        <span class="ic" data-icon="calculator" aria-hidden="true"></span>باز کردن ماژول محاسبات
-      </button>
+  <div class="card">
+    <h2 class="card-title"><span class="ic" data-icon="calculator" aria-hidden="true"></span>محاسبات استاندارد</h2>
+    <p class="form-hint">مشخصات فنی تفصیلی این آسانسور، مبنای محاسبات استاندارد است؛ آن را تکمیل کنید و سپس محاسبات را در ماژول «محاسبات بر اساس اکسل استاندارد» با داده‌های همین آسانسور انجام دهید.</p>
+    <div class="hub-toolbar" style="margin:12px 0 0;">
+      <div class="actions">
+        <button type="button" class="btn-gold btn-sm" id="elOpenCalc">
+          <span class="ic" data-icon="calculator" aria-hidden="true"></span>باز کردن ماژول محاسبات
+        </button>
+      </div>
     </div>
   </div>
+  <details class="tech-details" id="techDetails" open>
+    <summary>مشخصات فنی تفصیلی (مبنای محاسبات استاندارد)</summary>
+    <div class="tech-body">
+      <div id="elSpecsMount"></div>
+    </div>
+  </details>
 </section>
 
 <div class="modal-backdrop" id="elInfoModal" hidden>
@@ -466,20 +466,9 @@
     if (alertEl) alertEl.hidden = c.entrances <= 3;
   }
 
-  function renderInstallStages() {
-    const box = document.getElementById('iqInstallStages');
-    if (!box) return;
-    box.innerHTML = OPT.INSTALL_STAGES.map(([key, label]) => `
-      <label class="inline-check">
-        <input type="checkbox" data-install-stage="${key}" ${iq.stages[key] ? 'checked' : ''}>${esc(label)}
-      </label>`).join('');
-  }
-
   function syncConditionalFields() {
     const personsField = document.getElementById('iqPersonsField');
-    const speedField = document.getElementById('iqSpeedField');
     if (personsField) personsField.hidden = iq.capacityMode !== 'manual';
-    if (speedField) speedField.hidden = iq.speedMode === 'recommended';
   }
 
   function renderInquiryForm() {
@@ -526,21 +515,14 @@
           <div class="form-field">
             <label for="iqCapacityMode">ظرفیت آسانسور</label>
             <select id="iqCapacityMode">${optPairs(OPT.CAPACITY_MODES, iq.capacityMode)}</select>
-            <small class="form-hint">اگر هنوز مشخص نیست، «پیشنهادی» را انتخاب کنید.</small>
+            <small class="form-hint">برای ورود دستی تعداد نفرات، «انتخابی» را انتخاب کنید.</small>
           </div>
           <div class="form-field" id="iqPersonsField" hidden>
             <label for="iqPersons">ظرفیت انتخابی (نفر)</label>
             <input type="number" id="iqPersons" min="1" max="50" step="1" value="${iq.persons}">
           </div>
           <div class="form-field">
-            <label for="iqSpeedMode">سرعت آسانسور</label>
-            <select id="iqSpeedMode">
-              <option value="recommended"${iq.speedMode === 'recommended' ? ' selected' : ''}>پیشنهادی</option>
-              <option value="manual"${iq.speedMode === 'manual' ? ' selected' : ''}>انتخابی</option>
-            </select>
-          </div>
-          <div class="form-field" id="iqSpeedField" hidden>
-            <label for="iqSpeed">سرعت انتخابی (متر بر ثانیه)</label>
+            <label for="iqSpeed">سرعت آسانسور (متر بر ثانیه)</label>
             <select id="iqSpeed">${OPT.SPEED_OPTIONS.map(v => `<option value="${v}"${Number(iq.speed) === v ? ' selected' : ''}>${v}</option>`).join('')}</select>
           </div>
           <div class="form-field full">
@@ -572,15 +554,10 @@
           <h4>محاسبه‌شده از جدول توقف‌ها</h4>
           <dl class="computed-list" id="iqComputed"></dl>
         </div>
-        <div class="form-field" style="margin-top:12px;">
-          <label>مراحل نصب مشمول استعلام</label>
-          <div class="check-list" id="iqInstallStages"></div>
-        </div>
       </div>`;
 
     renderStopsTable();
     renderComputed();
-    renderInstallStages();
     syncConditionalFields();
 
     const bindNumber = (id, key, min, max) => {
@@ -632,12 +609,6 @@
       saveInquiry();
       renderHeader();
     });
-    const speedModeEl = document.getElementById('iqSpeedMode');
-    speedModeEl.addEventListener('change', () => {
-      iq.speedMode = speedModeEl.value;
-      syncConditionalFields();
-      saveInquiry();
-    });
     document.getElementById('iqKaraSling').addEventListener('change', event => {
       iq.karaSling = event.target.checked;
       saveInquiry();
@@ -688,14 +659,6 @@
         renderComputed();
       }
       saveInquiry();
-    });
-
-    document.getElementById('iqInstallStages').addEventListener('change', event => {
-      const input = event.target.closest('[data-install-stage]');
-      if (!input) return;
-      iq.stages[input.dataset.installStage] = input.checked;
-      saveInquiry();
-      renderStagesTab();
     });
   }
 
@@ -950,7 +913,7 @@
     document.querySelectorAll('.el-panel').forEach(panel => {
       panel.classList.toggle('active', panel.dataset.panel === name);
     });
-    if (name === 'specs') ensureSpecsMounted();
+    if (name === 'calc') ensureSpecsMounted();
     else if (name === 'contract') renderContractTab();
     else if (name === 'project') renderProjectTab();
     else if (name === 'goods') renderGoodsTab();

@@ -40,7 +40,6 @@
     ['left', 'بازشو چپ']
   ];
   const CAPACITY_MODES = [
-    ['recommended', 'پیشنهادی'],
     ['maximum', 'حداکثر ظرفیت'],
     ['wheelchair', 'ویلچر بر'],
     ['stretcher', 'برانکاردبر'],
@@ -60,13 +59,6 @@
   ];
   const SUSPENSIONS = [[1, '۱:۱'], [2, '۲:۱'], [4, '۴:۱'], [8, '۸:۱']];
   const GOODS_CATEGORIES = ['پکیج آسانسور', 'سیستم محرکه', 'تابلو فرمان', 'کابین و پلتفرم', 'درب طبقات و کابین', 'ریل راهنما', 'فلکه کشش و هرزگرد', 'سایر تجهیزات'];
-  const INSTALL_STAGES = [
-    ['steelwork', 'آهن‌کشی'],
-    ['rails', 'ریل‌گذاری'],
-    ['doors', 'نصب درب'],
-    ['mechanical', 'مکانیکال'],
-    ['commissioning', 'راه‌اندازی و استاندارد']
-  ];
   const PROJECT_STAGES = [
     ['survey', 'برداشت و طراحی آسانسور'],
     ['revision', 'ریویزیون / کارگاهی'],
@@ -92,7 +84,7 @@
       } else if (index === 0) {
         rows.push({ index: 0, label: '', height: 140, front: false, rear: false, right: false, left: false });
       } else {
-        rows.push({ index: index, label: String(index), height: index === stops ? 370 : 320, front: index === 1, rear: false, right: false, left: false });
+        rows.push({ index: index, label: String(index), height: index === stops ? 370 : 320, front: true, rear: false, right: false, left: false });
       }
     }
     return rows;
@@ -105,17 +97,15 @@
       depth: 150,
       stops: 6,
       typeMode: 'package',
-      capacityMode: 'recommended',
+      capacityMode: 'maximum',
       persons: 6,
-      speedMode: 'recommended',
       speed: 1,
       systemType: 'traction',
       landingDoor: 'auto',
       suspension: 2,
       karaSling: false,
       cwtSafetyGear: false,
-      rows: buildInquiryRows(6),
-      stages: { steelwork: true, rails: true, doors: true, mechanical: true, commissioning: true }
+      rows: buildInquiryRows(6)
     };
   }
 
@@ -142,8 +132,19 @@
     return map;
   }
 
+  // داده‌های قدیمی: گزینهٔ «پیشنهادی» حذف شده و بازشوی جلو در حالت پیش‌فرض برای همهٔ توقف‌ها فعال است.
+  function migrateInquiry(inquiry) {
+    if (!inquiry.capacityMode || inquiry.capacityMode === 'recommended') inquiry.capacityMode = 'maximum';
+    if (!Array.isArray(inquiry.rows)) return;
+    const floors = inquiry.rows.filter(row => row.index > 0);
+    const legacyDefaultRows = floors.length > 0 && floors.every(row =>
+      !!row.front === (row.index === 1) && !row.rear && !row.right && !row.left);
+    if (legacyDefaultRows) floors.forEach(row => { row.front = true; });
+  }
+
   function withElevatorDefaults(elevator) {
     if (!elevator.inquiry) elevator.inquiry = defaultInquiry();
+    else migrateInquiry(elevator.inquiry);
     if (!Array.isArray(elevator.goods)) elevator.goods = defaultGoods();
     if (!Array.isArray(elevator.commitments)) elevator.commitments = defaultCommitments();
     if (!elevator.projectStages) elevator.projectStages = defaultProjectStages();
@@ -160,7 +161,6 @@
     LANDING_DOOR_TYPES: LANDING_DOOR_TYPES,
     SUSPENSIONS: SUSPENSIONS,
     GOODS_CATEGORIES: GOODS_CATEGORIES,
-    INSTALL_STAGES: INSTALL_STAGES,
     PROJECT_STAGES: PROJECT_STAGES,
     STAGE_STATUS: STAGE_STATUS
   };
