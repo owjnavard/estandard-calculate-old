@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>مشخصات پروژه</title>
+<title>ورودی‌ها</title>
 
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="../css/shared.css">
@@ -373,7 +373,7 @@
 
 <div class="page-header">
   <div>
-    <h2><span class="ic" data-icon="clipboard-list" aria-hidden="true"></span>مشخصات پروژه</h2>
+    <h2><span class="ic" data-icon="clipboard-list" aria-hidden="true"></span>ورودی‌ها</h2>
     <div class="subtitle">ثبت اطلاعات پروژه و مشخصات آسانسور</div>
   </div>
   <span class="badge">OWJNAVARD</span>
@@ -1662,10 +1662,9 @@ updateWrapAngleUI();
 // وقتی این فرم داخل تب «محاسبات استاندارد» یک آسانسور باز می‌شود، فیلدهایی که به تب
 // «مشخصات آسانسور» منتقل شده‌اند قفل و فقط‌خواندنی می‌شوند و مقدارشان از همان تب می‌آید.
 const elevatorMount = document.getElementById('elSpecsMount');
-const ELEVATOR_LOCKED_FIELDS = ['liftType', 'stops', 'height', 'oh', 'pitDepth', 'p', 'guideShoeType', 'dx', 'dy', 'vcar', 'persons', 'q', 'motorType', 'wout', 'csmax', 'etaG', 'grooveType', 'gamma', 'grooveHardened', 'beta', 'dt', 'dr', 'nt', 'r', 'railType', 'safetyGearType', 'h', 'qBalance', 'ntc', 'mt', 'ropeType'];
+const ELEVATOR_LOCKED_FIELDS = ['liftType', 'stops', 'height', 'oh', 'pitDepth', 'p', 'guideShoeType', 'dx', 'dy', 'vcar', 'persons', 'q', 'motorType', 'wout', 'csmax', 'etaG', 'grooveType', 'gamma', 'grooveHardened', 'beta', 'dt', 'dr', 'nt', 'r', 'railType', 'safetyGearType', 'h', 'ntc', 'mt', 'ropeType'];
 const ELEVATOR_LOCKED_NOTES = {
   etaG: 'از مشخصات کالای «موتور و فلکه کشش» در تب «مشخصات آسانسور» خوانده می‌شود و در این فرم غیرفعال است.',
-  qBalance: 'از مشخصات کالای «وزنه تعادل» در تب «مشخصات آسانسور» خوانده می‌شود و در این فرم غیرفعال است.',
   stops: 'از تعداد ایستگاه در تب «مشخصات آسانسور» خوانده می‌شود و در این فرم غیرفعال است.',
   height: 'از جدول توقف‌های تب «مشخصات آسانسور» (کورس حرکت) خوانده می‌شود و در این فرم غیرفعال است.',
   oh: 'از ارتفاع اورهد در جدول توقف‌های تب «مشخصات آسانسور» خوانده می‌شود.',
@@ -1725,7 +1724,7 @@ function applyElevatorLocks() {
     const banner = document.createElement('div');
     banner.className = 'elevator-lock-banner';
     banner.setAttribute('role', 'note');
-    banner.innerHTML = '<span class="elevator-lock-text">کاربری آسانسور، تعداد ایستگاه، کورس حرکت، اورهد و عمق چاهک (از جدول توقف‌ها)، ابعاد کابین، سرعت نامی، ظرفیت تعداد مسافر، ظرفیت بار نامی، جرم کابین خالی، نوع کفشک‌های راهنما، فاصله عمودی کفشک‌ها، مشخصات موتور، فلکه کشش موتور، سیم بکسل، تعداد و جرم واحد طول کابل متحرک، نوع ریل راهنما و پاراشوت از تب «مشخصات آسانسور» خوانده می‌شود؛ همان مقادیر در این فرم قفل شده‌اند و مشخصات فلکه‌های هرزگرد و درهای کابین نیز به همان تب منتقل شده است. تعداد ریل و بیشترین فاصله بین دو براکت از همین فرم و صفحهٔ محاسبات ریل خوانده می‌شود.</span>'
+    banner.innerHTML = '<span class="elevator-lock-text">کاربری آسانسور، تعداد ایستگاه، کورس حرکت، اورهد و عمق چاهک (از جدول توقف‌ها)، ابعاد کابین، سرعت نامی، ظرفیت تعداد مسافر، ظرفیت بار نامی، جرم کابین خالی، نوع کفشک‌های راهنما، فاصله عمودی کفشک‌ها، مشخصات موتور، فلکه کشش موتور، سیم بکسل، تعداد و جرم واحد طول کابل متحرک، نوع ریل راهنما و پاراشوت از تب «مشخصات آسانسور» خوانده می‌شود؛ همان مقادیر در این فرم قفل شده‌اند و مشخصات فلکه‌های هرزگرد و درهای کابین نیز به همان تب منتقل شده است. تعداد ریل، بیشترین فاصله بین دو براکت و ضریب تعادل وزنه (بالانس) از همین فرم و صفحهٔ محاسبات ریل خوانده می‌شود.</span>'
       + '<label class="elevator-lock-switch"><input type="checkbox" id="elLockedFieldsToggle" role="switch"><span class="switch-track" aria-hidden="true"></span><span>نمایش فیلدهای منتقل‌شده</span></label>';
     header.insertAdjacentElement('afterend', banner);
     const lockToggle = document.getElementById('elLockedFieldsToggle');
@@ -1746,7 +1745,7 @@ const LOCKED_FIELD_PATHS = {
   liftType: 'lift.type', stops: 'lift.stops', height: 'lift.height', oh: 'lift.oh', pitDepth: 'lift.pitDepth',
   p: 'lift.p', guideShoeType: 'lift.guideShoeType', dx: 'lift.dx', dy: 'lift.dy', vcar: 'lift.vcar', persons: 'lift.persons', q: 'lift.q',
   motorType: 'motor.type', wout: 'motor.wout', csmax: 'motor.csmax', etaG: 'motor.etaG', gamma: 'motor.gamma', grooveType: 'motor.grooveType',
-  beta: 'motor.beta', dt: 'motor.dt', railType: 'rail.type', safetyGearType: 'rail.safetyGearType', h: 'rail.h', qBalance: 'rail.qBalance',
+  beta: 'motor.beta', dt: 'motor.dt', railType: 'rail.type', safetyGearType: 'rail.safetyGearType', h: 'rail.h',
   ropeType: 'rope.type', dr: 'rope.dr', nt: 'rope.nt', r: 'rope.r', ntc: 'rope.ntc', mt: 'rope.mt'
 };
 function refreshLockedValues() {

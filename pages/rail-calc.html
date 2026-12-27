@@ -48,6 +48,33 @@
   .check-row.fail { background: linear-gradient(180deg, #FEF4F2, var(--error-bg)); color: var(--error-text); }
   .check-row .formula { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; }
   .check-row .value { font-weight: 800; }
+
+  /* ===== پنل نمودار مراکز و فواصل کابین ===== */
+  .centers-block { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--hairline); }
+  .centers-block-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 10px; }
+  .centers-block-title { font-size: 13px; font-weight: 800; color: var(--navy); }
+  .centers-block-hint { font-size: 11px; color: var(--muted); }
+  .centers-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+  .centers-figure {
+    position: sticky; top: 12px; margin: 0; padding: 12px;
+    border: 1px solid var(--hairline); border-radius: 14px; background: var(--surface-soft);
+  }
+  .centers-canvas { position: relative; display: block; max-width: 420px; margin: 0 auto; }
+  .centers-canvas img { display: block; width: 100%; height: auto; }
+  .centers-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .centers-overlay .dim rect {
+    fill: transparent; stroke: transparent; stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+    transition: fill 0.18s ease, stroke 0.18s ease;
+  }
+  .centers-overlay .dim.is-active rect { fill: rgba(220, 38, 38, 0.16); stroke: #DC2626; }
+  .centers-figure figcaption { margin-top: 8px; text-align: center; font-size: 11px; color: var(--muted); line-height: 1.8; }
+  .centers-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; align-content: start; }
+  .centers-fields .field-row { margin-bottom: 8px; }
+  @media (max-width: 800px) {
+    .centers-panel { grid-template-columns: minmax(0, 1fr); }
+    .centers-figure { position: static; }
+  }
 </style>
 <!-- Vercel Web Analytics -->
 <script>
@@ -67,7 +94,7 @@
 
 <!-- ورودی‌ها -->
 <div class="card" style="margin-bottom:18px;">
-  <h2 class="card-title"><span class="ic" data-icon="sliders-horizontal" aria-hidden="true"></span>ورودی‌های محاسبه (از مشخصات پروژه)</h2>
+  <h2 class="card-title"><span class="ic" data-icon="sliders-horizontal" aria-hidden="true"></span>ورودی‌های محاسبه (از صفحهٔ ورودی‌ها)</h2>
   <div class="grid-2">
     <div class="field-row"><label>جرم کابین خالی (P)</label><span class="param">P</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inP" value="800" step="10"><span class="unit">Kg</span></div></div>
     <div class="field-row"><label>بار نامی (Q)</label><span class="param">Q</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inQ" value="800" step="5"><span class="unit">Kg</span></div></div>
@@ -77,18 +104,79 @@
     <div class="field-row"><label>فاصله بین کفشک‌های کابین (h)</label><span class="param">h</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inH" value="3200" step="10"><span class="unit">mm</span></div></div>
     <div class="field-row"><label>تعداد ریل (n)</label><span class="param">n</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inN" value="2" step="1"><span class="unit">ستون</span></div></div>
     <div class="field-row"><label>نیروی ریل از تجهیزات جانبی (Maux)</label><span class="param">Maux</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inMaux" value="0" step="10"><span class="unit">N</span></div></div>
-    <div class="field-row"><label>XC</label><span class="param">XC</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inXC" value="-50" step="1"><span class="unit">mm</span></div></div>
-    <div class="field-row"><label>YC</label><span class="param">YC</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inYC" value="0" step="1"><span class="unit">mm</span></div></div>
-    <div class="field-row"><label>XP</label><span class="param">XP</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inXP" value="40" step="1"><span class="unit">mm</span></div></div>
-    <div class="field-row"><label>YP</label><span class="param">YP</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inYP" value="40" step="1"><span class="unit">mm</span></div></div>
-    <div class="field-row"><label>XS</label><span class="param">XS</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inXS" value="0" step="1"><span class="unit">mm</span></div></div>
-    <div class="field-row"><label>YS</label><span class="param">YS</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inYS" value="0" step="1"><span class="unit">mm</span></div></div>
-    <div class="field-row"><label>Xi</label><span class="param">Xi</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inXi" value="1145" step="1"><span class="unit">mm</span></div></div>
-    <div class="field-row"><label>Yi</label><span class="param">Yi</span><div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inYi" value="50" step="1"><span class="unit">mm</span></div></div>
     <div class="field-row"><label>نوع ترمز ایمنی (K1)</label><span class="param">Safety Gear</span><select id="inSafetyGear" style="width:160px; padding:6px; border:2px solid var(--gray-border); border-radius:8px; font-weight:700; font-size:12px;"><option value="تدریجی" selected>تدریجی (K1=2)</option><option value="غلطکی">غلطکی (K1=3)</option><option value="لحظه ای">لحظه ای (K1=5)</option></select></div>
     <div class="field-row"><label>نوع ریل راهنما</label><span class="param">Rail Type</span><select id="inRailType" style="width:160px; padding:6px; border:2px solid var(--gray-border); border-radius:8px; font-weight:700; font-size:12px;"><option value="T45/A">T45/A</option><option value="T50/A">T50/A</option><option value="T70-1/A">T70-1/A</option><option value="T70-70-9/A">T70-70-9/A</option><option value="T82/A-B">T82/A-B</option><option value="T89/A-B" selected>T89/A-B</option><option value="T90/A-B">T90/A-B</option><option value="T114/B">T114/B</option><option value="T125/B">T125/B</option><option value="T140-1/B">T140-1/B</option><option value="T127-1/B">T127-1/B</option><option value="T127-2/B">T127-2/B</option><option value="TXX/X">TXX/X</option></select></div>
     <div class="field-row"><label>کاربری آسانسور</label><span class="param">Lift Type</span><select id="inLiftType" style="width:160px; padding:6px; border:2px solid var(--gray-border); border-radius:8px; font-weight:700; font-size:12px;"><option value="مسافری" selected>مسافری</option><option value="باری-مسافری">باری-مسافری</option><option value="بارگیری با وسیله">بارگیری با وسیله</option></select></div>
   </div>
+
+  <div class="centers-block">
+    <div class="centers-block-head">
+      <span class="centers-block-title">فواصل کابین تا ریل راهنما</span>
+      <span class="centers-block-hint">با انتخاب هر فیلد، اندازهٔ همان فاصله در تصویر مشخص می‌شود.</span>
+    </div>
+    <div class="centers-panel">
+      <figure class="centers-figure">
+        <div class="centers-canvas">
+          <img src="assets/excel-reference/car-centers.png" alt="نمودار مراکز و فواصل کابین">
+          <svg class="centers-overlay" viewBox="0 0 488 514" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <g class="dim" data-dim="xs"><rect x="62" y="304" width="102" height="26" rx="6"/></g>
+            <g class="dim" data-dim="xi"><rect x="62" y="336" width="108" height="27" rx="6"/></g>
+            <g class="dim" data-dim="xp"><rect x="62" y="366" width="116" height="28" rx="6"/></g>
+            <g class="dim" data-dim="xc"><rect x="62" y="398" width="136" height="28" rx="6"/></g>
+            <g class="dim" data-dim="yp"><rect x="282" y="136" width="34" height="106" rx="6"/></g>
+            <g class="dim" data-dim="ys"><rect x="322" y="142" width="36" height="138" rx="6"/></g>
+            <g class="dim" data-dim="yc"><rect x="358" y="146" width="36" height="68" rx="6"/></g>
+            <g class="dim" data-dim="yi"><rect x="360" y="204" width="36" height="100" rx="6"/></g>
+          </svg>
+        </div>
+        <figcaption>نمودار مراکز و فواصل کابین</figcaption>
+      </figure>
+
+      <div class="centers-fields">
+        <div class="field-row">
+          <label>فاصله مرکز کابین از ریل راهنما در جهت X</label>
+          <span class="param">XC</span>
+          <div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inXC" value="-50" step="1"><span class="unit">mm</span></div>
+        </div>
+        <div class="field-row">
+          <label>فاصله مرکز کابین از ریل راهنما در جهت Y</label>
+          <span class="param">YC</span>
+          <div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inYC" value="0" step="1"><span class="unit">mm</span></div>
+        </div>
+        <div class="field-row">
+          <label>فاصله مرکز جرم کابین از ریل راهنما در جهت X</label>
+          <span class="param">XP</span>
+          <div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inXP" value="40" step="1"><span class="unit">mm</span></div>
+        </div>
+        <div class="field-row">
+          <label>فاصله مرکز جرم کابین از ریل راهنما در جهت Y</label>
+          <span class="param">YP</span>
+          <div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inYP" value="40" step="1"><span class="unit">mm</span></div>
+        </div>
+        <div class="field-row">
+          <label>فاصله مرکز آویز از ریل راهنما در جهت X</label>
+          <span class="param">XS</span>
+          <div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inXS" value="0" step="1"><span class="unit">mm</span></div>
+        </div>
+        <div class="field-row">
+          <label>فاصله مرکز آویز از ریل راهنما در جهت Y</label>
+          <span class="param">YS</span>
+          <div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inYS" value="0" step="1"><span class="unit">mm</span></div>
+        </div>
+        <div class="field-row">
+          <label>فاصله کابین از ریل راهنما در جهت X</label>
+          <span class="param">Xi</span>
+          <div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inXi" value="1145" step="1"><span class="unit">mm</span></div>
+        </div>
+        <div class="field-row">
+          <label>فاصله کابین از ریل راهنما در جهت Y</label>
+          <span class="param">Yi</span>
+          <div style="display:flex;align-items:center;gap:6px;"><input type="number" id="inYi" value="50" step="1"><span class="unit">mm</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div style="text-align:center; margin-top:14px;">
     <button class="btn-gold" onclick="calculateRail()"><span class="ic" data-icon="calculator" aria-hidden="true"></span>محاسبه</button>
   </div>
@@ -552,6 +640,36 @@ window.addEventListener('DOMContentLoaded', () => {
   calculateRail();
   if (typeof window.mountCalcReturnBar === 'function') window.mountCalcReturnBar();
 });
+</script>
+
+<script>
+// ============================================
+// هایلایت اندازهٔ انتخاب‌شده در نمودار مراکز و فواصل کابین
+// ============================================
+(function () {
+  var overlay = document.querySelector('.centers-overlay');
+  var centerFields = document.querySelectorAll('.centers-fields .field-row');
+  if (!overlay || !centerFields.length) return;
+  var DIM_BY_INPUT = { inXC: 'xc', inYC: 'yc', inXP: 'xp', inYP: 'yp', inXS: 'xs', inYS: 'ys', inXi: 'xi', inYi: 'yi' };
+  var focusedKey = null;
+  var hoverKey = null;
+  var refresh = function () {
+    overlay.querySelectorAll('.dim.is-active').forEach(function (group) { group.classList.remove('is-active'); });
+    var key = focusedKey || hoverKey;
+    var group = key ? overlay.querySelector('.dim[data-dim="' + key + '"]') : null;
+    if (group) group.classList.add('is-active');
+  };
+  centerFields.forEach(function (field) {
+    var input = field.querySelector('input[id]');
+    if (!input) return;
+    var key = DIM_BY_INPUT[input.id];
+    if (!key) return;
+    field.addEventListener('mouseenter', function () { hoverKey = key; refresh(); });
+    field.addEventListener('mouseleave', function () { if (hoverKey === key) hoverKey = null; refresh(); });
+    field.addEventListener('focusin', function () { focusedKey = key; refresh(); });
+    field.addEventListener('focusout', function () { if (focusedKey === key) focusedKey = null; refresh(); });
+  });
+})();
 </script>
 
 </body>

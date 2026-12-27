@@ -1556,11 +1556,10 @@
     return attrs;
   }
 
-  // راندمان گیربکس، ضریب تعادل وزنه و زاویه پیچش طناب (دستی/خودکار) در فرم محاسبات هم
-  // قابل تغییرند؛ تغییر آن‌ها بدون ذخیره هم باید در مشخصات کالا دیده شود.
+  // راندمان گیربکس و زاویه پیچش طناب (دستی/خودکار) در فرم محاسبات هم قابل تغییرند؛
+  // تغییر آن‌ها بدون ذخیره هم باید در مشخصات کالا دیده شود.
   const GOODS_STATE_LINKS = {
-    motor: { etaG: 'motor.etaG', ropeAlpha: 'rope.alpha', alphaManual: 'motor.alphaManual' },
-    counterweight: { qBalance: 'rail.qBalance' }
+    motor: { etaG: 'motor.etaG', ropeAlpha: 'rope.alpha', alphaManual: 'motor.alphaManual' }
   };
 
   function syncGoodsLinksFromState() {

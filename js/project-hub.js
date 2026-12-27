@@ -211,7 +211,6 @@
       { key: 'landingDoorLock', label: 'قفل مکانیکی درب', type: 'text', maxlength: 60 }
     ],
     counterweight: [
-      { key: 'qBalance', label: 'ضریب تعادل وزنه (بالانس)', type: 'number', min: 40, max: 55, step: 0.5, spec: 'rail.qBalance', unit: '%' },
       { key: 'cwtFrameSize', label: 'ابعاد قاب (ارتفاع×طول)', type: 'text', maxlength: 60, unit: 'mm' },
       { key: 'cwtChannel', label: 'اندازه ناودانی', type: 'text', maxlength: 60 },
       { key: 'cwtBlocks', label: 'تعداد وزنه', type: 'number', min: 0, max: 500, step: 1 },
