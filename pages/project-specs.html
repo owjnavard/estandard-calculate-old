@@ -52,7 +52,8 @@
     gap: 10px;
   }
   .spec-card > [hidden] { display: none !important; }
-  .mcr-calculated { display:block; grid-column:1/-1; padding:4px 10px 0; color:#526071; font-size:11px; }
+  .mcr-calculated { display:flex; flex-wrap:wrap; gap:2px 16px; grid-column:1/-1; padding:4px 10px 0; color:#526071; font-size:11px; }
+  .mcr-calculated .mcr-meta-item { white-space: nowrap; }
   @media (max-width: 700px) { .fields-grid { grid-template-columns: 1fr; } }
 
   .spec-field {
@@ -76,10 +77,12 @@
     line-height: 1.5;
   }
   .table-info { width:17px; height:17px; font-size:10px; vertical-align:middle; }
+  .table-info .ic { width:10px; height:10px; }
   .table-wrap th { position:relative; }
   .spec-field .label-with-info { display:flex; align-items:center; gap:7px; min-width:0; }
   .spec-field .label-with-info label { flex:1; }
   .spec-field .info-btn { flex:0 0 auto; width:19px; height:19px; font-size:11px; }
+  .spec-field .info-btn .ic { width:12px; height:12px; }
   .spec-popover {
     display:none; position:absolute; z-index:60; top:calc(100% + 5px); right:10px;
     width:min(340px, calc(100vw - 48px)); max-width:85vw; padding:12px 14px;
@@ -277,16 +280,6 @@
   .centers-overlay .dim.is-active rect { fill: rgba(220, 38, 38, 0.16); stroke: #DC2626; }
   .centers-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
 
-  /* ===== کامنت‌های خواندنی درصد و وضعیت جبران ===== */
-  .spec-comment {
-    margin: 0; padding: 10px 14px; border-radius: 10px;
-    border: 1px dashed #D3E0EF; background: linear-gradient(180deg, #F8FAFD, #EEF4FB);
-    display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline;
-    font-size: 12px; color: var(--ink-soft); line-height: 1.9;
-  }
-  .spec-comment-label { font-weight: 700; color: var(--navy-mid); }
-  .spec-comment-value { font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
-
   /* ===== پنل نمودار هندسه محاسبه زاویه پیچش ===== */
   .wrap-panel {
     display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
@@ -296,19 +289,25 @@
   .spec-reference.wrap-figure img { width: 100%; height: auto; max-width: 100%; max-height: none; margin: 0 auto; }
   .wrap-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
 
-  /* ===== کامنت همگام‌سازی تعداد مسافر و ظرفیت بار نامی ===== */
+  /* ===== پیام همگام‌سازی تعداد مسافر / بار نامی — بدون تغییر ارتفاع فیلد ===== */
   .spec-field .capacity-sync {
-    grid-column: 1 / -1;
-    margin: 2px 0 0; padding: 8px 12px; border-radius: 10px;
-    border: 1px dashed #D3E0EF; background: linear-gradient(180deg, #F8FAFD, #EEF4FB);
-    font-size: 11.5px; color: var(--ink-soft); line-height: 1.8;
+    position: absolute;
+    top: calc(100% - 0.5px);
+    inset-inline-start: 12px;
+    max-width: calc(100% - 24px);
+    margin: 0; padding: 0; border: 0; background: none;
+    color: #526071; font-size: 10px; font-weight: 500; line-height: 1.1;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    pointer-events: none; z-index: 2;
   }
   .spec-field .capacity-sync:empty { display: none; }
 
   /* ===== فیلد mCR به همراه باکس انتخاب درصد جبران ===== */
-  .mcr-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .mcr-controls { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+  .spec-field.mcr-field select#mcr { width: 88px; padding: 7px 4px; }
+  .spec-field.mcr-field .unit { width: auto; min-width: 28px; }
   .spec-field .pct-select {
-    width: 78px; padding: 7px 4px;
+    width: 68px; padding: 7px 4px;
     font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px;
   }
   @media (max-width: 700px) {
@@ -1007,13 +1006,11 @@
           <option value="100">100%</option>
         </select>
       </div>
-      <small id="mcrCalculated" class="mcr-calculated" aria-live="polite"></small>
+      <small id="mcrMeta" class="mcr-calculated" aria-live="polite">
+        <span class="mcr-meta-item">درصد واقعی جبران: <span id="compActual">&#8212;</span></span>
+        <span class="mcr-meta-item">وضعیت وزن جبران: <span id="compStatus">&#8212;</span></span>
+      </small>
     </div>
-
-    <p class="spec-comment full-row">
-      <span class="spec-comment-item"><span class="spec-comment-label">درصد واقعی جبران:</span> <span id="compActual" class="spec-comment-value">&#8212;</span></span>
-      <span class="spec-comment-item"><span class="spec-comment-label">وضعیت وزن جبران:</span> <span id="compStatus" class="spec-comment-value">&#8212;</span></span>
-    </p>
     <div class="spec-field">
       <label>جرم وسیله تأمین کشش شامل جرم فلکه‌ها</label>
       <span class="param">MComp</span>
@@ -1086,10 +1083,10 @@
     <table class="sub-table">
       <thead>
         <tr>
-          <th>محل قرارگیری فلکه <button type="button" class="info-btn table-info" data-table-help="موقعیت فلکه را مطابق چیدمان آسانسور انتخاب کنید.">i</button></th>
-          <th>جنس فلکه <button type="button" class="info-btn table-info" data-table-help="جنس فلکه را مطابق مشخصات سازنده انتخاب کنید.">i</button></th>
-          <th>قطر فلکه (mm) <button type="button" class="info-btn table-info" data-table-help="قطر فلکه را بر حسب میلی‌متر انتخاب کنید. در اکسل برای فلکه‌های فاصله‌انداز، قطر باید دست‌کم ۴۰ برابر قطر سیم‌بکسل باشد.">i</button></th>
-          <th>تعداد <button type="button" class="info-btn table-info" data-table-help="تعداد فلکه‌های هر ردیف را وارد کنید. تعداد فلکه ثابت سمت کابین و سمت وزنه، و فلکه‌های متحرک متصل به کابین یا وزنه در شیت اکسل هر کدام راهنمای جدا دارند.">i</button></th>
+          <th>محل قرارگیری فلکه <button type="button" class="info-btn table-info" data-table-help="موقعیت فلکه را مطابق چیدمان آسانسور انتخاب کنید."><span class="ic" data-icon="info" aria-hidden="true"></span></button></th>
+          <th>جنس فلکه <button type="button" class="info-btn table-info" data-table-help="جنس فلکه را مطابق مشخصات سازنده انتخاب کنید."><span class="ic" data-icon="info" aria-hidden="true"></span></button></th>
+          <th>قطر فلکه (mm) <button type="button" class="info-btn table-info" data-table-help="قطر فلکه را بر حسب میلی‌متر انتخاب کنید. در اکسل برای فلکه‌های فاصله‌انداز، قطر باید دست‌کم ۴۰ برابر قطر سیم‌بکسل باشد."><span class="ic" data-icon="info" aria-hidden="true"></span></button></th>
+          <th>تعداد <button type="button" class="info-btn table-info" data-table-help="تعداد فلکه‌های هر ردیف را وارد کنید. تعداد فلکه ثابت سمت کابین و سمت وزنه، و فلکه‌های متحرک متصل به کابین یا وزنه در شیت اکسل هر کدام راهنمای جدا دارند."><span class="ic" data-icon="info" aria-hidden="true"></span></button></th>
         </tr>
       </thead>
       <tbody id="pulleysTbody"></tbody>
@@ -1104,11 +1101,11 @@
     <table class="sub-table">
       <thead>
         <tr>
-          <th style="width:50px;">فعال <button type="button" class="info-btn table-info" data-table-help="برای منظور کردن این در در مساحت مفید کابین، آن را فعال کنید.">i</button></th>
+          <th style="width:50px;">فعال <button type="button" class="info-btn table-info" data-table-help="برای منظور کردن این در در مساحت مفید کابین، آن را فعال کنید."><span class="ic" data-icon="info" aria-hidden="true"></span></button></th>
           <th style="width:130px;">موقعیت</th>
-          <th>نوع در <button type="button" class="info-btn table-info" data-table-help="نوع بازشوی این در کابین را از فهرست انتخاب کنید.">i</button></th>
-          <th style="width:120px;">عرض بازشو (mm) <button type="button" class="info-btn table-info" data-table-help="برای محاسبه مساحت جلوی آستانه، در را فعال و عرض بازشوی آن را بر حسب میلی‌متر وارد کنید.">i</button></th>
-          <th style="width:120px;">عمق آستانه (mm) <button type="button" class="info-btn table-info" data-table-help="عمق آستانه جلوی این در کابین را بر حسب میلی‌متر وارد کنید.">i</button></th>
+          <th>نوع در <button type="button" class="info-btn table-info" data-table-help="نوع بازشوی این در کابین را از فهرست انتخاب کنید."><span class="ic" data-icon="info" aria-hidden="true"></span></button></th>
+          <th style="width:120px;">عرض بازشو (mm) <button type="button" class="info-btn table-info" data-table-help="برای محاسبه مساحت جلوی آستانه، در را فعال و عرض بازشوی آن را بر حسب میلی‌متر وارد کنید."><span class="ic" data-icon="info" aria-hidden="true"></span></button></th>
+          <th style="width:120px;">عمق آستانه (mm) <button type="button" class="info-btn table-info" data-table-help="عمق آستانه جلوی این در کابین را بر حسب میلی‌متر وارد کنید."><span class="ic" data-icon="info" aria-hidden="true"></span></button></th>
         </tr>
       </thead>
       <tbody id="doorsTbody"></tbody>
@@ -1429,7 +1426,7 @@ function addFieldHelp(field, message) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'info-btn';
-  button.textContent = 'i';
+  button.innerHTML = '<span class="ic" data-icon="info" aria-hidden="true"></span>';
   button.setAttribute('aria-label', `راهنمای ${label.textContent.trim()}`);
   button.setAttribute('aria-expanded', 'false');
   labelRow.appendChild(button);
@@ -1521,14 +1518,27 @@ updateProjectSynchronizers();
 const mcrOptions=[0.5,0.8,1,1.2,1.5,1.8,2.2,3,3.2,4.2];
 const mcrField=document.getElementById('mcr');
 if(!mcrOptions.includes(Number(mcrField.value))){mcrField.value='3.2';AppState.set('rope.mcr',3.2);}
-function closestMcrOption(value){return mcrOptions.reduce((best,item)=>Math.abs(item-value)<Math.abs(best-value)?item:best,mcrOptions[0]);}
+function setMcrComputedValue(value){
+ const computed=Number(Number(value).toFixed(3));
+ const oldOption=mcrField.querySelector('option[data-computed="true"]');
+ if(oldOption) oldOption.remove();
+ if(!mcrOptions.some(item=>item===computed)){
+  const computedOption=document.createElement('option');
+  computedOption.dataset.computed='true';
+  computedOption.value=String(computed);
+  computedOption.textContent=String(computed);
+  const next=Array.from(mcrField.options).find(opt=>Number(opt.value)>computed);
+  mcrField.insertBefore(computedOption,next||null);
+ }
+ mcrField.value=String(computed);
+ AppState.set('rope.mcr',computed);
+}
 function updateCompensationFields(recalculateMcr=false){
  const nc=document.getElementById('nc'),comp=document.getElementById('comp'),targetField=document.getElementById('compTarget'),count=Number(nc.value)||0,enabled=count>0;
  comp.value=enabled?'\u062f\u0627\u0631\u062f':'\u0646\u062f\u0627\u0631\u062f';comp.disabled=true;['mcr','mptd','mcomp'].forEach(id=>document.getElementById(id).disabled=!enabled);targetField.disabled=!enabled;
  AppState.set('rope.comp',enabled?'\u062f\u0627\u0631\u062f':'\u0646\u062f\u0627\u0631\u062f');let result=AppState.derive();
- if(enabled&&recalculateMcr&&result.mcrSuggested!==null){mcrField.value=String(closestMcrOption(result.mcrSuggested));AppState.set('rope.mcr',Number(mcrField.value));result=AppState.derive();}
+ if(enabled&&recalculateMcr&&result.mcrSuggested!==null){setMcrComputedValue(result.mcrSuggested);result=AppState.derive();}
  document.getElementById('compActual').textContent=enabled&&result.compActual!==null?result.compActual.toFixed(1)+'%':String.fromCharCode(8212);
- document.getElementById('mcrCalculated').textContent=enabled&&result.mcrSuggested!==null?'محاسبه فرمول: '+result.mcrSuggested.toFixed(3)+' kg/m؛ مقدار انتخابی: '+mcrField.value+' kg/m':'';
  document.getElementById('compStatus').textContent=!enabled?String.fromCharCode(8212):result.compWarning?"<-Warning-> \u0648\u0632\u0646 \u0632\u0646\u062c\u06cc\u0631 \u062c\u0628\u0631\u0627\u0646(\u0647\u0627) \u0628\u06cc\u0634 \u0627\u0632 \u0648\u0632\u0646 \u0633\u06cc\u0645 \u0628\u06a9\u0633\u0644\u0647\u0627 \u0627\u0633\u062a":"<-OK-> ";
 }
 const compTargetField=document.getElementById('compTarget');

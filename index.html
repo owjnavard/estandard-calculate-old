@@ -217,7 +217,7 @@
     <div class="sidebar-section-label">منوهای اصلی</div>
 
     <!-- 📋 مشخصات پروژه -->
-    <div class="sidebar-item" data-page="project">
+    <div class="sidebar-item active" data-page="project">
       <span class="ic" data-icon="clipboard-list" aria-hidden="true"></span>
       <span class="label">مشخصات پروژه</span>
     </div>
@@ -229,7 +229,7 @@
     </div>
 
     <!-- 🧮 محاسبه ظرفیت کابین -->
-    <div class="sidebar-item active" data-page="calc">
+    <div class="sidebar-item" data-page="calc">
       <span class="ic" data-icon="calculator" aria-hidden="true"></span>
       <span class="label">محاسبه ظرفیت کابین</span>
     </div>
@@ -309,8 +309,8 @@
           <span class="ic" data-icon="menu" aria-hidden="true"></span>
         </button>
         <div>
-          <h1 id="pageTitle">محاسبه ظرفیت کابین</h1>
-          <div class="subtitle" id="pageSubtitle">بر اساس استاندارد ۶۳۰۳-۱:۱۳۹۳ ویرایش جدید</div>
+          <h1 id="pageTitle">مشخصات پروژه</h1>
+          <div class="subtitle" id="pageSubtitle">ثبت اطلاعات پروژه و مشخصات آسانسور</div>
         </div>
       </div>
       <span class="badge">OWJNAVARD</span>
@@ -553,7 +553,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (calcItem && calcItem.classList.contains('has-submenu')) {
     openSubmenu(calcItem);
   }
-  loadPage('calc');
+  loadPage('project');
 });
 </script>
 
