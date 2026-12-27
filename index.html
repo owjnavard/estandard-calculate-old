@@ -105,35 +105,21 @@
   .sidebar-footer .brand { color: var(--gold); font-weight: 800; font-size: 11px; letter-spacing: 0.14em; margin-top: 4px; }
 
   .main-area { flex: 1; min-width: 0; padding: 22px 26px; overflow-x: auto; }
-  .top-header, .page-container { width: 100%; max-width: 1320px; margin-inline: auto; }
+  .page-container { width: 100%; max-width: 1320px; margin-inline: auto; }
 
-  .top-header {
-    display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    background: rgba(255, 255, 255, 0.78);
-    backdrop-filter: blur(12px);
-    color: var(--navy);
-    border-radius: 16px; padding: 10px 18px; margin-bottom: 18px;
-    border: 1px solid var(--hairline);
-    box-shadow: 0 14px 30px -26px rgba(14, 33, 56, 0.85);
-  }
-  .top-header .left { display: flex; align-items: center; gap: 12px; }
-  .top-header .left .hamburger {
-    display: none; align-items: center; justify-content: center;
-    width: 38px; height: 38px; border-radius: 11px;
+  /* دکمهٔ منو فقط در نمای موبایل؛ هدر تکراری بالای صفحه حذف شده و هدر خود هر صفحه نمایش داده می‌شود */
+  .nav-fab {
+    display: none; position: fixed; top: 10px; inset-inline-start: 10px; z-index: 65;
+    align-items: center; justify-content: center;
+    width: 40px; height: 40px; border-radius: 12px;
     background: var(--navy); color: #fff;
     border: none; cursor: pointer;
-    transition: background 0.2s, transform 0.2s;
+    box-shadow: 0 12px 28px -16px rgba(14, 33, 56, 0.9);
+    transition: top 0.25s ease, background 0.2s;
   }
-  .top-header .left .hamburger:hover { background: var(--navy-mid); }
-  .top-header .left .hamburger .ic { width: 19px; height: 19px; }
-  .top-header h1 { font-size: 13px; font-weight: 700; margin: 0; color: var(--navy-mid); letter-spacing: -0.01em; }
-  .top-header .subtitle { display: none; }
-  .top-header .badge {
-    background: transparent; color: var(--navy-mid);
-    border: 1px solid rgba(14, 33, 56, 0.16);
-    font-size: 10.5px; font-weight: 800; letter-spacing: 0.12em;
-    padding: 5px 13px; border-radius: 999px; white-space: nowrap;
-  }
+  .nav-fab:hover { background: var(--navy-mid); }
+  .nav-fab .ic { width: 20px; height: 20px; }
+  body.calc-notice-on .nav-fab { top: calc(var(--calc-notice-height, 46px) + 10px); }
 
   .page-container {
     background: transparent;
@@ -213,12 +199,10 @@
     .sidebar-subitem { padding: 9px 44px 9px 16px; }
     .sidebar-submenu { background: rgba(0, 0, 0, 0.15); }
     .sidebar-footer { display: block; }
-    .main-area { padding: 14px; }
-    body.calc-notice-on .main-area { padding-top: calc(var(--calc-notice-height, 46px) + 14px); }
+    .main-area { padding: 60px 14px 14px; }
+    body.calc-notice-on .main-area { padding-top: calc(var(--calc-notice-height, 46px) + 60px); }
     .calc-notice { inset-inline-start: 0; padding: 8px 14px; font-size: 11.5px; }
-    .top-header { padding: 10px 14px; border-radius: 16px; }
-    .top-header h1 { font-size: 12px; }
-    .top-header .left .hamburger { display: inline-flex; }
+    .nav-fab { display: inline-flex; }
     .page-header { padding: 16px; border-radius: 18px; }
     .page-header h2 { font-size: 15px; }
     .page-header h2 .ic { width: 32px; height: 32px; padding: 7px; }
@@ -379,19 +363,9 @@
   </aside>
 
   <main class="main-area">
-    <div class="top-header">
-      <div class="left">
-        <button class="hamburger" type="button" aria-label="باز و بسته کردن منوی ناوبری" aria-controls="sidebar" onclick="toggleSidebar()">
-          <span class="ic" data-icon="menu" aria-hidden="true"></span>
-        </button>
-        <div>
-          <h1 id="pageTitle">مشخصات پروژه</h1>
-          <div class="subtitle" id="pageSubtitle">ثبت اطلاعات پروژه و مشخصات آسانسور</div>
-        </div>
-      </div>
-      <span class="active-elevator-chip" id="activeElevatorChip" hidden></span>
-      <span class="badge">OWJNAVARD</span>
-    </div>
+    <button class="nav-fab" type="button" aria-label="باز و بسته کردن منوی ناوبری" aria-controls="sidebar" onclick="toggleSidebar()">
+      <span class="ic" data-icon="menu" aria-hidden="true"></span>
+    </button>
     <div class="calc-notice" id="calcNotice" role="status" hidden></div>
     <div id="pageContainer" class="page-container">
       <div class="loader">
@@ -748,9 +722,6 @@ async function loadPage(pageId, options) {
   document.querySelectorAll('.sidebar-subitem').forEach(el => {
     el.classList.toggle('active', el.dataset.page === pageId);
   });
-
-  document.getElementById('pageTitle').textContent = PAGE_MAP[pageId].title;
-  document.getElementById('pageSubtitle').textContent = PAGE_MAP[pageId].subtitle;
 
   const container = document.getElementById('pageContainer');
   container.innerHTML = `
