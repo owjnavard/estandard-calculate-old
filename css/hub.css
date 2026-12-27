@@ -761,7 +761,7 @@ button.chip:hover { border-color: var(--gold); background: #FFF9E8; }
 .goods-spec-card .el-card-title-text { white-space: normal; overflow: visible; line-height: 1.5; }
 .goods-spec-card .goods-lock-chip { flex: none; font-size: 10px; padding: 2px 7px; display: inline-flex; align-items: center; gap: 4px; }
 .goods-spec-card .goods-lock-chip .ic { width: 12px; height: 12px; }
-.goods-spec-rows { flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; }
+.goods-spec-rows { flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; }
 .goods-spec-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 34px; padding: 6px 10px; background: rgba(244, 246, 249, 0.7); border-radius: 6px; font-size: 12px; }
 .goods-spec-row .goods-spec-label { flex: 1 1 auto; min-width: 0; font-weight: 600; color: #374151; line-height: 1.6; }
 .goods-spec-row .goods-spec-control { flex: 0 0 104px; width: 104px; display: flex; align-items: center; justify-content: center; gap: 6px; }
@@ -779,6 +779,34 @@ button.chip:hover { border-color: var(--gold); background: #FFF9E8; }
 .goods-spec-control input:focus, .goods-spec-control select:focus { outline: none; border-color: var(--gold); box-shadow: var(--ring); }
 .goods-spec-control input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--gold); cursor: pointer; }
 .goods-spec-sub { align-self: flex-start; font-size: 11px; font-weight: 700; color: var(--gold-dark); margin: 6px 0 2px; padding: 4px 8px; background: rgba(249, 184, 29, 0.12); border-radius: 6px; }
+.goods-spec-control input:disabled,
+.goods-spec-control select:disabled {
+  background: #EFF2F6; color: #7C8AA0; border-color: #E1E7F0; cursor: not-allowed;
+}
+.goods-spec-row.goods-product-row {
+  background: rgba(249, 184, 29, 0.1);
+  border: 1px dashed rgba(200, 139, 7, 0.5);
+}
+.goods-soon-chip {
+  display: inline-block; margin-inline-start: 6px; padding: 1px 7px; vertical-align: middle;
+  font-size: 9.5px; font-weight: 800; line-height: 1.7; color: #8A6A0F;
+  background: #FEF3D3; border: 1px solid #F1D9A0; border-radius: 999px;
+}
+.goods-spec-row.is-invalid { background: linear-gradient(180deg, #FEF4F2, var(--error-bg)); box-shadow: inset 0 0 0 1px #F0B5AD; }
+.goods-spec-row.is-invalid .goods-spec-label { color: var(--error-text); }
+.goods-spec-row.is-invalid .goods-spec-control input { border-color: #E27164; }
+.goods-calc-status {
+  margin-top: 10px; padding: 9px 11px; border-radius: 10px;
+  border: 1px solid #DCE7F4; background: #F7FAFE; color: var(--navy);
+  font-size: 11.5px; line-height: 1.8;
+}
+.goods-calc-status.ok { background: linear-gradient(180deg, #F1FCF5, #E4F8EC); border-color: #A4DEC0; color: var(--ok-text); }
+.goods-calc-status.fail { background: linear-gradient(180deg, #FEF4F2, var(--error-bg)); border-color: #F0B5AD; color: var(--error-text); }
+.goods-calc-status.incomplete { background: linear-gradient(180deg, #FFF9E8, #FEF3D3); border-color: #F3D388; color: #7D5E05; }
+.goods-status-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-weight: 800; }
+.goods-status-head .ic { width: 14px; height: 14px; flex: none; }
+.goods-status-detail { margin: 4px 0 0; font-size: 11px; font-weight: 500; line-height: 1.8; }
+.goods-status-list { margin: 4px 0 0; padding-inline-start: 16px; font-size: 11px; font-weight: 600; line-height: 1.9; }
 .goods-card { padding: 16px 18px; }
 .goods-card .goods-card-cat { flex: none; font-size: 10px; padding: 2px 8px; }
 .el-fields-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
