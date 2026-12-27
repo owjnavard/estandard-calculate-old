@@ -27,6 +27,26 @@
   <span class="chip muted" id="elevatorsCount"></span>
 </div>
 
+<div class="hub-filter-bar" id="elevatorFilterBar">
+  <div class="form-field">
+    <label for="evSearch">جستجو</label>
+    <input type="text" id="evSearch" placeholder="نام، کد یا موقعیت آسانسور…" autocomplete="off" maxlength="80">
+  </div>
+  <div class="form-field">
+    <label for="evContractFilter">قرارداد</label>
+    <select id="evContractFilter"></select>
+  </div>
+  <div class="form-field">
+    <label for="evProjectFilter">پروژه</label>
+    <select id="evProjectFilter"></select>
+  </div>
+  <div class="form-field">
+    <label for="evStageFilter">مرحله</label>
+    <select id="evStageFilter"></select>
+    <small class="form-hint">آسانسورهایی که این مرحله در آن‌ها شروع شده است.</small>
+  </div>
+</div>
+
 <div class="hub-card-grid" id="elevatorGrid"></div>
 
 <div class="modal-backdrop" id="elevatorModal" hidden>
@@ -76,15 +96,98 @@
   const modal = document.getElementById('elevatorModal');
   const form = document.getElementById('elevatorForm');
   const errorEl = document.getElementById('elevatorError');
+  const searchEl = document.getElementById('evSearch');
+  const contractFilter = document.getElementById('evContractFilter');
+  const projectFilter = document.getElementById('evProjectFilter');
+  const stageFilter = document.getElementById('evStageFilter');
+  const faNum = n => Number(n || 0).toLocaleString('fa-IR');
+
+  function normalizeText(value) {
+    return String(value || '').replace(/[يىئ]/g, 'ی').replace(/ك/g, 'ک').replace(/\u200c/g, ' ').trim().toLowerCase();
+  }
+
+  function currentFilters() {
+    return {
+      q: searchEl ? searchEl.value : '',
+      contract: contractFilter ? contractFilter.value : 'all',
+      project: projectFilter ? projectFilter.value : 'all',
+      stage: stageFilter ? stageFilter.value : 'all'
+    };
+  }
+  function filtersActive(filters) {
+    return Boolean(filters.q.trim()) || filters.contract !== 'all' || filters.project !== 'all' || filters.stage !== 'all';
+  }
+
+  function buildFilterOptions() {
+    if (!contractFilter) return;
+    const current = currentFilters();
+    contractFilter.innerHTML = ['<option value="all">همه قراردادها</option>', '<option value="none">بدون قرارداد</option>']
+      .concat(hub.data.contracts.map(c => `<option value="${c.id}">${esc((c.number ? c.number + ' — ' : '') + c.title)}</option>`)).join('');
+    projectFilter.innerHTML = ['<option value="all">همه پروژه‌ها</option>', '<option value="none">بدون پروژه</option>']
+      .concat(hub.data.projects.map(p => `<option value="${p.id}">${esc(p.name)}</option>`)).join('');
+    stageFilter.innerHTML = ['<option value="all">همه مراحل</option>']
+      .concat(hub.options.PROJECT_STAGES.map(([key, label]) => `<option value="${key}">${esc(label)}</option>`)).join('');
+    if (Array.from(contractFilter.options).some(opt => opt.value === current.contract)) contractFilter.value = current.contract;
+    if (Array.from(projectFilter.options).some(opt => opt.value === current.project)) projectFilter.value = current.project;
+    if (Array.from(stageFilter.options).some(opt => opt.value === current.stage)) stageFilter.value = current.stage;
+  }
+
+  function matchesFilters(item, filters) {
+    const full = hub.getElevator(item.id) || item;
+    const project = hub.projectOfElevator(item.id);
+    const contract = project ? hub.contractOfProject(project.id) : null;
+    const q = normalizeText(filters.q);
+    if (q) {
+      const haystack = normalizeText([item.name, item.code, item.location, project ? project.name : ''].join(' '));
+      if (!haystack.includes(q)) return false;
+    }
+    if (filters.project === 'none') { if (project) return false; }
+    else if (filters.project !== 'all') { if (!project || project.id !== filters.project) return false; }
+    if (filters.contract === 'none') { if (contract) return false; }
+    else if (filters.contract !== 'all') { if (!contract || contract.id !== filters.contract) return false; }
+    if (filters.stage !== 'all') {
+      const stage = (full.projectStages || {})[filters.stage];
+      const status = stage ? stage.status : 'todo';
+      if (status !== 'doing' && status !== 'done') return false;
+    }
+    return true;
+  }
+
+  function clearFilters() {
+    if (searchEl) searchEl.value = '';
+    if (contractFilter) contractFilter.value = 'all';
+    if (projectFilter) projectFilter.value = 'all';
+    if (stageFilter) stageFilter.value = 'all';
+    render();
+  }
 
   function render() {
-    const elevators = hub.data.elevators.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-    countEl.textContent = elevators.length ? elevators.length.toLocaleString('fa-IR') + ' آسانسور' : 'بدون آسانسور';
-    if (!elevators.length) {
+    buildFilterOptions();
+    const all = hub.data.elevators.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const filters = currentFilters();
+    const active = filtersActive(filters);
+    const elevators = active ? all.filter(item => matchesFilters(item, filters)) : all;
+    countEl.textContent = !all.length
+      ? 'بدون آسانسور'
+      : (active ? faNum(elevators.length) + ' از ' + faNum(all.length) + ' آسانسور' : faNum(all.length) + ' آسانسور');
+    if (!all.length) {
       grid.innerHTML = `
         <div class="hub-empty" style="grid-column:1/-1;">
           <span class="ic" data-icon="building-2" aria-hidden="true"></span>
           هنوز آسانسوری ثبت نشده است. با دکمهٔ «افزودن آسانسور» اولین آسانسور را بسازید.
+        </div>`;
+      return;
+    }
+    if (!elevators.length) {
+      grid.innerHTML = `
+        <div class="hub-empty" style="grid-column:1/-1;">
+          <span class="ic" data-icon="search" aria-hidden="true"></span>
+          آسانسوری با فیلترهای فعلی پیدا نشد.
+          <div style="margin-top:12px;">
+            <button type="button" class="btn-ghost btn-sm" id="clearElevatorFilters">
+              <span class="ic" data-icon="x" aria-hidden="true"></span>پاک کردن فیلترها
+            </button>
+          </div>
         </div>`;
       return;
     }
@@ -171,6 +274,7 @@
   });
 
   grid.addEventListener('click', event => {
+    if (event.target.closest('#clearElevatorFilters')) { clearFilters(); return; }
     const card = event.target.closest('.hub-card');
     if (!card) return;
     const id = card.dataset.id;
@@ -187,6 +291,11 @@
         render();
       }
     }
+  });
+
+  if (searchEl) searchEl.addEventListener('input', render);
+  [contractFilter, projectFilter, stageFilter].forEach(selectEl => {
+    if (selectEl) selectEl.addEventListener('change', render);
   });
 
   hub.subscribe(render);

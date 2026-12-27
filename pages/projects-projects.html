@@ -51,9 +51,14 @@
         <label for="projectUsage">کاربری پروژه</label>
         <select id="projectUsage"></select>
       </div>
-      <div class="form-field">
-        <label for="projectClient">کارفرما</label>
-        <input type="text" id="projectClient" placeholder="نام کارفرما / مالک" maxlength="100" autocomplete="off">
+      <div class="form-field full">
+        <label>نماینده کارفرما یا سرپرست کارگاه</label>
+        <div id="projectReps"></div>
+        <div>
+          <button type="button" class="btn-ghost btn-sm" id="projectAddRep">
+            <span class="ic" data-icon="plus" aria-hidden="true"></span>افزودن نماینده
+          </button>
+        </div>
       </div>
       <div class="form-field">
         <label for="projectProvince">استان</label>
@@ -73,6 +78,7 @@
       </div>
       <div class="form-field full">
         <label>آسانسورهای این پروژه <span class="required">*</span></label>
+        <input type="text" id="projectElevatorSearch" placeholder="جستجوی آسانسور بر اساس نام، کد یا موقعیت…" maxlength="80" autocomplete="off">
         <div class="pick-list" id="projectElevatorPicker"></div>
         <small class="form-hint" id="projectElevatorHint"></small>
       </div>
@@ -102,6 +108,10 @@
   const errorEl = document.getElementById('projectError');
   const picker = document.getElementById('projectElevatorPicker');
   const hintEl = document.getElementById('projectElevatorHint');
+  const pickerSearch = document.getElementById('projectElevatorSearch');
+  const repsBox = document.getElementById('projectReps');
+  let modalReps = [];
+  let pickerSelection = new Set();
 
   document.getElementById('projectUsage').innerHTML = hub.options.PROJECT_USAGES
     .map(pair => `<option value="${esc(pair[0])}">${esc(pair[1])}</option>`).join('');
@@ -109,7 +119,7 @@
     .map(name => `<option value="${esc(name)}">${esc(name)}</option>`).join('');
 
   function render() {
-    const projects = hub.data.projects.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const projects = hub.data.projects.map(p => hub.getProject(p.id) || p).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     countEl.textContent = projects.length ? projects.length.toLocaleString('fa-IR') + ' پروژه' : 'بدون پروژه';
     if (!projects.length) {
       const hasElevators = hub.data.elevators.length > 0;
@@ -139,7 +149,7 @@
             ${contract
               ? `<span class="chip gold"><span class="ic" data-icon="scroll-text" aria-hidden="true"></span>قرارداد: ${esc(contract.title)}</span>`
               : `<span class="chip muted">بدون قرارداد</span>`}
-            ${project.client ? `<span class="chip muted">کارفرما: ${esc(project.client)}</span>` : ''}
+            ${(project.representatives || []).length ? `<span class="chip muted">نماینده: ${esc(project.representatives[0].name || '—')}${project.representatives.length > 1 ? ' +' + (project.representatives.length - 1) : ''}</span>` : ''}
             ${project.city ? `<span class="chip muted">${esc(project.province)} · ${esc(project.city)}</span>` : ''}
           </div>
           ${project.address ? `<p class="desc">${esc(project.address)}</p>` : ''}
@@ -152,24 +162,47 @@
     }).join('');
   }
 
-  function buildPicker(ownElevatorIds, preselectIds) {
+  function renderModalReps() {
+    repsBox.innerHTML = modalReps.length
+      ? modalReps.map((rep, idx) => `
+        <div class="rep-row" data-idx="${idx}">
+          <input type="text" data-rep="name" placeholder="نام و نام خانوادگی" maxlength="80" value="${esc(rep.name || '')}" aria-label="نام نماینده">
+          <input type="text" data-rep="role" placeholder="سمت (مثلاً سرپرست کارگاه)" maxlength="60" value="${esc(rep.role || '')}" aria-label="سمت نماینده">
+          <input type="text" data-rep="phone" placeholder="تلفن تماس" maxlength="30" value="${esc(rep.phone || '')}" dir="ltr" aria-label="تلفن نماینده">
+          <button type="button" class="icon-btn-sm" data-rep-remove aria-label="حذف نماینده">
+            <span class="ic" data-icon="trash-2" aria-hidden="true"></span>
+          </button>
+        </div>`).join('')
+      : '<p class="form-hint">نماینده‌ای اضافه نشده است؛ می‌توانید چند نماینده اضافه کنید.</p>';
+  }
+
+  function buildPicker() {
     const elevators = hub.data.elevators;
     if (!elevators.length) {
       picker.innerHTML = '<div class="hub-empty" style="grid-column:1/-1;">هنوز آسانسوری ثبت نشده است. ابتدا از بخش «آسانسورها» آسانسور اضافه کنید.</div>';
       hintEl.textContent = '';
       return;
     }
-    picker.innerHTML = elevators.map(el => {
+    const normalize = value => String(value || '').replace(/[يىئ]/g, 'ی').replace(/ك/g, 'ک').replace(/\u200c/g, ' ').toLowerCase();
+    const rawTerm = pickerSearch ? pickerSearch.value : '';
+    const term = normalize(rawTerm).trim();
+    const visible = elevators.filter(el => !term || normalize([el.name, el.code, el.location].join(' ')).includes(term));
+    if (!visible.length) {
+      picker.innerHTML = `<div class="hub-empty" style="grid-column:1/-1;">آسانسوری با عبارت «${esc(rawTerm)}» پیدا نشد.</div>`;
+      hintEl.textContent = '';
+      return;
+    }
+    picker.innerHTML = visible.map(el => {
       const other = hub.data.projects.find(p => p.id !== editingId && (p.elevatorIds || []).includes(el.id));
       const disabled = Boolean(other);
-      const checked = !disabled && (ownElevatorIds.includes(el.id) || preselectIds.includes(el.id));
+      const checked = !disabled && pickerSelection.has(el.id);
       return `
         <label class="pick-item ${disabled ? 'disabled' : ''}">
           <input type="checkbox" value="${el.id}" ${disabled ? 'disabled' : ''} ${checked ? 'checked' : ''}>
-          <span>${esc(el.name)}${disabled ? `<small>در پروژهٔ «${esc(other.name)}» ثبت شده است</small>` : ''}</span>
+          <span>${esc(el.name)}${el.code ? ' · ' + esc(el.code) : ''}${disabled ? `<small>در پروژهٔ «${esc(other.name)}» ثبت شده است</small>` : ''}</span>
         </label>`;
     }).join('');
-    hintEl.textContent = 'هر آسانسور فقط می‌تواند عضو یک پروژه باشد؛ آسانسورهای عضو پروژه‌های دیگر غیرفعال نمایش داده می‌شوند.';
+    hintEl.textContent = 'هر آسانسور فقط می‌تواند عضو یک پروژه باشد؛ آسانسورهای عضو پروژه‌های دیگر غیرفعال نمایش داده می‌شوند و جستجو در میان همهٔ آسانسورها (از جمله آسانسورهای بدون پروژه) انجام می‌شود.';
   }
 
   function openModal(id) {
@@ -179,13 +212,18 @@
     document.getElementById('projectModalTitle').textContent = project ? 'ویرایش پروژه' : 'ساخت پروژه';
     document.getElementById('projectName').value = project ? project.name : '';
     document.getElementById('projectCode').value = project ? project.code : '';
-    document.getElementById('projectClient').value = project ? project.client : '';
     document.getElementById('projectUsage').value = project ? project.usage : 'residential';
     document.getElementById('projectProvince').value = project ? project.province : 'تهران';
     document.getElementById('projectCity').value = project ? project.city : '';
     document.getElementById('projectAddress').value = project ? project.address : '';
     document.getElementById('projectNote').value = project ? project.note : '';
-    buildPicker(project ? (project.elevatorIds || []) : [], preselect);
+    if (pickerSearch) pickerSearch.value = '';
+    pickerSelection = new Set((project ? (project.elevatorIds || []) : []).concat(preselect));
+    modalReps = project && Array.isArray(project.representatives)
+      ? project.representatives.map(rep => ({ name: rep.name || '', role: rep.role || '', phone: rep.phone || '' }))
+      : [];
+    renderModalReps();
+    buildPicker();
     modal.hidden = false;
     setTimeout(() => document.getElementById('projectName').focus(), 40);
   }
@@ -197,6 +235,30 @@
   }
 
   document.getElementById('addProjectBtn').addEventListener('click', () => openModal(null));
+  document.getElementById('projectAddRep').addEventListener('click', () => {
+    modalReps.push({ name: '', role: '', phone: '' });
+    renderModalReps();
+  });
+  repsBox.addEventListener('input', event => {
+    const row = event.target.closest('.rep-row');
+    const field = event.target.dataset.rep;
+    if (!row || !field) return;
+    const idx = Number(row.dataset.idx);
+    if (modalReps[idx]) modalReps[idx][field] = event.target.value;
+  });
+  repsBox.addEventListener('click', event => {
+    const removeBtn = event.target.closest('[data-rep-remove]');
+    if (!removeBtn) return;
+    modalReps.splice(Number(removeBtn.closest('.rep-row').dataset.idx), 1);
+    renderModalReps();
+  });
+  picker.addEventListener('change', event => {
+    const box = event.target;
+    if (!box || box.type !== 'checkbox') return;
+    if (box.checked) pickerSelection.add(box.value);
+    else pickerSelection.delete(box.value);
+  });
+  if (pickerSearch) pickerSearch.addEventListener('input', buildPicker);
   modal.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', closeModal));
   modal.addEventListener('mousedown', event => { if (event.target === modal) closeModal(); });
   document.addEventListener('keydown', event => {
@@ -206,7 +268,7 @@
   form.addEventListener('submit', event => {
     event.preventDefault();
     const name = document.getElementById('projectName').value.trim();
-    const elevatorIds = Array.from(picker.querySelectorAll('input[type="checkbox"]:checked')).map(input => input.value);
+    const elevatorIds = Array.from(pickerSelection).filter(id => hub.getElevator(id));
     if (!name) {
       errorEl.textContent = 'نام پروژه را وارد کنید.';
       errorEl.hidden = false;
@@ -221,12 +283,14 @@
     const payload = {
       name: name,
       code: document.getElementById('projectCode').value.trim(),
-      client: document.getElementById('projectClient').value.trim(),
       usage: document.getElementById('projectUsage').value,
       province: document.getElementById('projectProvince').value,
       city: document.getElementById('projectCity').value.trim(),
       address: document.getElementById('projectAddress').value.trim(),
       note: document.getElementById('projectNote').value.trim(),
+      representatives: modalReps
+        .map(rep => ({ name: rep.name.trim(), role: rep.role.trim(), phone: rep.phone.trim() }))
+        .filter(rep => rep.name || rep.phone),
       elevatorIds: elevatorIds
     };
     if (editingId) hub.updateProject(editingId, payload);

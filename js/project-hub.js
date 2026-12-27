@@ -28,9 +28,9 @@
   // ===== گزینه‌ها و الگوهای مبتنی بر فرم استعلام پروژه =====
   const PROJECT_USAGES = [
     ['residential', 'مسکونی'],
-    ['commercial', 'اداری و تجاری'],
-    ['hospital', 'بیمارستانی'],
-    ['cargo', 'باری']
+    ['commercial', 'اداری، تجاری و هتل'],
+    ['hospital', 'بیمارستان'],
+    ['industrial', 'صنعتی']
   ];
   const PROVINCES = ['تهران', 'البرز', 'اصفهان', 'خراسان رضوی', 'فارس', 'آذربایجان شرقی', 'آذربایجان غربی', 'خوزستان', 'قم', 'گیلان', 'مازندران', 'کرمان', 'یزد', 'مرکزی', 'قزوین', 'کرمانشاه', 'همدان', 'گلستان', 'اردبیل', 'زنجان', 'سیستان و بلوچستان', 'هرمزگان', 'بوشهر', 'لرستان', 'کردستان', 'خراسان شمالی', 'خراسان جنوبی', 'چهارمحال و بختیاری', 'سمنان', 'کهگیلویه و بویراحمد', 'ایلام'];
   const DOOR_DIRECTIONS = [
@@ -402,8 +402,7 @@
       title: (info && info.title) || 'قرارداد بدون عنوان',
       number: (info && info.number) || '',
       employer: (info && info.employer) || '',
-      consultant: (info && info.consultant) || '',
-      contractor: (info && info.contractor) || '',
+      employerPhone: (info && info.employerPhone) || '',
       location: (info && info.location) || '',
       startDate: (info && info.startDate) || '',
       endDate: (info && info.endDate) || '',
@@ -422,7 +421,7 @@
   hub.updateContract = function (id, patch) {
     const contract = hub.getContract(id);
     if (!contract) return;
-    ['title', 'number', 'employer', 'consultant', 'contractor', 'location', 'startDate', 'endDate', 'duration', 'note']
+    ['title', 'number', 'employer', 'employerPhone', 'location', 'startDate', 'endDate', 'duration', 'note']
       .forEach(key => {
         if (patch && patch[key] !== undefined) contract[key] = patch[key];
       });

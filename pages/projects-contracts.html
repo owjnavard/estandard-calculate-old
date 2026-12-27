@@ -52,16 +52,12 @@
         <input type="text" id="contractEmployer" placeholder="نام کارفرما" maxlength="100" autocomplete="off">
       </div>
       <div class="form-field">
-        <label for="contractConsultant">مشاور / ناظر</label>
-        <input type="text" id="contractConsultant" placeholder="نام مشاور یا ناظر" maxlength="100" autocomplete="off">
+        <label for="contractEmployerPhone">شماره تماس کارفرما</label>
+        <input type="tel" id="contractEmployerPhone" placeholder="مثلاً ۰۹۱۲۳۴۵۶۷۸۹" maxlength="30" dir="ltr" autocomplete="off">
       </div>
       <div class="form-field">
-        <label for="contractContractor">پیمانکار</label>
-        <input type="text" id="contractContractor" placeholder="نام پیمانکار" maxlength="100" autocomplete="off">
-      </div>
-      <div class="form-field full">
-        <label for="contractLocation">محل اجرا</label>
-        <input type="text" id="contractLocation" placeholder="شهر، پروژه یا آدرس محل اجرا" maxlength="200" autocomplete="off">
+        <label for="contractDuration">مدت قرارداد</label>
+        <input type="text" id="contractDuration" placeholder="مثلاً ۱۲ ماه یا ۹۰ روز" maxlength="40" autocomplete="off">
       </div>
       <div class="form-field">
         <label for="contractStart">تاریخ شروع</label>
@@ -69,11 +65,13 @@
       </div>
       <div class="form-field">
         <label for="contractEnd">تاریخ پایان</label>
-        <input type="date" id="contractEnd" dir="ltr">
+        <input type="date" id="contractEnd" dir="ltr" readonly>
+        <small class="form-hint">بر اساس تاریخ شروع و مدت قرارداد محاسبه می‌شود.</small>
       </div>
-      <div class="form-field">
-        <label for="contractDuration">مدت قرارداد</label>
-        <input type="text" id="contractDuration" placeholder="مثلاً ۱۲ ماه" maxlength="40" autocomplete="off">
+      <div class="form-field full">
+        <label for="contractLocation">محل اجرا</label>
+        <select id="contractLocation"></select>
+        <small class="form-hint" id="contractLocationHint"></small>
       </div>
       <div class="form-field full">
         <label for="contractNote">توضیحات</label>
@@ -109,7 +107,74 @@
   const form = document.getElementById('contractForm');
   const errorEl = document.getElementById('contractError');
   const picker = document.getElementById('contractProjectPicker');
+
   const hintEl = document.getElementById('contractProjectHint');
+  const locationSelect = document.getElementById('contractLocation');
+  const locationHintEl = document.getElementById('contractLocationHint');
+
+  const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+  const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+  function toEnglishDigits(text) {
+    return String(text || '')
+      .replace(/[۰-۹]/g, d => FA_DIGITS.indexOf(d))
+      .replace(/[٠-٩]/g, d => AR_DIGITS.indexOf(d));
+  }
+  function parseDurationMonths(text) {
+    const normalized = toEnglishDigits(text);
+    const match = normalized.match(/\d+(\.\d+)?/);
+    if (!match) return null;
+    const amount = Number(match[0]);
+    if (!Number.isFinite(amount) || amount <= 0) return null;
+    if (/سال/.test(normalized)) return Math.round(amount * 12);
+    if (/روز/.test(normalized)) return Math.max(1, Math.round(amount / 30));
+    return Math.round(amount);
+  }
+  function addMonthsToIsoDate(isoDate, months) {
+    const date = new Date(isoDate + 'T00:00:00');
+    if (Number.isNaN(date.getTime())) return '';
+    const day = date.getDate();
+    date.setDate(1);
+    date.setMonth(date.getMonth() + months);
+    const daysInMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+    date.setDate(Math.min(day, daysInMonth));
+    const pad = n => String(n).padStart(2, '0');
+    return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
+  }
+  function syncContractEndDate(fallbackValue) {
+    const start = document.getElementById('contractStart').value;
+    const months = parseDurationMonths(document.getElementById('contractDuration').value);
+    const endEl = document.getElementById('contractEnd');
+    if (start && months) {
+      endEl.value = addMonthsToIsoDate(start, months);
+      return;
+    }
+    endEl.value = fallbackValue !== undefined ? (fallbackValue || '') : '';
+  }
+  function buildLocationOptions(selectedValue) {
+    const seen = new Set();
+    const options = [];
+    hub.data.projects.forEach(project => {
+      const address = (project.address || '').trim();
+      const fallback = (project.city || '').trim();
+      const value = address || fallback;
+      if (!value || seen.has(value)) return;
+      seen.add(value);
+      options.push(`<option value="${esc(value)}">${esc(project.name + ' — ' + value)}</option>`);
+    });
+    let html = '<option value="">— انتخاب محل اجرا از آدرس پروژه‌ها —</option>' + options.join('');
+    if (selectedValue && !seen.has(selectedValue)) {
+      html += `<option value="${esc(selectedValue)}">${esc(selectedValue)}</option>`;
+    }
+    locationSelect.innerHTML = html;
+    locationSelect.value = selectedValue || '';
+    if (!options.length) {
+      locationHintEl.textContent = 'هنوز نشانی‌ای در پروژه‌ها ثبت نشده است؛ ابتدا در بخش «پروژه‌ها» نشانی پروژه را وارد کنید.';
+      locationSelect.disabled = !selectedValue;
+    } else {
+      locationHintEl.textContent = 'آدرس‌ها از نشانی‌های ثبت‌شده در پروژه‌ها خوانده می‌شوند.';
+      locationSelect.disabled = false;
+    }
+  }
 
   function render() {
     const contracts = hub.data.contracts.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
@@ -141,7 +206,7 @@
           <div class="meta">
             <span class="chip">${projects.length.toLocaleString('fa-IR')} پروژه</span>
             ${contract.employer ? `<span class="chip muted">کارفرما: ${esc(contract.employer)}</span>` : ''}
-            ${contract.contractor ? `<span class="chip muted">پیمانکار: ${esc(contract.contractor)}</span>` : ''}
+            ${contract.employerPhone ? `<span class="chip muted" dir="ltr">${esc(contract.employerPhone)}</span>` : ''}
           </div>
           ${dates ? `<p class="desc">بازهٔ زمانی: ${esc(dates)}${contract.duration ? ' (' + esc(contract.duration) + ')' : ''}</p>` : ''}
           ${contract.location ? `<p class="desc">محل اجرا: ${esc(contract.location)}</p>` : ''}
@@ -182,13 +247,13 @@
     document.getElementById('contractTitle').value = contract ? contract.title : '';
     document.getElementById('contractNumber').value = contract ? contract.number : '';
     document.getElementById('contractEmployer').value = contract ? contract.employer : '';
-    document.getElementById('contractConsultant').value = contract ? contract.consultant : '';
-    document.getElementById('contractContractor').value = contract ? contract.contractor : '';
-    document.getElementById('contractLocation').value = contract ? contract.location : '';
+    document.getElementById('contractEmployerPhone').value = contract ? (contract.employerPhone || '') : '';
     document.getElementById('contractStart').value = contract ? contract.startDate : '';
     document.getElementById('contractEnd').value = contract ? contract.endDate : '';
     document.getElementById('contractDuration').value = contract ? contract.duration : '';
     document.getElementById('contractNote').value = contract ? contract.note : '';
+    buildLocationOptions(contract ? contract.location : '');
+    syncContractEndDate(contract ? contract.endDate : '');
     buildPicker(contract ? (contract.projectIds || []) : [], preselect);
     modal.hidden = false;
     setTimeout(() => document.getElementById('contractTitle').focus(), 40);
@@ -201,6 +266,11 @@
   }
 
   document.getElementById('addContractBtn').addEventListener('click', () => openModal(null));
+  ['contractStart', 'contractDuration'].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener('input', () => syncContractEndDate());
+    el.addEventListener('change', () => syncContractEndDate());
+  });
   modal.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', closeModal));
   modal.addEventListener('mousedown', event => { if (event.target === modal) closeModal(); });
   document.addEventListener('keydown', event => {
@@ -226,9 +296,8 @@
       title: title,
       number: document.getElementById('contractNumber').value.trim(),
       employer: document.getElementById('contractEmployer').value.trim(),
-      consultant: document.getElementById('contractConsultant').value.trim(),
-      contractor: document.getElementById('contractContractor').value.trim(),
-      location: document.getElementById('contractLocation').value.trim(),
+      employerPhone: document.getElementById('contractEmployerPhone').value.trim(),
+      location: document.getElementById('contractLocation').value,
       startDate: document.getElementById('contractStart').value,
       endDate: document.getElementById('contractEnd').value,
       duration: document.getElementById('contractDuration').value.trim(),
