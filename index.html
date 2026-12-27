@@ -3,10 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>محاسبات کابین آسانسور — OWJNAVARD</title>
+<title>محاسبات بر اساس اکسل استاندارد — OWJNAVARD</title>
 
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="css/shared.css">
+<link rel="stylesheet" href="css/hub.css">
 <script src="js/icons.js"></script>
 
 <style>
@@ -209,11 +210,59 @@
     <div class="sidebar-brand">
       <div class="logo"><span class="ic" data-icon="building-2" aria-hidden="true"></span></div>
       <div>
-        <div class="title">محاسبات کابین آسانسور</div>
+        <div class="title">محاسبات بر اساس اکسل استاندارد</div>
         <div class="subtitle">استاندارد ۶۳۰۳-۱:۱۳۹۳</div>
       </div>
     </div>
 
+    <div class="module-switch" role="tablist" aria-label="ماژول‌های سامانه">
+      <button type="button" class="module-btn" data-module="projects" role="tab" aria-selected="false">
+        <span class="ic" data-icon="folder-kanban" aria-hidden="true"></span>
+        <span>پروژه‌های من</span>
+      </button>
+      <button type="button" class="module-btn active" data-module="calc" role="tab" aria-selected="true">
+        <span class="ic" data-icon="calculator" aria-hidden="true"></span>
+        <span>محاسبات بر اساس اکسل استاندارد</span>
+      </button>
+      <button type="button" class="module-btn" data-module="regs" role="tab" aria-selected="false">
+        <span class="ic" data-icon="scale" aria-hidden="true"></span>
+        <span>مقررات و دستیار هوشمند</span>
+      </button>
+    </div>
+
+    <div class="module-nav" data-module="projects" hidden>
+      <div class="sidebar-section-label">پروژه‌های من</div>
+      <div class="sidebar-item" data-page="projects-home">
+        <span class="ic" data-icon="folder-kanban" aria-hidden="true"></span>
+        <span class="label">نمای کلی</span>
+      </div>
+      <div class="sidebar-item" data-page="projects-elevators">
+        <span class="ic" data-icon="building-2" aria-hidden="true"></span>
+        <span class="label">آسانسورها</span>
+      </div>
+      <div class="sidebar-item" data-page="projects-projects">
+        <span class="ic" data-icon="folders" aria-hidden="true"></span>
+        <span class="label">پروژه‌ها</span>
+      </div>
+      <div class="sidebar-item" data-page="projects-contracts">
+        <span class="ic" data-icon="scroll-text" aria-hidden="true"></span>
+        <span class="label">قراردادها</span>
+      </div>
+    </div>
+
+    <div class="module-nav" data-module="regs" hidden>
+      <div class="sidebar-section-label">مقررات و دستیار</div>
+      <div class="sidebar-item" data-page="regulations">
+        <span class="ic" data-icon="book-open" aria-hidden="true"></span>
+        <span class="label">مقررات استاندارد و مبحث ۱۵</span>
+      </div>
+      <div class="sidebar-item" data-page="assistant">
+        <span class="ic" data-icon="sparkles" aria-hidden="true"></span>
+        <span class="label">دستیار هوشمند</span>
+      </div>
+    </div>
+
+    <div class="module-nav" data-module="calc">
     <div class="sidebar-section-label">منوهای اصلی</div>
 
     <!-- 📋 مشخصات پروژه -->
@@ -295,6 +344,7 @@
       <span class="ic" data-icon="sigma" aria-hidden="true"></span>
       <span class="label">جدول Omega (ω)</span>
     </div>
+    </div>
 
     <div class="sidebar-footer">
       <div>ابزار محاسبات مهندسی آسانسور</div>
@@ -313,6 +363,7 @@
           <div class="subtitle" id="pageSubtitle">ثبت اطلاعات پروژه و مشخصات آسانسور</div>
         </div>
       </div>
+      <span class="active-elevator-chip" id="activeElevatorChip" hidden></span>
       <span class="badge">OWJNAVARD</span>
     </div>
     <div id="pageContainer" class="page-container">
@@ -326,6 +377,8 @@
 
 <!-- State مرکزی -->
 <script src="js/state.js"></script>
+<script src="js/project-hub.js"></script>
+<script src="js/regs-assistant.js"></script>
 
 <script>
 // ============================================
@@ -347,8 +400,70 @@ const PAGE_MAP = {
   'pulley-table': { file: 'pages/pulley-table.html', title: 'جدول فلکه هرزگرد',             subtitle: 'جرم کاهش یافته فلکه' },
   'rope-table':   { file: 'pages/rope-table.html',   title: 'جدول سیم بکسل‌ها',              subtitle: 'حداقل بار گسیختگی و جرم واحد طول' },
   'rail-table':   { file: 'pages/rail-table.html',   title: 'جدول ریل‌های راهنما',           subtitle: 'مشخصات فنی ریل' },
-  'omega-table':  { file: 'pages/omega-table.html',  title: 'جدول Omega (ω)',               subtitle: 'ضریب کمانش بر اساس لاغری λ' }
+  'omega-table':  { file: 'pages/omega-table.html',  title: 'جدول Omega (ω)',               subtitle: 'ضریب کمانش بر اساس لاغری λ' },
+  'projects-home':      { file: 'pages/projects-home.html',      title: 'پروژه‌های من',           subtitle: 'مدیریت آسانسورها، پروژه‌ها و قراردادها' },
+  'projects-elevators': { file: 'pages/projects-elevators.html', title: 'آسانسورها',             subtitle: 'فهرست آسانسورها و افزودن آسانسور جدید' },
+  'projects-projects':  { file: 'pages/projects-projects.html',  title: 'پروژه‌ها',              subtitle: 'ساخت پروژه از یک یا چند آسانسور' },
+  'projects-contracts': { file: 'pages/projects-contracts.html', title: 'قراردادها',             subtitle: 'ساخت قرارداد از یک یا چند پروژه' },
+  'elevator-detail':    { file: 'pages/elevator-detail.html',    title: 'تب‌های آسانسور',         subtitle: 'مشخصات قرارداد، پروژه و آسانسور' },
+  regulations:          { file: 'pages/regulations.html',        title: 'مقررات استاندارد و مبحث ۱۵', subtitle: 'مقررات استاندارد، مبحث ۱۵ و آتش‌نشانی' },
+  assistant:            { file: 'pages/regulations.html',        title: 'دستیار هوشمند مقررات',   subtitle: 'پرسش و پاسخ دربارهٔ استاندارد، مبحث ۱۵ و آتش‌نشانی' }
 };
+
+// ============================================
+// ماژول‌ها
+// ============================================
+const MODULE_PAGES = {
+  projects: ['projects-home', 'projects-elevators', 'projects-projects', 'projects-contracts', 'elevator-detail'],
+  regs: ['regulations', 'assistant']
+};
+const MODULE_DEFAULT_PAGE = { projects: 'projects-home', calc: 'project', regs: 'regulations' };
+const moduleLastPage = {};
+let currentModule = 'calc';
+
+function moduleOfPage(pageId) {
+  if (MODULE_PAGES.projects.includes(pageId)) return 'projects';
+  if (MODULE_PAGES.regs.includes(pageId)) return 'regs';
+  return 'calc';
+}
+
+function activateModuleUI(moduleId) {
+  currentModule = moduleId;
+  document.querySelectorAll('.module-btn').forEach(btn => {
+    const on = btn.dataset.module === moduleId;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  document.querySelectorAll('.module-nav').forEach(nav => {
+    nav.hidden = nav.dataset.module !== moduleId;
+  });
+}
+
+function syncModuleForPage(pageId) {
+  const moduleId = moduleOfPage(pageId);
+  moduleLastPage[moduleId] = pageId;
+  activateModuleUI(moduleId);
+}
+
+function switchModule(moduleId, options) {
+  const page = (options && options.page) || moduleLastPage[moduleId] || MODULE_DEFAULT_PAGE[moduleId] || 'project';
+  loadPage(page);
+}
+
+function updateActiveElevatorChip() {
+  const chip = document.getElementById('activeElevatorChip');
+  if (!chip || !window.ProjectHub) return;
+  const hub = window.ProjectHub;
+  const elevator = hub.activeElevatorId ? hub.getElevator(hub.activeElevatorId) : null;
+  if (!elevator) {
+    chip.hidden = true;
+    chip.textContent = '';
+    return;
+  }
+  chip.hidden = false;
+  chip.innerHTML = '<span class="ic" data-icon="building-2" aria-hidden="true"></span>آسانسور فعال: ' + hub.escapeHtml(elevator.name);
+  if (window.Icons && window.Icons.render) window.Icons.render(chip);
+}
 
 // ============================================
 // بارگذاری صفحه با fetch + تزریق HTML
@@ -385,10 +500,73 @@ function executePageScript(source) {
   }
 }
 
+// تزریق یک صفحه/قطعهٔ HTML در یک ظرف مشخص (برای صفحه‌ها و تب‌های آسانسور)
+async function mountFragment(container, filePath, isStale) {
+  const resp = await fetch(filePath);
+  if (!resp.ok) throw new Error('HTTP ' + resp.status);
+  const fullHtml = await resp.text();
+  if (typeof isStale === 'function' && isStale()) return false;
+
+  let bodyHtml = fullHtml;
+  const headStyles = [];
+
+  if (fullHtml.includes('<body')) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(fullHtml, 'text/html');
+
+    // ۱. استخراج <style>های داخل <head>
+    doc.head.querySelectorAll('style').forEach(s => {
+      headStyles.push(s.textContent);
+    });
+
+    // ۲. استخراج <link rel="stylesheet">های <head> (اگر نبود، اضافه کن)
+    doc.head.querySelectorAll('link[rel="stylesheet"]').forEach(l => {
+      const href = l.getAttribute('href');
+      if (href && !document.head.querySelector(`link[href="${href}"]`)) {
+        const newLink = document.createElement('link');
+        newLink.rel = 'stylesheet';
+        newLink.href = href;
+        document.head.appendChild(newLink);
+      }
+    });
+
+    bodyHtml = doc.body.innerHTML;
+
+    // ۳. حذف <script src="..."> از bodyHtml (تا دوباره لود نشوند)
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = bodyHtml;
+    tempDiv.querySelectorAll('script[src]').forEach(s => s.remove());
+    bodyHtml = tempDiv.innerHTML;
+  }
+
+  // انتقال <style>ها به <head>
+  headStyles.forEach(css => {
+    const newStyle = document.createElement('style');
+    newStyle.textContent = css;
+    document.head.appendChild(newStyle);
+  });
+
+  container.innerHTML = bodyHtml;
+
+  // اسکریپت‌های صفحه را بعد از تزریق HTML و در محدودهٔ مستقل اجرا کن.
+  container.querySelectorAll('script').forEach(oldScript => {
+    if (oldScript.src) {
+      oldScript.remove();
+      return;
+    }
+    executePageScript(oldScript.textContent);
+    oldScript.remove();
+  });
+
+  return true;
+}
+
 async function loadPage(pageId) {
   const loadSequence = ++pageLoadSequence;
   if (!PAGE_MAP[pageId]) { console.error('صفحه یافت نشد:', pageId); return; }
   currentPage = pageId;
+
+  syncModuleForPage(pageId);
 
   // فعال‌سازی منوها
   document.querySelectorAll('.sidebar-item').forEach(el => {
@@ -418,80 +596,20 @@ async function loadPage(pageId) {
   const [filePath, hash] = PAGE_MAP[pageId].file.split('#');
 
   try {
-    const resp = await fetch(filePath);
-    if (!resp.ok) throw new Error('HTTP ' + resp.status);
-    let fullHtml = await resp.text();
-    if (loadSequence !== pageLoadSequence) return;
-
-    let bodyHtml = fullHtml;
-    let headStyles = [];
-    let inlineScripts = [];
-
-    if (fullHtml.includes('<body')) {
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(fullHtml, 'text/html');
-
-      // ۱. استخراج <style>های داخل <head>
-      doc.head.querySelectorAll('style').forEach(s => {
-        headStyles.push(s.textContent);
-      });
-
-      // ۲. استخراج <link rel="stylesheet">های <head> (اگر نبود، اضافه کن)
-      doc.head.querySelectorAll('link[rel="stylesheet"]').forEach(l => {
-        const href = l.getAttribute('href');
-        if (href && !document.head.querySelector(`link[href="${href}"]`)) {
-          const newLink = document.createElement('link');
-          newLink.rel = 'stylesheet';
-          newLink.href = href;
-          document.head.appendChild(newLink);
-        }
-      });
-
-      // ۳. استخراج اسکریپت‌های inline از <body> (قبل از تزریق)
-      // این کار را بعد از تزریق انجام می‌دهیم
-
-      bodyHtml = doc.body.innerHTML;
-
-      // ۴. حذف <script src="..."> از bodyHtml (تا دوباره لود نشوند)
-      // چون state.js قبلاً در index.html لود شده، نیازی به لود مجدد نیست
-      const tempDiv = document.createElement('div');
-      tempDiv.innerHTML = bodyHtml;
-      tempDiv.querySelectorAll('script[src]').forEach(s => s.remove());
-      bodyHtml = tempDiv.innerHTML;
+    const mounted = await mountFragment(container, filePath, () => loadSequence !== pageLoadSequence);
+    if (!mounted) return;
+    if (hash) {
+      setTimeout(() => {
+        const target = document.getElementById(hash);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
     }
-
-    // انتقال <style>ها به <head>
-    headStyles.forEach(css => {
-      const newStyle = document.createElement('style');
-      newStyle.textContent = css;
-      document.head.appendChild(newStyle);
-    });
-
-    // تزریق
-    container.innerHTML = bodyHtml;
-
-    // اسکریپت‌های صفحه را بعد از تزریق HTML و در محدودهٔ مستقل اجرا کن.
-    container.querySelectorAll('script').forEach(oldScript => {
-      if (oldScript.src) {
-        oldScript.remove();
-        return;
-      }
-      executePageScript(oldScript.textContent);
-      oldScript.remove();
-    });
-if (hash) {
-  setTimeout(() => {
-    const target = document.getElementById(hash);
-    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, 100);
-}
-
   } catch (err) {
     if (loadSequence !== pageLoadSequence) return;
     console.error(err);
     container.innerHTML = `
       <div class="load-error">
-        <b>⚠️ خطا در بارگذاری صفحه</b><br>
+        <b>خطا در بارگذاری صفحه</b><br>
         فایل <code>${filePath}</code> بارگذاری نشد.<br><br>
         <b>علت احتمالی:</b> باز کردن فایل با <code>file://</code> و مسدود شدن <code>fetch</code>.<br><br>
         <b>راه‌حل:</b> با سرور محلی اجرا کنید:<br>
@@ -546,6 +664,21 @@ function toggleSidebar() {
 }
 
 // ============================================
+// سوییچ ماژول‌ها
+// ============================================
+document.querySelectorAll('.module-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (btn.dataset.module === currentModule && currentPage) return;
+    switchModule(btn.dataset.module);
+    if (window.innerWidth <= 900) document.getElementById('sidebar').classList.remove('open');
+  });
+});
+
+if (window.ProjectHub) {
+  window.ProjectHub.subscribe(updateActiveElevatorChip);
+}
+
+// ============================================
 // بارگذاری اولیه
 // ============================================
 document.addEventListener('DOMContentLoaded', () => {
@@ -553,6 +686,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (calcItem && calcItem.classList.contains('has-submenu')) {
     openSubmenu(calcItem);
   }
+  updateActiveElevatorChip();
   loadPage('project');
 });
 </script>

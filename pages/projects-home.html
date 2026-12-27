@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>پروژه‌های من</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../css/shared.css">
+<script src="../js/icons.js"></script>
+</head>
+<body style="padding:0;">
+
+<div class="page-header">
+  <div>
+    <h2><span class="ic" data-icon="folder-kanban" aria-hidden="true"></span>پروژه‌های من</h2>
+    <div class="subtitle">مدیریت آسانسورها، پروژه‌ها و قراردادها در یک نگاه</div>
+  </div>
+  <span class="badge">OWJNAVARD</span>
+</div>
+
+<div class="hub-stats" id="hubStats"></div>
+
+<div class="card" style="margin-bottom:16px;">
+  <h2 class="card-title"><span class="ic" data-icon="workflow" aria-hidden="true"></span>شروع سریع</h2>
+  <div class="hub-steps">
+    <div class="hub-step">
+      <span class="step-num">۱</span>
+      <h4>افزودن آسانسور</h4>
+      <p>هر آسانسور شناسنامه و مشخصات فنی مستقل خود را دارد و تب‌های اختصاصی آن در دسترس است.</p>
+      <button type="button" class="btn-gold btn-sm" data-quick="add-elevator">
+        <span class="ic" data-icon="plus" aria-hidden="true"></span>افزودن آسانسور
+      </button>
+    </div>
+    <div class="hub-step">
+      <span class="step-num">۲</span>
+      <h4>ساخت پروژه</h4>
+      <p>پروژه را از یک یا چند آسانسور بسازید تا اطلاعات پروژه و قرارداد برای آن‌ها یکجا مدیریت شود.</p>
+      <button type="button" class="btn-ghost btn-sm" data-quick="add-project">
+        <span class="ic" data-icon="folder-open" aria-hidden="true"></span>ساخت پروژه
+      </button>
+    </div>
+    <div class="hub-step">
+      <span class="step-num">۳</span>
+      <h4>ساخت قرارداد</h4>
+      <p>قرارداد را از یک یا چند پروژه بسازید؛ مشخصات قرارداد در تب‌های آسانسورهای همان پروژه‌ها دیده می‌شود.</p>
+      <button type="button" class="btn-ghost btn-sm" data-quick="add-contract">
+        <span class="ic" data-icon="scroll-text" aria-hidden="true"></span>ساخت قرارداد
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2 class="card-title"><span class="ic" data-icon="layers" aria-hidden="true"></span>آخرین موارد</h2>
+  <div class="recent-lists" id="recentLists"></div>
+</div>
+
+<script>
+  const hub = window.ProjectHub;
+  if (!hub) return;
+  const esc = hub.escapeHtml;
+  const data = hub.data;
+
+  function renderStats() {
+    const stats = [
+      { key: 'elevators', label: 'آسانسورها', hint: 'افزودن و مشاهدهٔ تب‌های هر آسانسور', icon: 'building-2', page: 'projects-elevators', count: data.elevators.length },
+      { key: 'projects', label: 'پروژه‌ها', hint: 'ساخت پروژه از یک یا چند آسانسور', icon: 'folders', page: 'projects-projects', count: data.projects.length },
+      { key: 'contracts', label: 'قراردادها', hint: 'ساخت قرارداد از یک یا چند پروژه', icon: 'scroll-text', page: 'projects-contracts', count: data.contracts.length }
+    ];
+    document.getElementById('hubStats').innerHTML = stats.map(item => `
+      <button type="button" class="hub-stat" data-go="${item.page}">
+        <div class="stat-top">
+          <span class="ic stat-ic" data-icon="${item.icon}" aria-hidden="true"></span>
+          <span class="num">${item.count.toLocaleString('fa-IR')}</span>
+        </div>
+        <span class="lbl">${item.label}</span>
+        <span class="hint">${item.hint}</span>
+      </button>
+    `).join('');
+    document.querySelectorAll('#hubStats .hub-stat').forEach(btn => {
+      btn.addEventListener('click', () => hub.go(btn.dataset.go));
+    });
+  }
+
+  function recentColumn(title, icon, items, emptyText) {
+    const rows = items.length
+      ? items.map(item => `
+          <button type="button" class="recent-item" data-open="${item.kind}:${item.id}">
+            <b>${esc(item.title)}</b>
+            <span class="date">${hub.formatDate(item.updatedAt)}</span>
+          </button>`).join('')
+      : `<div class="hub-empty">${emptyText}</div>`;
+    return `
+      <div class="recent-col">
+        <h4><span class="ic" data-icon="${icon}" aria-hidden="true"></span>${title}</h4>
+        ${rows}
+      </div>`;
+  }
+
+  function renderRecent() {
+    const sortRecent = list => list.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 4);
+    const elevators = sortRecent(data.elevators).map(item => ({ kind: 'elevator', id: item.id, title: item.name, updatedAt: item.updatedAt }));
+    const projects = sortRecent(data.projects).map(item => ({ kind: 'project', id: item.id, title: item.name, updatedAt: item.updatedAt }));
+    const contracts = sortRecent(data.contracts).map(item => ({ kind: 'contract', id: item.id, title: item.title, updatedAt: item.updatedAt }));
+    document.getElementById('recentLists').innerHTML = [
+      recentColumn('آسانسورها', 'building-2', elevators, 'هنوز آسانسوری ثبت نشده است.'),
+      recentColumn('پروژه‌ها', 'folders', projects, 'هنوز پروژه‌ای ساخته نشده است.'),
+      recentColumn('قراردادها', 'scroll-text', contracts, 'هنوز قراردادی ثبت نشده است.')
+    ].join('');
+    document.querySelectorAll('#recentLists .recent-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [kind, id] = btn.dataset.open.split(':');
+        if (kind === 'elevator') hub.openElevator(id);
+        else if (kind === 'project') hub.go('projects-projects');
+        else hub.go('projects-contracts');
+      });
+    });
+    if (window.Icons && window.Icons.render) window.Icons.render(document.getElementById('recentLists'));
+  }
+
+  document.querySelectorAll('[data-quick]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.quick === 'add-elevator') hub.go('projects-elevators', { page: 'projects-elevators', modal: true });
+      else if (btn.dataset.quick === 'add-project') hub.go('projects-projects', { page: 'projects-projects', modal: true });
+      else hub.go('projects-contracts', { page: 'projects-contracts', modal: true });
+    });
+  });
+
+  renderStats();
+  renderRecent();
+</script>
+
+</body>
+</html>

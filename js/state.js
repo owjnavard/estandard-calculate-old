@@ -143,6 +143,32 @@ AppState._notify = function(path, value) {
   }
 };
 
+// ============================================
+// عکس‌برداری/بازیابی وضعیت — برای هر آسانسور در ماژول «پروژه‌های من»
+// ============================================
+AppState.snapshot = function() {
+  return JSON.parse(JSON.stringify({
+    project: this.project,
+    lift: this.lift,
+    motor: this.motor,
+    rail: this.rail,
+    rope: this.rope,
+    pulleys: this.pulleys,
+    doors: this.doors,
+    techSpecs: this.techSpecs || {}
+  }));
+};
+
+AppState.restore = function(snapshot) {
+  if (!snapshot) return;
+  const keys = ['project', 'lift', 'motor', 'rail', 'rope', 'pulleys', 'doors', 'techSpecs'];
+  keys.forEach(key => {
+    if (snapshot[key] !== undefined) this[key] = JSON.parse(JSON.stringify(snapshot[key]));
+  });
+  if (!this.techSpecs) this.techSpecs = {};
+  this._notify('*', null);
+};
+
 AppState.calculateWrapAngle = function() {
   const dt=Number(this.motor.dt), dp=Number(this.motor.dp), rdb=Number(this.motor.rdb), hp=this.motor.hp===''?null:Number(this.motor.hp), wraps=Number(this.motor.alpha)||1;
   const lp=rdb-(dt+dp)/2, halfDiff=dt/2-dp/2, den=lp*lp+(hp===null?0:hp*hp);

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>قراردادها</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../css/shared.css">
+<script src="../js/icons.js"></script>
+</head>
+<body style="padding:0;">
+
+<div class="page-header">
+  <div>
+    <h2><span class="ic" data-icon="scroll-text" aria-hidden="true"></span>قراردادها</h2>
+    <div class="subtitle">ساخت قرارداد از یک یا چند پروژه</div>
+  </div>
+  <span class="badge">OWJNAVARD</span>
+</div>
+
+<div class="hub-toolbar">
+  <div class="actions">
+    <button type="button" class="btn-gold btn-sm" id="addContractBtn">
+      <span class="ic" data-icon="plus" aria-hidden="true"></span>ساخت قرارداد
+    </button>
+  </div>
+  <span class="chip muted" id="contractsCount"></span>
+</div>
+
+<div class="hub-card-grid" id="contractGrid"></div>
+
+<div class="modal-backdrop" id="contractModal" hidden>
+  <form class="modal" id="contractForm" novalidate>
+    <div class="modal-head">
+      <h3 class="modal-title"><span class="ic" data-icon="scroll-text" aria-hidden="true"></span><span id="contractModalTitle">ساخت قرارداد</span></h3>
+      <button type="button" class="modal-close" data-close aria-label="بستن">
+        <span class="ic" data-icon="x" aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-field full">
+        <label for="contractTitle">عنوان قرارداد <span class="required">*</span></label>
+        <input type="text" id="contractTitle" placeholder="مثلاً قرارداد تأمین و نصب آسانسور" maxlength="120" autocomplete="off">
+      </div>
+      <div class="form-field">
+        <label for="contractNumber">شماره قرارداد</label>
+        <input type="text" id="contractNumber" placeholder="مثلاً ۱۴۰۳/۱۲" maxlength="40" autocomplete="off">
+      </div>
+      <div class="form-field">
+        <label for="contractEmployer">کارفرما</label>
+        <input type="text" id="contractEmployer" placeholder="نام کارفرما" maxlength="100" autocomplete="off">
+      </div>
+      <div class="form-field">
+        <label for="contractEmployerPhone">شماره تماس کارفرما</label>
+        <input type="tel" id="contractEmployerPhone" placeholder="مثلاً ۰۹۱۲۳۴۵۶۷۸۹" maxlength="30" dir="ltr" autocomplete="off">
+      </div>
+      <div class="form-field">
+        <label for="contractDuration">مدت قرارداد</label>
+        <input type="text" id="contractDuration" placeholder="مثلاً ۱۲ ماه یا ۹۰ روز" maxlength="40" autocomplete="off">
+      </div>
+      <div class="form-field">
+        <label for="contractStart">تاریخ شروع</label>
+        <input type="date" id="contractStart" dir="ltr">
+      </div>
+      <div class="form-field">
+        <label for="contractEnd">تاریخ پایان</label>
+        <input type="date" id="contractEnd" dir="ltr" readonly>
+        <small class="form-hint">بر اساس تاریخ شروع و مدت قرارداد محاسبه می‌شود.</small>
+      </div>
+      <div class="form-field full">
+        <label for="contractLocation">محل اجرا</label>
+        <select id="contractLocation"></select>
+        <small class="form-hint" id="contractLocationHint"></small>
+      </div>
+      <div class="form-field full">
+        <label for="contractNote">توضیحات</label>
+        <textarea id="contractNote" placeholder="توضیح کوتاه دربارهٔ قرارداد (اختیاری)" maxlength="500"></textarea>
+      </div>
+      <div class="form-field full">
+        <label>پروژه‌های این قرارداد <span class="required">*</span></label>
+        <div class="pick-list" id="contractProjectPicker"></div>
+        <small class="form-hint" id="contractProjectHint"></small>
+      </div>
+    </div>
+
+    <div class="modal-error" id="contractError" hidden></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost btn-sm" data-close>انصراف</button>
+      <button type="submit" class="btn-gold btn-sm" id="contractSubmitBtn">
+        <span class="ic" data-icon="check" aria-hidden="true"></span>ذخیره
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+  const hub = window.ProjectHub;
+  if (!hub) return;
+  const esc = hub.escapeHtml;
+  let editingId = null;
+  let preselect = [];
+
+  const grid = document.getElementById('contractGrid');
+  const countEl = document.getElementById('contractsCount');
+  const modal = document.getElementById('contractModal');
+  const form = document.getElementById('contractForm');
+  const errorEl = document.getElementById('contractError');
+  const picker = document.getElementById('contractProjectPicker');
+
+  const hintEl = document.getElementById('contractProjectHint');
+  const locationSelect = document.getElementById('contractLocation');
+  const locationHintEl = document.getElementById('contractLocationHint');
+
+  const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+  const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+  function toEnglishDigits(text) {
+    return String(text || '')
+      .replace(/[۰-۹]/g, d => FA_DIGITS.indexOf(d))
+      .replace(/[٠-٩]/g, d => AR_DIGITS.indexOf(d));
+  }
+  function parseDurationMonths(text) {
+    const normalized = toEnglishDigits(text);
+    const match = normalized.match(/\d+(\.\d+)?/);
+    if (!match) return null;
+    const amount = Number(match[0]);
+    if (!Number.isFinite(amount) || amount <= 0) return null;
+    if (/سال/.test(normalized)) return Math.round(amount * 12);
+    if (/روز/.test(normalized)) return Math.max(1, Math.round(amount / 30));
+    return Math.round(amount);
+  }
+  function addMonthsToIsoDate(isoDate, months) {
+    const date = new Date(isoDate + 'T00:00:00');
+    if (Number.isNaN(date.getTime())) return '';
+    const day = date.getDate();
+    date.setDate(1);
+    date.setMonth(date.getMonth() + months);
+    const daysInMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+    date.setDate(Math.min(day, daysInMonth));
+    const pad = n => String(n).padStart(2, '0');
+    return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
+  }
+  function syncContractEndDate(fallbackValue) {
+    const start = document.getElementById('contractStart').value;
+    const months = parseDurationMonths(document.getElementById('contractDuration').value);
+    const endEl = document.getElementById('contractEnd');
+    if (start && months) {
+      endEl.value = addMonthsToIsoDate(start, months);
+      return;
+    }
+    endEl.value = fallbackValue !== undefined ? (fallbackValue || '') : '';
+  }
+  function buildLocationOptions(selectedValue) {
+    const seen = new Set();
+    const options = [];
+    hub.data.projects.forEach(project => {
+      const address = (project.address || '').trim();
+      const fallback = (project.city || '').trim();
+      const value = address || fallback;
+      if (!value || seen.has(value)) return;
+      seen.add(value);
+      options.push(`<option value="${esc(value)}">${esc(project.name + ' — ' + value)}</option>`);
+    });
+    let html = '<option value="">— انتخاب محل اجرا از آدرس پروژه‌ها —</option>' + options.join('');
+    if (selectedValue && !seen.has(selectedValue)) {
+      html += `<option value="${esc(selectedValue)}">${esc(selectedValue)}</option>`;
+    }
+    locationSelect.innerHTML = html;
+    locationSelect.value = selectedValue || '';
+    if (!options.length) {
+      locationHintEl.textContent = 'هنوز نشانی‌ای در پروژه‌ها ثبت نشده است؛ ابتدا در بخش «پروژه‌ها» نشانی پروژه را وارد کنید.';
+      locationSelect.disabled = !selectedValue;
+    } else {
+      locationHintEl.textContent = 'آدرس‌ها از نشانی‌های ثبت‌شده در پروژه‌ها خوانده می‌شوند.';
+      locationSelect.disabled = false;
+    }
+  }
+
+  function render() {
+    const contracts = hub.data.contracts.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    countEl.textContent = contracts.length ? contracts.length.toLocaleString('fa-IR') + ' قرارداد' : 'بدون قرارداد';
+    if (!contracts.length) {
+      const hasProjects = hub.data.projects.length > 0;
+      grid.innerHTML = `
+        <div class="hub-empty" style="grid-column:1/-1;">
+          <span class="ic" data-icon="scroll-text" aria-hidden="true"></span>
+          هنوز قراردادی ثبت نشده است. ${hasProjects ? 'با دکمهٔ «ساخت قرارداد» اولین قرارداد را از پروژه‌های موجود بسازید.' : 'ابتدا از بخش «پروژه‌ها» یک پروژه بسازید.'}
+        </div>`;
+      return;
+    }
+    grid.innerHTML = contracts.map(contract => {
+      const projects = (contract.projectIds || []).map(id => hub.getProject(id)).filter(Boolean);
+      const chips = projects.map(p =>
+        `<span class="chip"><span class="ic" data-icon="folders" aria-hidden="true"></span>${esc(p.name)}</span>`
+      ).join('');
+      const dates = (contract.startDate || contract.endDate)
+        ? `${hub.formatDate(contract.startDate)} تا ${hub.formatDate(contract.endDate)}`
+        : '';
+      return `
+        <article class="hub-card" data-id="${contract.id}">
+          <h3>
+            <span class="ic" data-icon="scroll-text" aria-hidden="true"></span>
+            <span>${esc(contract.title)}</span>
+            ${contract.number ? `<span class="card-id">${esc(contract.number)}</span>` : ''}
+          </h3>
+          <div class="meta">
+            <span class="chip">${projects.length.toLocaleString('fa-IR')} پروژه</span>
+            ${contract.employer ? `<span class="chip muted">کارفرما: ${esc(contract.employer)}</span>` : ''}
+            ${contract.employerPhone ? `<span class="chip muted" dir="ltr">${esc(contract.employerPhone)}</span>` : ''}
+          </div>
+          ${dates ? `<p class="desc">بازهٔ زمانی: ${esc(dates)}${contract.duration ? ' (' + esc(contract.duration) + ')' : ''}</p>` : ''}
+          ${contract.location ? `<p class="desc">محل اجرا: ${esc(contract.location)}</p>` : ''}
+          <div class="meta">${chips || '<span class="chip muted">بدون پروژه</span>'}</div>
+          <div class="hub-card-actions">
+            <button type="button" class="btn-ghost btn-sm" data-act="edit"><span class="ic" data-icon="pencil" aria-hidden="true"></span>ویرایش</button>
+            <button type="button" class="btn-danger-ghost" data-act="delete"><span class="ic" data-icon="trash-2" aria-hidden="true"></span>حذف</button>
+          </div>
+        </article>`;
+    }).join('');
+  }
+
+  function buildPicker(ownProjectIds, preselectIds) {
+    const projects = hub.data.projects;
+    if (!projects.length) {
+      picker.innerHTML = '<div class="hub-empty" style="grid-column:1/-1;">هنوز پروژه‌ای ساخته نشده است. ابتدا از بخش «پروژه‌ها» پروژه بسازید.</div>';
+      hintEl.textContent = '';
+      return;
+    }
+    picker.innerHTML = projects.map(project => {
+      const other = hub.data.contracts.find(c => c.id !== editingId && (c.projectIds || []).includes(project.id));
+      const disabled = Boolean(other);
+      const checked = !disabled && (ownProjectIds.includes(project.id) || preselectIds.includes(project.id));
+      return `
+        <label class="pick-item ${disabled ? 'disabled' : ''}">
+          <input type="checkbox" value="${project.id}" ${disabled ? 'disabled' : ''} ${checked ? 'checked' : ''}>
+          <span>${esc(project.name)}${disabled ? `<small>در قرارداد «${esc(other.title)}» ثبت شده است</small>` : ''}</span>
+        </label>`;
+    }).join('');
+    hintEl.textContent = 'هر پروژه فقط می‌تواند عضو یک قرارداد باشد؛ پروژه‌های عضو قراردادهای دیگر غیرفعال نمایش داده می‌شوند.';
+  }
+
+  function openModal(id) {
+    editingId = id || null;
+    errorEl.hidden = true;
+    const contract = editingId ? hub.getContract(editingId) : null;
+    document.getElementById('contractModalTitle').textContent = contract ? 'ویرایش قرارداد' : 'ساخت قرارداد';
+    document.getElementById('contractTitle').value = contract ? contract.title : '';
+    document.getElementById('contractNumber').value = contract ? contract.number : '';
+    document.getElementById('contractEmployer').value = contract ? contract.employer : '';
+    document.getElementById('contractEmployerPhone').value = contract ? (contract.employerPhone || '') : '';
+    document.getElementById('contractStart').value = contract ? contract.startDate : '';
+    document.getElementById('contractEnd').value = contract ? contract.endDate : '';
+    document.getElementById('contractDuration').value = contract ? contract.duration : '';
+    document.getElementById('contractNote').value = contract ? contract.note : '';
+    buildLocationOptions(contract ? contract.location : '');
+    syncContractEndDate(contract ? contract.endDate : '');
+    buildPicker(contract ? (contract.projectIds || []) : [], preselect);
+    modal.hidden = false;
+    setTimeout(() => document.getElementById('contractTitle').focus(), 40);
+  }
+
+  function closeModal() {
+    modal.hidden = true;
+    editingId = null;
+    preselect = [];
+  }
+
+  document.getElementById('addContractBtn').addEventListener('click', () => openModal(null));
+  ['contractStart', 'contractDuration'].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener('input', () => syncContractEndDate());
+    el.addEventListener('change', () => syncContractEndDate());
+  });
+  modal.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', closeModal));
+  modal.addEventListener('mousedown', event => { if (event.target === modal) closeModal(); });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !modal.hidden) closeModal();
+  });
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const title = document.getElementById('contractTitle').value.trim();
+    const projectIds = Array.from(picker.querySelectorAll('input[type="checkbox"]:checked')).map(input => input.value);
+    if (!title) {
+      errorEl.textContent = 'عنوان قرارداد را وارد کنید.';
+      errorEl.hidden = false;
+      document.getElementById('contractTitle').focus();
+      return;
+    }
+    if (!projectIds.length) {
+      errorEl.textContent = 'برای ساخت قرارداد، حداقل یک پروژه انتخاب کنید.';
+      errorEl.hidden = false;
+      return;
+    }
+    const payload = {
+      title: title,
+      number: document.getElementById('contractNumber').value.trim(),
+      employer: document.getElementById('contractEmployer').value.trim(),
+      employerPhone: document.getElementById('contractEmployerPhone').value.trim(),
+      location: document.getElementById('contractLocation').value,
+      startDate: document.getElementById('contractStart').value,
+      endDate: document.getElementById('contractEnd').value,
+      duration: document.getElementById('contractDuration').value.trim(),
+      note: document.getElementById('contractNote').value.trim(),
+      projectIds: projectIds
+    };
+    if (editingId) hub.updateContract(editingId, payload);
+    else hub.createContract(payload);
+    closeModal();
+    render();
+  });
+
+  grid.addEventListener('click', event => {
+    const card = event.target.closest('.hub-card');
+    if (!card) return;
+    const actionBtn = event.target.closest('[data-act]');
+    if (!actionBtn) return;
+    const id = card.dataset.id;
+    if (actionBtn.dataset.act === 'edit') openModal(id);
+    else if (actionBtn.dataset.act === 'delete') {
+      const contract = hub.getContract(id);
+      if (window.confirm('قرارداد «' + (contract ? contract.title : '') + '» حذف شود؟\nپروژه‌های آن آزاد می‌شوند.')) {
+        hub.deleteContract(id);
+        render();
+      }
+    }
+  });
+
+  hub.subscribe(render);
+  render();
+
+  if (hub.autoOpen && hub.autoOpen.page === 'projects-contracts') {
+    const shouldOpen = hub.autoOpen.modal;
+    preselect = Array.isArray(hub.autoOpen.preselect) ? hub.autoOpen.preselect.slice() : [];
+    hub.autoOpen = null;
+    if (shouldOpen) openModal(null);
+  }
+</script>
+
+</body>
+</html>
