@@ -320,6 +320,23 @@
     .wrap-panel { grid-template-columns: minmax(0, 1fr); }
     .groove-panel { grid-template-columns: minmax(0, 1fr); }
   }
+
+  /* ===== فیلدهای منتقل‌شده به تب «مشخصات آسانسور» — در حالت جاسازی‌شده قفل هستند ===== */
+  .elevator-lock-banner {
+    margin: 0 0 14px; padding: 10px 14px; border-radius: 12px;
+    border: 1px solid #EAC77A; background: #FFF8E6; color: #6B4E00;
+    font-size: 12px; font-weight: 600; line-height: 1.9;
+    display: flex; align-items: flex-start; gap: 8px;
+  }
+  .spec-field.field-locked input,
+  .spec-field.field-locked select { background: #EEF2F7; color: #5B6B7F; cursor: not-allowed; border-color: #DCE4EE; }
+  .spec-field.field-locked .locked-note {
+    grid-column: 1 / -1; margin-top: 2px; padding-inline-start: 8px;
+    border-inline-start: 3px solid #E0B453;
+    font-size: 10.5px; font-weight: 600; color: #8A6A0F; line-height: 1.7;
+  }
+  .groove-option.locked-option { cursor: not-allowed; }
+  .groove-option.locked-option input:disabled + img { opacity: 0.65; }
 </style>
 </head>
 
@@ -1568,6 +1585,70 @@ function updateWrapAngleUI(){
 document.getElementById('alphaManual').addEventListener('change',event=>{AppState.set('motor.alphaManual',event.target.checked);updateWrapAngleUI();});
 document.getElementById('ropeAlpha').addEventListener('change',event=>{if(AppState.motor.alphaManual)AppState.set('rope.alpha',Number(event.target.value));});
 updateWrapAngleUI();
+
+// وقتی این فرم داخل تب «محاسبات استاندارد» یک آسانسور باز می‌شود، فیلدهایی که به تب
+// «مشخصات آسانسور» منتقل شده‌اند قفل و فقط‌خواندنی می‌شوند و مقدارشان از همان تب می‌آید.
+const elevatorMount = document.getElementById('elSpecsMount');
+const ELEVATOR_LOCKED_FIELDS = ['liftType', 'dx', 'dy', 'vcar', 'persons', 'q', 'motorType', 'wout', 'csmax', 'grooveType', 'gamma', 'grooveHardened', 'beta', 'dt', 'dr', 'nt', 'r', 'railType', 'safetyGearType', 'l', 'ropeType'];
+function applyElevatorLocks() {
+  if (!elevatorMount) return;
+  ELEVATOR_LOCKED_FIELDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.disabled = true;
+    const field = el.closest('.spec-field');
+    if (!field) return;
+    field.classList.add('field-locked');
+    if (field.querySelector('.locked-note')) return;
+    const note = document.createElement('small');
+    note.className = 'locked-note';
+    note.textContent = 'از تب «مشخصات آسانسور» خوانده می‌شود و در این فرم غیرفعال است.';
+    field.appendChild(note);
+  });
+  document.querySelectorAll('input[name="grooveTypeChoice"]').forEach(radio => {
+    radio.disabled = true;
+    const option = radio.closest('.groove-option');
+    if (option) option.classList.add('locked-option');
+  });
+  document.querySelectorAll('.spec-card').forEach(card => {
+    if (card.querySelector('#pulleysTbody') || card.querySelector('#doorsTbody')) card.hidden = true;
+  });
+  const header = elevatorMount.querySelector('.page-header');
+  if (header && !elevatorMount.querySelector('.elevator-lock-banner')) {
+    const banner = document.createElement('div');
+    banner.className = 'elevator-lock-banner';
+    banner.setAttribute('role', 'note');
+    banner.textContent = 'کاربری آسانسور، ابعاد کابین، سرعت نامی، ظرفیت تعداد مسافر، مشخصات موتور، فلکه کشش موتور، سیم بکسل، ریل راهنما، پاراشوت و بیشترین فاصله بین دو براکت از تب «مشخصات آسانسور» خوانده می‌شود؛ همان مقادیر در این فرم قفل شده‌اند و مشخصات فلکه‌های هرزگرد و درهای کابین نیز به همان تب منتقل شده است.';
+    header.insertAdjacentElement('afterend', banner);
+  }
+}
+applyElevatorLocks();
+
+// فیلدهای قفل‌شده باید با تغییر مقادیر در تب «مشخصات آسانسور» به‌روز نمایش داده شوند.
+const LOCKED_FIELD_PATHS = {
+  liftType: 'lift.type', dx: 'lift.dx', dy: 'lift.dy', vcar: 'lift.vcar', persons: 'lift.persons', q: 'lift.q',
+  motorType: 'motor.type', wout: 'motor.wout', csmax: 'motor.csmax', gamma: 'motor.gamma', grooveType: 'motor.grooveType',
+  beta: 'motor.beta', dt: 'motor.dt', railType: 'rail.type', safetyGearType: 'rail.safetyGearType', l: 'rail.l',
+  ropeType: 'rope.type', dr: 'rope.dr', nt: 'rope.nt', r: 'rope.r'
+};
+function refreshLockedValues() {
+  if (!elevatorMount || !document.contains(elevatorMount)) return;
+  Object.keys(LOCKED_FIELD_PATHS).forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const value = AppState.get(LOCKED_FIELD_PATHS[id]);
+    if (value !== undefined && value !== null) el.value = value;
+  });
+  const hardened = document.getElementById('grooveHardened');
+  if (hardened) hardened.checked = Boolean(AppState.motor.grooveHardened);
+  const groove = AppState.motor.grooveType;
+  document.querySelectorAll('input[name="grooveTypeChoice"]').forEach(radio => { radio.checked = radio.value === groove; });
+  syncBetaAvailability();
+}
+if (elevatorMount && typeof AppState.subscribe === 'function') {
+  AppState.subscribe('*', refreshLockedValues);
+  refreshLockedValues();
+}
 
 function saveAll() {
   const status = document.getElementById('saveStatus');

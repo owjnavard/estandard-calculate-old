@@ -15,6 +15,9 @@
     <span class="ic" data-icon="arrow-right" aria-hidden="true"></span>بازگشت به آسانسورها
   </button>
   <div class="el-top-actions" id="elTopActions" style="display:flex; flex-wrap:wrap; gap:8px;">
+    <button type="button" class="btn-ghost btn-sm" id="elCopyBtn">
+      <span class="ic" data-icon="copy" aria-hidden="true"></span>کپی آسانسور
+    </button>
     <button type="button" class="btn-ghost btn-sm" id="elEditBtn">
       <span class="ic" data-icon="pencil" aria-hidden="true"></span>ویرایش شناسنامه
     </button>
@@ -35,9 +38,6 @@
   </button>
   <button type="button" class="el-tab active" role="tab" data-tab="specs">
     <span class="ic" data-icon="clipboard-list" aria-hidden="true"></span>مشخصات آسانسور
-  </button>
-  <button type="button" class="el-tab" role="tab" data-tab="goods">
-    <span class="ic" data-icon="package" aria-hidden="true"></span>مشخصات کالا
   </button>
   <button type="button" class="el-tab" role="tab" data-tab="obligations">
     <span class="ic" data-icon="handshake" aria-hidden="true"></span>تعهدات
@@ -60,10 +60,8 @@
 
 <section class="el-panel active" data-panel="specs">
   <div id="elSpecsForm"></div>
-</section>
-
-<section class="el-panel" data-panel="goods">
-  <div id="elGoodsPanel"></div>
+  <div id="elExtrasPanel"></div>
+  <div id="elSpecsGoods"></div>
 </section>
 
 <section class="el-panel" data-panel="obligations">
@@ -157,7 +155,7 @@
   }
 
   if (!elevator.inquiry) {
-    hub.saveElevatorData(elevator.id, el => { el.inquiry = hub.defaultInquiry(); });
+    hub.saveElevatorData(elevator.id, el => { el.inquiry = hub.defaultInquiry(el.specs); });
   }
   const iq = elevator.inquiry;
   let specsMounted = false;
@@ -167,23 +165,59 @@
     return pairs.map(pair => `<option value="${esc(pair[0])}"${String(pair[0]) === String(value) ? ' selected' : ''}>${esc(pair[1])}</option>`).join('');
   }
   function saveInquiry() {
-    hub.saveElevatorData(elevator.id, el => { el.inquiry = iq; });
+    hub.saveElevatorData(elevator.id, el => { el.inquiry = iq; el.goods = elevator.goods; });
+    syncInquiryToSpecs();
+  }
+
+  function clone(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  function applyGoodsToSpecs() {
+    if (typeof AppState === 'undefined' || !AppState.set) return;
+    (elevator.goods || []).forEach(item => {
+      const fields = OPT.GOODS_FIELDS[item.category] || [];
+      if (!fields.length) return;
+      const attrs = item.attrs || {};
+      fields.forEach(field => {
+        const value = attrs[field.key];
+        if (value === undefined || value === null || value === '') return;
+        if (field.type === 'checkbox') { AppState.set(field.spec, Boolean(value)); return; }
+        if (field.numeric || field.type === 'number') { AppState.set(field.spec, Number(value)); return; }
+        AppState.set(field.spec, value);
+      });
+    });
+  }
+
+  // تب «مشخصات آسانسور» مرجع این فیلدهاست و فرم محاسبات استاندارد آن‌ها را قفل و از همین‌جا می‌خواند.
+  function syncInquiryToSpecs() {
+    if (typeof AppState === 'undefined' || !AppState.set) return;
+    AppState.set('lift.type', iq.liftType);
+    AppState.set('lift.dx', Number(iq.cabinDepth));
+    AppState.set('lift.dy', Number(iq.cabinWidth));
+    AppState.set('lift.vcar', String(iq.speed));
+    AppState.set('lift.persons', Number(iq.persons));
+    AppState.set('lift.q', Number(iq.persons) * 75);
+    AppState.set('rail.l', Number(iq.bracketSpacing));
+    AppState.set('pulleys.npr', Number(iq.pulleys ? iq.pulleys.npr : 0));
+    AppState.set('pulleys.list', clone(iq.pulleys ? iq.pulleys.list : []));
+    AppState.set('doors', clone(iq.doors || []));
+    applyGoodsToSpecs();
   }
 
   // ===== سربرگ =====
   function renderHeader() {
     const project = hub.projectOfElevator(elevator.id);
     const contract = project ? hub.contractOfProject(project.id) : null;
-    const summary = hub.summaryForElevator(elevator);
-    const capLabel = hub.labelOf(OPT.CAPACITY_MODES, iq.capacityMode);
     const chips = [
       elevator.code ? `<span class="chip"><span class="ic" data-icon="file-text" aria-hidden="true"></span>${esc(elevator.code)}</span>` : '',
       elevator.location ? `<span class="chip"><span class="ic" data-icon="building-2" aria-hidden="true"></span>${esc(elevator.location)}</span>` : '',
       project ? `<span class="chip gold"><span class="ic" data-icon="folders" aria-hidden="true"></span>پروژه: ${esc(project.name)}</span>` : '<span class="chip muted">بدون پروژه</span>',
       contract ? `<span class="chip gold"><span class="ic" data-icon="scroll-text" aria-hidden="true"></span>قرارداد: ${esc(contract.number || contract.title)}</span>` : '',
-      `<span class="chip">${fa(iq.stops)} توقف · ${fa(iq.units)} دستگاه</span>`,
-      `<span class="chip">${esc(capLabel)}${iq.capacityMode === 'manual' ? ' (' + fa(iq.persons) + ' نفر)' : ''}</span>`,
-      summary.persons ? `<span class="chip">${esc(summary.persons)} نفر / ${esc(summary.q)} kg</span>` : '',
+      `<span class="chip">${fa(iq.stops)} توقف</span>`,
+      `<span class="chip">${esc(iq.liftType)}</span>`,
+      `<span class="chip">${fa(iq.persons)} نفر / ${fa(Number(iq.persons) * 75)} kg</span>`,
+      `<span class="chip">${esc(iq.speed)} m/s</span>`,
       `<span class="chip muted">آخرین ویرایش: ${hub.formatDate(elevator.updatedAt)}</span>`
     ].join('');
     document.getElementById('elHeader').innerHTML = `
@@ -466,11 +500,6 @@
     if (alertEl) alertEl.hidden = c.entrances <= 3;
   }
 
-  function syncConditionalFields() {
-    const personsField = document.getElementById('iqPersonsField');
-    if (personsField) personsField.hidden = iq.capacityMode !== 'manual';
-  }
-
   function renderInquiryForm() {
     const box = document.getElementById('elSpecsForm');
     box.innerHTML = `
@@ -478,8 +507,8 @@
         <h2 class="card-title"><span class="ic" data-icon="clipboard-list" aria-hidden="true"></span>مشخصات آسانسور — فرم استعلام</h2>
         <div class="form-grid">
           <div class="form-field">
-            <label for="iqUnits">تعداد دستگاه مشابه</label>
-            <input type="number" id="iqUnits" min="1" max="99" step="1" value="${iq.units}">
+            <label for="iqLiftType">کاربری آسانسور</label>
+            <select id="iqLiftType">${optPairs(OPT.LIFT_TYPES, iq.liftType)}</select>
           </div>
           <div class="form-field">
             <label for="iqStops">تعداد توقف</label>
@@ -492,6 +521,14 @@
           <div class="form-field">
             <label for="iqDepth">عمق مفید چاله (سانتی‌متر)</label>
             <input type="number" id="iqDepth" min="60" max="600" step="1" value="${iq.depth}">
+          </div>
+          <div class="form-field">
+            <label for="iqCabinDepth">عمق کابین (میلی‌متر)</label>
+            <input type="number" id="iqCabinDepth" min="500" max="5000" step="10" value="${iq.cabinDepth}">
+          </div>
+          <div class="form-field">
+            <label for="iqCabinWidth">عرض کابین (میلی‌متر)</label>
+            <input type="number" id="iqCabinWidth" min="500" max="5000" step="10" value="${iq.cabinWidth}">
           </div>
           <div class="form-field">
             <label for="iqTypeMode">نوع آسانسور</label>
@@ -513,17 +550,17 @@
             <select id="iqSuspension">${OPT.SUSPENSIONS.map(pair => `<option value="${pair[0]}"${Number(iq.suspension) === Number(pair[0]) ? ' selected' : ''}>${esc(pair[1])}</option>`).join('')}</select>
           </div>
           <div class="form-field">
-            <label for="iqCapacityMode">ظرفیت آسانسور</label>
-            <select id="iqCapacityMode">${optPairs(OPT.CAPACITY_MODES, iq.capacityMode)}</select>
-            <small class="form-hint">برای ورود دستی تعداد نفرات، «انتخابی» را انتخاب کنید.</small>
-          </div>
-          <div class="form-field" id="iqPersonsField" hidden>
-            <label for="iqPersons">ظرفیت انتخابی (نفر)</label>
+            <label for="iqPersons">ظرفیت تعداد مسافر (نفر)</label>
             <input type="number" id="iqPersons" min="1" max="50" step="1" value="${iq.persons}">
+            <small class="form-hint" id="iqCapacityHint">ظرفیت بار نامی محاسبات: ${fa(Number(iq.persons) * 75)} کیلوگرم</small>
           </div>
           <div class="form-field">
-            <label for="iqSpeed">سرعت آسانسور (متر بر ثانیه)</label>
-            <select id="iqSpeed">${OPT.SPEED_OPTIONS.map(v => `<option value="${v}"${Number(iq.speed) === v ? ' selected' : ''}>${v}</option>`).join('')}</select>
+            <label for="iqSpeed">سرعت نامی کابین آسانسور (متر بر ثانیه)</label>
+            <select id="iqSpeed">${OPT.VCAR_OPTIONS.map(v => `<option value="${v}"${Number(iq.speed) === v ? ' selected' : ''}>${v}</option>`).join('')}</select>
+          </div>
+          <div class="form-field">
+            <label for="iqBracketSpacing">بیشترین فاصله بین دو براکت (میلی‌متر)</label>
+            <input type="number" id="iqBracketSpacing" min="0" max="5000" step="10" value="${iq.bracketSpacing}">
           </div>
           <div class="form-field full">
             <div class="check-list">
@@ -544,8 +581,18 @@
               <button type="button" class="btn-ghost btn-sm" id="iqEqualApply">اعمال</button>
             </div>
           </div>
-          <small class="form-hint" style="flex:1 1 260px;">ارتفاع اورهد در ردیف بالاترین توقف و ارتفاع چاهک در ردیف چاهک وارد می‌شود؛ سایر ردیف‌ها فاصلهٔ بین کف طبقات به سانتی‌متر هستند.</small>
+          <div class="stops-toolbar-actions">
+            <button type="button" class="btn-ghost btn-sm" id="iqImportBtn">
+              <span class="ic" data-icon="upload" aria-hidden="true"></span>ورود از اکسل
+            </button>
+            <button type="button" class="btn-ghost btn-sm" id="iqTemplateBtn">
+              <span class="ic" data-icon="download" aria-hidden="true"></span>دریافت الگوی اکسل
+            </button>
+            <input type="file" id="iqImportFile" accept=".xlsx,.xls,.csv,.txt" hidden>
+          </div>
+          <small class="form-hint" style="flex:1 1 260px;">ارتفاع اورهد در ردیف بالاترین توقف و ارتفاع چاهک در ردیف چاهک وارد می‌شود؛ سایر ردیف‌ها فاصلهٔ بین کف طبقات به سانتی‌متر هستند. برای ورود گروهی، فایل اکسل یا CSV با ستون‌های «طبقه»، «شاخص طبقه»، «فاصله / ارتفاع (cm)» و بازشو جلو/روبرو/راست/چپ را وارد کنید.</small>
         </div>
+        <p class="form-hint" id="iqImportMsg" aria-live="polite" hidden style="margin-bottom:8px;"></p>
         <div class="data-table-wrap">
           <table class="data-table" id="iqStopsTable"></table>
         </div>
@@ -558,7 +605,6 @@
 
     renderStopsTable();
     renderComputed();
-    syncConditionalFields();
 
     const bindNumber = (id, key, min, max) => {
       const el = document.getElementById(id);
@@ -575,10 +621,24 @@
         renderHeader();
       });
     };
-    bindNumber('iqUnits', 'units', 1, 99);
     bindNumber('iqWidth', 'width', 60, 600);
     bindNumber('iqDepth', 'depth', 60, 600);
-    bindNumber('iqPersons', 'persons', 1, 50);
+    bindNumber('iqCabinDepth', 'cabinDepth', 500, 5000);
+    bindNumber('iqCabinWidth', 'cabinWidth', 500, 5000);
+    bindNumber('iqBracketSpacing', 'bracketSpacing', 0, 5000);
+
+    const personsEl = document.getElementById('iqPersons');
+    personsEl.addEventListener('change', () => {
+      let value = Math.round(Number(personsEl.value));
+      if (!Number.isFinite(value)) value = iq.persons;
+      value = Math.max(1, Math.min(50, value));
+      personsEl.value = value;
+      iq.persons = value;
+      const hint = document.getElementById('iqCapacityHint');
+      if (hint) hint.textContent = `ظرفیت بار نامی محاسبات: ${fa(value * 75)} کیلوگرم`;
+      saveInquiry();
+      renderHeader();
+    });
 
     const stopsEl = document.getElementById('iqStops');
     stopsEl.addEventListener('change', () => {
@@ -592,7 +652,7 @@
       renderHeader();
     });
 
-    [['iqTypeMode', 'typeMode'], ['iqSystemType', 'systemType'], ['iqLandingDoor', 'landingDoor'], ['iqSuspension', 'suspension'], ['iqSpeed', 'speed']].forEach(([id, key]) => {
+    [['iqLiftType', 'liftType'], ['iqTypeMode', 'typeMode'], ['iqSystemType', 'systemType'], ['iqLandingDoor', 'landingDoor'], ['iqSuspension', 'suspension'], ['iqSpeed', 'speed']].forEach(([id, key]) => {
       const el = document.getElementById(id);
       if (!el) return;
       el.addEventListener('change', () => {
@@ -602,13 +662,6 @@
       });
     });
 
-    const capEl = document.getElementById('iqCapacityMode');
-    capEl.addEventListener('change', () => {
-      iq.capacityMode = capEl.value;
-      syncConditionalFields();
-      saveInquiry();
-      renderHeader();
-    });
     document.getElementById('iqKaraSling').addEventListener('change', event => {
       iq.karaSling = event.target.checked;
       saveInquiry();
@@ -617,6 +670,7 @@
       iq.cwtSafetyGear = event.target.checked;
       saveInquiry();
     });
+    bindStopsImport();
 
     const equalApply = document.getElementById('iqEqualApply');
     equalApply.addEventListener('click', () => {
@@ -662,24 +716,378 @@
     });
   }
 
-  // ===== تب مشخصات کالا =====
-  function renderGoodsTab() {
-    const box = document.getElementById('elGoodsPanel');
+  // ===== ورود و خروجی اکسل جدول توقف‌ها =====
+  const XLSX_CDN = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+  let xlsxLoader = null;
+
+  function loadXlsxLibrary() {
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    if (!xlsxLoader) {
+      xlsxLoader = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = XLSX_CDN;
+        script.onload = () => (window.XLSX ? resolve(window.XLSX) : reject(new Error('کتابخانهٔ خواندن اکسل بارگذاری نشد.')));
+        script.onerror = () => reject(new Error('بارگذاری کتابخانهٔ خواندن اکسل ممکن نشد؛ فایل را با پسوند CSV ذخیره کنید و دوباره وارد کنید.'));
+        document.head.appendChild(script);
+      }).catch(err => { xlsxLoader = null; throw err; });
+    }
+    return xlsxLoader;
+  }
+
+  function normalizeCell(value) {
+    return String(value === undefined || value === null ? '' : value)
+      .replace(/[يىئ]/g, 'ی').replace(/ك/g, 'ک').replace(/\u200c/g, ' ')
+      .replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+
+  function parseCsvGrid(text) {
+    const src = String(text || '').replace(/^\uFEFF/, '');
+    const firstLine = src.split(/\r?\n/)[0] || '';
+    const delimiter = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ';' : ',';
+    const grid = [];
+    let row = [];
+    let cell = '';
+    let quoted = false;
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i];
+      if (quoted) {
+        if (ch === '"') {
+          if (src[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
+        } else cell += ch;
+      } else if (ch === '"') quoted = true;
+      else if (ch === delimiter) { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && src[i + 1] === '\n') i++;
+        row.push(cell); cell = '';
+        if (row.some(value => String(value).trim() !== '')) grid.push(row);
+        row = [];
+      } else cell += ch;
+    }
+    if (cell !== '' || row.length) {
+      row.push(cell);
+      if (row.some(value => String(value).trim() !== '')) grid.push(row);
+    }
+    return grid;
+  }
+
+  async function readWorkbookGrid(file) {
+    const XLSX = await loadXlsxLibrary();
+    const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    const sheetName = workbook.SheetNames && workbook.SheetNames[0];
+    const sheet = sheetName ? workbook.Sheets[sheetName] : null;
+    if (!sheet) throw new Error('فایل اکسل هیچ برگه‌ای ندارد.');
+    return XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+  }
+
+  function parseDoorFlag(value) {
+    if (typeof value === 'boolean') return value;
+    const text = normalizeCell(value);
+    if (!text) return false;
+    if (['0', 'خیر', 'ندارد', 'false', 'no', 'n', '×', '-'].includes(text)) return false;
+    return ['1', 'بله', 'دارد', 'true', 'yes', 'y', '✓', '✔', 'x', '*'].includes(text) || Number(text) > 0;
+  }
+
+  function parseStopRows(grid) {
+    const rows = (grid || []).filter(row => Array.isArray(row) && row.some(cell => String(cell).trim() !== ''));
+    const headerIndex = rows.findIndex(row => row.some(cell => /بازشو|شاخص|ارتفاع|فاصله|چاهک|height|front|label/.test(normalizeCell(cell))));
+    if (headerIndex === -1) throw new Error('ردیف عنوان ستون‌ها در فایل پیدا نشد. از الگوی اکسل استفاده کنید.');
+    const header = rows[headerIndex].map(normalizeCell);
+    const used = new Set();
+    const findCol = pattern => {
+      const index = header.findIndex((cell, i) => !used.has(i) && pattern.test(cell));
+      if (index >= 0) used.add(index);
+      return index;
+    };
+    const indexCol = findCol(/شاخص|index/);
+    const labelCol = findCol(/طبقه|توقف|label|floor|stop/);
+    const heightCol = findCol(/فاصله|ارتفاع|height/);
+    const doorCols = {
+      front: findCol(/جلو|front/),
+      rear: findCol(/روبرو|rear/),
+      right: findCol(/راست|right/),
+      left: findCol(/چپ|left/)
+    };
+    if (indexCol === -1 && labelCol === -1) throw new Error('ستون «شاخص طبقه» یا «طبقه» در فایل پیدا نشد.');
+    const parsed = [];
+    for (let r = headerIndex + 1; r < rows.length; r++) {
+      const cells = rows[r];
+      const labelText = labelCol >= 0 ? String(cells[labelCol] === undefined ? '' : cells[labelCol]).trim() : '';
+      const indexText = indexCol >= 0 ? String(cells[indexCol] === undefined ? '' : cells[indexCol]).trim() : '';
+      let index;
+      if (indexText !== '' && Number.isFinite(Number(indexText))) index = Math.round(Number(indexText));
+      else if (/چاهک|پیت|pit/i.test(labelText)) index = 0;
+      else {
+        const digits = indexText.match(/\d+/) || labelText.match(/\d+/);
+        if (digits) index = Number(digits[0]);
+      }
+      if (index === undefined || !Number.isFinite(index)) continue;
+      const entry = { index: index };
+      if (labelCol >= 0 && index > 0) entry.label = labelText || String(index);
+      if (heightCol >= 0) {
+        const height = Number(String(cells[heightCol] === undefined ? '' : cells[heightCol]).replace(/[^\d.\-]/g, ''));
+        if (String(cells[heightCol] || '').trim() !== '' && Number.isFinite(height)) entry.height = height;
+      }
+      Object.keys(doorCols).forEach(dir => {
+        if (doorCols[dir] >= 0 && index > 0) entry[dir] = parseDoorFlag(cells[doorCols[dir]]);
+      });
+      parsed.push(entry);
+    }
+    if (!parsed.length) throw new Error('هیچ ردیف معتبری برای توقف‌ها در فایل پیدا نشد.');
+    return parsed;
+  }
+
+  function setImportMessage(text, isError) {
+    const el = document.getElementById('iqImportMsg');
+    if (!el) return;
+    el.hidden = !text;
+    el.textContent = text || '';
+    el.style.color = isError ? 'var(--error-text)' : 'var(--ok-text)';
+    el.style.fontWeight = '700';
+  }
+
+  function applyImportedStops(parsed) {
+    const maxIndex = parsed.reduce((max, row) => Math.max(max, row.index), 0);
+    if (maxIndex < 2) throw new Error('فایل باید دست‌کم توقف‌های ۲ تا N را داشته باشد.');
+    const stops = Math.max(2, Math.min(50, maxIndex));
+    const rows = hub.buildInquiryRows(stops, iq.rows);
+    let applied = 0;
+    parsed.forEach(imported => {
+      if (imported.index < 0 || imported.index > stops) return;
+      const row = rows.find(item => item.index === imported.index);
+      if (!row) return;
+      if (imported.index > 0 && imported.label) row.label = imported.label;
+      if (Number.isFinite(imported.height)) row.height = imported.height;
+      ['front', 'rear', 'right', 'left'].forEach(dir => {
+        if (imported.index > 0 && imported[dir] !== undefined) row[dir] = imported[dir];
+      });
+      applied++;
+    });
+    const ignored = parsed.filter(row => row.index > stops).length;
+    iq.stops = stops;
+    iq.rows = rows;
+    saveInquiry();
+    renderInquiryForm();
+    renderHeader();
+    setImportMessage(`${fa(applied)} ردیف از فایل خوانده شد و تعداد توقف‌ها ${fa(stops)} قرار گرفت.${ignored ? ' ' + fa(ignored) + ' ردیف خارج از محدوده نادیده گرفته شد.' : ''}`, false);
+  }
+
+  function downloadStopsTemplate() {
+    const header = ['طبقه', 'شاخص طبقه', 'فاصله / ارتفاع (cm)', 'بازشو جلو', 'بازشو روبرو', 'بازشو راست', 'بازشو چپ'];
+    const lines = iq.rows.slice().sort((a, b) => b.index - a.index).map(row => {
+      const name = row.index === 0 ? 'چاهک' : (row.index === iq.stops ? `طبقه ${row.index} (اورهد)` : `طبقه ${row.index}`);
+      return [name, row.index, row.height === null || row.height === undefined ? '' : row.height, row.front ? 1 : 0, row.rear ? 1 : 0, row.right ? 1 : 0, row.left ? 1 : 0];
+    });
+    const csv = '\uFEFF' + [header].concat(lines).map(columns => columns.map(cell => {
+      const text = String(cell);
+      return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+    }).join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'الگوی-توقف-آسانسور.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setImportMessage('الگوی اکسل (CSV) با همین ردیف‌ها دریافت شد؛ آن را در اکسل تکمیل و دوباره وارد کنید.', false);
+  }
+
+  function bindStopsImport() {
+    const importBtn = document.getElementById('iqImportBtn');
+    const templateBtn = document.getElementById('iqTemplateBtn');
+    const fileInput = document.getElementById('iqImportFile');
+    if (!importBtn || !templateBtn || !fileInput) return;
+    importBtn.addEventListener('click', () => fileInput.click());
+    templateBtn.addEventListener('click', downloadStopsTemplate);
+    fileInput.addEventListener('change', async () => {
+      const file = fileInput.files && fileInput.files[0];
+      fileInput.value = '';
+      if (!file) return;
+      setImportMessage('در حال خواندن فایل...', false);
+      try {
+        const grid = /\.(csv|txt)$/i.test(file.name)
+          ? parseCsvGrid(await file.text())
+          : await readWorkbookGrid(file);
+        applyImportedStops(parseStopRows(grid));
+      } catch (err) {
+        console.error('Excel import failed:', err);
+        setImportMessage(err && err.message ? err.message : 'خواندن فایل ممکن نشد.', true);
+      }
+    });
+  }
+
+  // ===== فلکه‌های هرزگرد و درهای کابین (منتقل‌شده از محاسبات استاندارد) =====
+  function renderExtrasPanel() {
+    const box = document.getElementById('elExtrasPanel');
+    if (!box) return;
+    const pulleys = iq.pulleys || { npr: 0, list: [] };
+    const doors = iq.doors || [];
+    const pulleyRows = (pulleys.list || []).map((row, idx) => `
+      <tr data-pulley-idx="${idx}">
+        <th scope="row">${esc(row.location)}</th>
+        <td><select data-pulley-field="material" aria-label="جنس ${esc(row.location)}">${OPT.PULLEY_MATERIALS.map(m => `<option value="${esc(m)}"${m === row.material ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select></td>
+        <td><select data-pulley-field="diameter" aria-label="قطر ${esc(row.location)}">${OPT.PULLEY_DIAMETERS.map(d => `<option value="${d}"${Number(row.diameter) === d ? ' selected' : ''}>${d}</option>`).join('')}</select></td>
+        <td><select data-pulley-field="count" aria-label="تعداد ${esc(row.location)}">${OPT.PULLEY_COUNTS.map(c => `<option value="${c}"${Number(row.count) === c ? ' selected' : ''}>${c}</option>`).join('')}</select></td>
+      </tr>`).join('');
+    const doorRows = doors.map((row, idx) => `
+      <tr data-door-idx="${idx}"${row.active ? '' : ' class="door-off"'}>
+        <td><input type="checkbox" data-door-field="active" ${row.active ? 'checked' : ''} aria-label="فعال بودن ${esc(row.position)}"></td>
+        <th scope="row">${esc(row.position)}</th>
+        <td><select data-door-field="type" aria-label="نوع ${esc(row.position)}"${row.active ? '' : ' disabled'}>${OPT.DOOR_TYPES.map(([key, label]) => `<option value="${esc(key)}"${key === row.type ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select></td>
+        <td><input type="number" data-door-field="width" min="600" max="3000" step="50" value="${esc(row.width)}" aria-label="عرض بازشو ${esc(row.position)}"${row.active ? '' : ' disabled'}></td>
+        <td><input type="number" data-door-field="dd" min="0" max="300" step="5" value="${esc(row.dd)}" aria-label="عمق آستانه ${esc(row.position)}"${row.active ? '' : ' disabled'}></td>
+      </tr>`).join('');
+    const activeDoors = doors.filter(row => row.active).length;
+    box.innerHTML = `
+      <div class="card inquiry-section">
+        <h2 class="card-title"><span class="ic" data-icon="disc-3" aria-hidden="true"></span>مشخصات فلکه‌های هرزگرد</h2>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div class="form-field">
+            <label for="iqNpr">تعداد فلکه‌های با خم معکوس</label>
+            <select id="iqNpr">${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${Number(pulleys.npr) === n ? ' selected' : ''}>${n}</option>`).join('')}</select>
+          </div>
+        </div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col" class="txt-start">محل قرارگیری فلکه</th>
+                <th scope="col">جنس فلکه</th>
+                <th scope="col">قطر فلکه (mm)</th>
+                <th scope="col">تعداد</th>
+              </tr>
+            </thead>
+            <tbody>${pulleyRows}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card inquiry-section">
+        <h2 class="card-title"><span class="ic" data-icon="door-open" aria-hidden="true"></span>درهای کابین</h2>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">فعال</th>
+                <th scope="col" class="txt-start">موقعیت</th>
+                <th scope="col">نوع در</th>
+                <th scope="col">عرض بازشو (mm)</th>
+                <th scope="col">عمق آستانه (mm)</th>
+              </tr>
+            </thead>
+            <tbody>${doorRows}</tbody>
+          </table>
+        </div>
+        <p class="form-hint" id="iqDoorsAlert"${activeDoors >= 3 ? '' : ' hidden'} style="color: var(--error-text); font-weight:700; margin-top:8px;">حداکثر ۳ درب به‌صورت هم‌زمان مجاز است. برای فعال‌سازی درب چهارم، یکی از درب‌های دیگر را غیرفعال کنید.</p>
+      </div>`;
+  }
+
+  function bindExtrasPanel() {
+    const box = document.getElementById('elExtrasPanel');
+    if (!box) return;
+    box.addEventListener('change', event => {
+      const target = event.target;
+      if (target.id === 'iqNpr') {
+        iq.pulleys = iq.pulleys || { npr: 0, list: [] };
+        iq.pulleys.npr = Number(target.value);
+        saveInquiry();
+        return;
+      }
+      const pulleyField = target.dataset.pulleyField;
+      if (pulleyField) {
+        const holder = target.closest('[data-pulley-idx]');
+        const row = holder ? (iq.pulleys.list || [])[Number(holder.dataset.pulleyIdx)] : null;
+        if (!row) return;
+        row[pulleyField] = pulleyField === 'material' ? target.value : Number(target.value);
+        saveInquiry();
+        return;
+      }
+      const doorField = target.dataset.doorField;
+      if (!doorField) return;
+      const holder = target.closest('[data-door-idx]');
+      const idx = holder ? Number(holder.dataset.doorIdx) : -1;
+      const row = (iq.doors || [])[idx];
+      if (!row) return;
+      const alertEl = document.getElementById('iqDoorsAlert');
+      if (doorField === 'active') {
+        if (target.checked && (iq.doors || []).filter(item => item.active).length >= 3) {
+          target.checked = false;
+          if (alertEl) alertEl.hidden = false;
+          return;
+        }
+        row.active = target.checked;
+        saveInquiry();
+        renderExtrasPanel();
+        const refreshed = document.getElementById('iqDoorsAlert');
+        if (refreshed) refreshed.hidden = (iq.doors || []).filter(item => item.active).length < 3;
+        return;
+      }
+      row[doorField] = doorField === 'type' ? target.value : Math.max(0, Number(target.value) || 0);
+      saveInquiry();
+    });
+  }
+
+  // ===== مشخصات کالا (داخل تب مشخصات آسانسور) =====
+  function goodsFieldControl(item, idx, field) {
+    const value = (item.attrs || {})[field.key];
+    const id = `goods-${idx}-${field.key}`;
+    if (field.type === 'checkbox') {
+      return `<label class="inline-check goods-attr-check" for="${id}"><input type="checkbox" id="${id}" data-goods-attr="${esc(field.key)}"${value ? ' checked' : ''} aria-label="${esc(field.label)}">${esc(field.label)}</label>`;
+    }
+    let control;
+    if (field.type === 'select') {
+      const options = field.options || [];
+      const current = value === undefined || value === null ? '' : String(value);
+      const known = options.some(pair => String(pair[0]) === current);
+      control = `<select id="${id}" data-goods-attr="${esc(field.key)}" aria-label="${esc(field.label)}">${!known && current !== '' ? `<option value="${esc(current)}" selected>${esc(current)}</option>` : ''}${options.map(pair => `<option value="${esc(pair[0])}"${String(pair[0]) === current ? ' selected' : ''}>${esc(pair[1])}</option>`).join('')}</select>`;
+    } else if (field.type === 'number') {
+      control = `<input type="number" id="${id}" data-goods-attr="${esc(field.key)}" min="${field.min}" max="${field.max}" step="${field.step}" value="${value === undefined || value === null ? '' : esc(value)}" aria-label="${esc(field.label)}">`;
+    } else {
+      control = `<input type="text" id="${id}" data-goods-attr="${esc(field.key)}" maxlength="${field.maxlength || 80}" value="${value === undefined || value === null ? '' : esc(value)}" aria-label="${esc(field.label)}">`;
+    }
+    return `<div class="form-field goods-attr"><label for="${id}">${esc(field.label)}</label>${control}</div>`;
+  }
+
+  function goodsAttrsFromState(category) {
+    const attrs = {};
+    if (typeof AppState === 'undefined' || !AppState.get) return attrs;
+    (OPT.GOODS_FIELDS[category] || []).forEach(field => {
+      const value = AppState.get(field.spec);
+      if (value !== undefined && value !== null) attrs[field.key] = value;
+    });
+    return attrs;
+  }
+
+  function renderGoodsPanel() {
+    const box = document.getElementById('elSpecsGoods');
+    if (!box) return;
     const goods = elevator.goods || [];
-    const rows = goods.map((item, idx) => `
-      <tr data-idx="${idx}">
+    const rows = goods.map((item, idx) => {
+      const fields = OPT.GOODS_FIELDS[item.category] || [];
+      const attrsRow = fields.length ? `
+        <tr class="goods-attrs-row" data-idx="${idx}">
+          <td colspan="7">
+            <div class="goods-attrs">
+              ${fields.map(field => goodsFieldControl(item, idx, field)).join('')}
+            </div>
+          </td>
+        </tr>` : '';
+      return `
+      <tr class="goods-main-row" data-idx="${idx}">
         <td>${fa(idx + 1)}</td>
-        <td><select data-goods-field="category">${OPT.GOODS_CATEGORIES.map(cat => `<option value="${esc(cat)}"${cat === item.category ? ' selected' : ''}>${esc(cat)}</option>`).join('')}</select></td>
+        <td><select data-goods-field="category" aria-label="دسته‌بندی کالا">${OPT.GOODS_CATEGORIES.map(([key, label]) => `<option value="${esc(key)}"${key === item.category ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select></td>
         <td class="txt-start"><input type="text" data-goods-field="title" maxlength="120" value="${esc(item.title)}" aria-label="شرح کالا"></td>
         <td><input type="text" data-goods-field="brand" maxlength="60" value="${esc(item.brand)}" aria-label="برند / مدل"></td>
         <td><input type="number" data-goods-field="qty" min="1" step="1" value="${esc(item.qty)}" aria-label="تعداد"></td>
         <td class="txt-start"><input type="text" data-goods-field="note" maxlength="120" value="${esc(item.note)}" aria-label="توضیح"></td>
         <td class="act"><button type="button" class="icon-btn-sm" data-goods-remove aria-label="حذف کالا"><span class="ic" data-icon="trash-2" aria-hidden="true"></span></button></td>
-      </tr>`).join('');
+      </tr>${attrsRow}`;
+    }).join('');
     box.innerHTML = `
       <div class="card">
         <h2 class="card-title"><span class="ic" data-icon="package" aria-hidden="true"></span>مشخصات کالا</h2>
-        <p class="form-hint" style="margin-bottom:10px;">فهرست کالاها و تجهیزات این آسانسور را ثبت کنید؛ دسته‌بندی‌ها مطابق گروه‌های اصلی تجهیزات آسانسور است.</p>
+        <p class="form-hint" style="margin-bottom:10px;">فهرست کالاها و تجهیزات این آسانسور همراه با مشخصات فنی هر کالا؛ مقادیر فنی این جدول مبنای محاسبات استاندارد است و در فرم محاسبات قفل می‌شود.</p>
         <div class="data-table-wrap">
           <table class="data-table">
             <thead>
@@ -704,38 +1112,65 @@
           </div>
         </div>
       </div>`;
+  }
 
-    document.getElementById('goodsAdd').addEventListener('click', () => {
-      elevator.goods = elevator.goods || [];
-      elevator.goods.push({ id: 'gd_' + Date.now().toString(36), category: OPT.GOODS_CATEGORIES[0], title: '', brand: '', qty: 1, note: '' });
-      saveInquiry();
-      renderGoodsTab();
-    });
-    box.addEventListener('input', event => {
-      const field = event.target.dataset.goodsField;
+  function bindGoodsPanel() {
+    const box = document.getElementById('elSpecsGoods');
+    if (!box) return;
+    const handleEdit = event => {
+      const target = event.target;
+      const attrKey = target.dataset.goodsAttr;
+      if (attrKey) {
+        const holder = target.closest('[data-idx]');
+        const item = holder ? (elevator.goods || [])[Number(holder.dataset.idx)] : null;
+        const field = item ? (OPT.GOODS_FIELDS[item.category] || []).find(entry => entry.key === attrKey) : null;
+        if (!item || !field) return;
+        item.attrs = item.attrs || {};
+        if (field.type === 'checkbox') item.attrs[attrKey] = target.checked;
+        else if (field.numeric || field.type === 'number') item.attrs[attrKey] = target.value === '' ? '' : Number(target.value);
+        else item.attrs[attrKey] = target.value;
+        saveInquiry();
+        return;
+      }
+      const field = target.dataset.goodsField;
       if (!field) return;
-      const idx = Number(event.target.closest('tr').dataset.idx);
-      const item = (elevator.goods || [])[idx];
+      const holder = target.closest('[data-idx]');
+      const item = holder ? (elevator.goods || [])[Number(holder.dataset.idx)] : null;
       if (!item) return;
-      item[field] = field === 'qty' ? Math.max(1, Number(event.target.value) || 1) : event.target.value;
+      if (field === 'category') {
+        if (item.category === target.value) return;
+        item.category = target.value;
+        item.attrs = goodsAttrsFromState(target.value);
+        saveInquiry();
+        renderGoodsPanel();
+        return;
+      }
+      item[field] = field === 'qty' ? Math.max(1, Number(target.value) || 1) : target.value;
       saveInquiry();
+    };
+    box.addEventListener('input', event => {
+      if (event.target.tagName === 'SELECT' || event.target.type === 'checkbox') return;
+      if (event.target.dataset.goodsAttr || event.target.dataset.goodsField) handleEdit(event);
     });
     box.addEventListener('change', event => {
-      const field = event.target.dataset.goodsField;
-      if (!field) return;
-      const idx = Number(event.target.closest('tr').dataset.idx);
-      const item = (elevator.goods || [])[idx];
-      if (!item) return;
-      item[field] = field === 'qty' ? Math.max(1, Number(event.target.value) || 1) : event.target.value;
-      saveInquiry();
+      if (event.target.dataset.goodsAttr || event.target.dataset.goodsField) handleEdit(event);
     });
     box.addEventListener('click', event => {
+      if (event.target.closest('#goodsAdd')) {
+        elevator.goods = elevator.goods || [];
+        elevator.goods.push({ id: 'gd_' + Date.now().toString(36), category: 'package', title: '', brand: '', qty: 1, note: '', attrs: {} });
+        saveInquiry();
+        renderGoodsPanel();
+        return;
+      }
       const removeBtn = event.target.closest('[data-goods-remove]');
       if (!removeBtn) return;
-      const idx = Number(removeBtn.closest('tr').dataset.idx);
+      const holder = removeBtn.closest('[data-idx]');
+      const idx = holder ? Number(holder.dataset.idx) : -1;
+      if (idx < 0) return;
       elevator.goods.splice(idx, 1);
       saveInquiry();
-      renderGoodsTab();
+      renderGoodsPanel();
     });
   }
 
@@ -891,6 +1326,7 @@
     const details = document.getElementById('techDetails');
     if (details && !details.open) return;
     const mount = document.getElementById('elSpecsMount');
+    syncInquiryToSpecs();
     mount.innerHTML = '<div class="loader"><div class="spinner"></div><div style="font-size:13px; color:#6B7280;">در حال بارگذاری فرم مشخصات فنی...</div></div>';
     try {
       const ok = await hub.runSilentlyAsync(() => window.mountFragment(mount, 'pages/project-specs.html'));
@@ -916,7 +1352,6 @@
     if (name === 'calc') ensureSpecsMounted();
     else if (name === 'contract') renderContractTab();
     else if (name === 'project') renderProjectTab();
-    else if (name === 'goods') renderGoodsTab();
     else if (name === 'obligations') renderCommitmentsTab();
     else if (name === 'stages') renderStagesTab();
   }
@@ -967,15 +1402,31 @@
   document.getElementById('elCalcBtn').addEventListener('click', openCalcModule);
   document.getElementById('elOpenCalc').addEventListener('click', openCalcModule);
 
-  hub.subscribe(() => {
+  document.getElementById('elCopyBtn').addEventListener('click', () => {
+    const copyId = hub.copyElevator(elevator.id);
+    if (copyId) hub.openElevator(copyId);
+  });
+
+  const onHubChange = () => {
+    const headerEl = document.getElementById('elHeader');
+    if (!headerEl || !document.contains(headerEl) || hub.activeElevatorId !== elevator.id) {
+      hub.unsubscribe(onHubChange);
+      return;
+    }
     renderHeader();
     if (suppressTabRender) return;
     const activePanel = document.querySelector('.el-panel.active');
     if (activePanel && activePanel.dataset.panel === 'contract') renderContractTab();
-  });
+  };
+  hub.subscribe(onHubChange);
 
+  bindExtrasPanel();
+  bindGoodsPanel();
   renderHeader();
+  syncInquiryToSpecs();
   renderInquiryForm();
+  renderExtrasPanel();
+  renderGoodsPanel();
   activateTab('specs');
 </script>
 

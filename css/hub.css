@@ -652,6 +652,28 @@ button.chip:hover { border-color: var(--gold); background: #FFF9E8; }
 .stops-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-bottom: 10px; }
 .stops-toolbar .form-field { max-width: 240px; width: 100%; }
 .stops-toolbar .inline-input { display: flex; gap: 6px; }
+.stops-toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.stops-toolbar-actions .btn-ghost { padding: 9px 14px; }
+
+/* ===== مشخصات فنی کالاها (زیر هر ردیف جدول کالا) ===== */
+.data-table tr.goods-main-row td, .data-table tr.goods-main-row th { border-bottom: 0; }
+.data-table tr.goods-attrs-row td {
+  text-align: right; padding: 0 10px 12px;
+  background: var(--surface-soft);
+  border-bottom: 1px solid var(--hairline);
+}
+.goods-attrs {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px 14px; padding-top: 10px;
+}
+.goods-attrs .goods-attr { display: flex; flex-direction: column; gap: 4px; }
+.goods-attrs .goods-attr label { font-size: 11px; font-weight: 700; color: var(--ink-soft); }
+.goods-attrs .goods-attr input[type="text"],
+.goods-attrs .goods-attr input[type="number"],
+.goods-attrs .goods-attr select { text-align: right; font-weight: 600; }
+.goods-attrs .goods-attr-check { justify-self: start; }
+.data-table tr.door-off th, .data-table tr.door-off td { color: var(--muted); }
+.data-table input:disabled, .data-table select:disabled { background: #EFF2F6; color: #93A0B3; }
 
 .commit-row {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px;

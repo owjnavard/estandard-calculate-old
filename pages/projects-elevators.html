@@ -215,6 +215,7 @@
           ${item.location ? `<p class="desc">موقعیت: ${esc(item.location)}</p>` : ''}
           <div class="hub-card-actions">
             <button type="button" class="btn-ghost btn-sm" data-act="open"><span class="ic" data-icon="list-tree" aria-hidden="true"></span>مشخصات و تب‌ها</button>
+            <button type="button" class="btn-ghost btn-sm" data-act="copy"><span class="ic" data-icon="copy" aria-hidden="true"></span>کپی</button>
             <button type="button" class="btn-ghost btn-sm" data-act="edit"><span class="ic" data-icon="pencil" aria-hidden="true"></span>ویرایش</button>
             <button type="button" class="btn-danger-ghost" data-act="delete"><span class="ic" data-icon="trash-2" aria-hidden="true"></span>حذف</button>
           </div>
@@ -281,6 +282,10 @@
     const actionBtn = event.target.closest('[data-act]');
     const act = actionBtn ? actionBtn.dataset.act : 'open';
     if (act === 'open') hub.openElevator(id);
+    else if (act === 'copy') {
+      const copyId = hub.copyElevator(id);
+      if (copyId) hub.openElevator(copyId);
+    }
     else if (act === 'edit') openModal(id);
     else if (act === 'delete') {
       const item = hub.getElevator(id);
