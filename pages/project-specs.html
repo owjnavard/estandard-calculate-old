@@ -95,7 +95,7 @@
     padding: 3px 8px;
     border-radius: 7px;
     border: 1px solid #D9E4F1;
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-family: 'JetBrains Mono', 'Vazirmatn', ui-monospace, monospace;
     font-weight: 500;
     white-space: nowrap;
   }
@@ -278,6 +278,24 @@
   .spec-comment-label { font-weight: 700; color: var(--navy-mid); }
   .spec-comment-value { font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
 
+  /* ===== پنل نمودار هندسه محاسبه زاویه پیچش ===== */
+  .wrap-panel {
+    display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 14px; align-items: start;
+  }
+  .spec-reference.wrap-figure { margin: 0; padding: 12px; }
+  .spec-reference.wrap-figure img { width: 100%; height: auto; max-width: 100%; max-height: none; margin: 0 auto; }
+  .wrap-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+
+  /* ===== کامنت همگام‌سازی تعداد مسافر و ظرفیت بار نامی ===== */
+  .spec-field .capacity-sync {
+    grid-column: 1 / -1;
+    margin: 2px 0 0; padding: 8px 12px; border-radius: 10px;
+    border: 1px dashed #D3E0EF; background: linear-gradient(180deg, #F8FAFD, #EEF4FB);
+    font-size: 11.5px; color: var(--ink-soft); line-height: 1.8;
+  }
+  .spec-field .capacity-sync:empty { display: none; }
+
   /* ===== فیلد mCR به همراه باکس انتخاب درصد جبران ===== */
   .mcr-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .spec-field .pct-select {
@@ -291,6 +309,7 @@
 
   @media (max-width: 900px) {
     .centers-panel { grid-template-columns: minmax(0, 1fr); }
+    .wrap-panel { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
 </head>
@@ -373,6 +392,7 @@
         <input type="number" id="persons" value="10" min="1" max="50" step="1">
         <span class="unit">نفر</span>
       </div>
+      <p id="capacitySyncMessage" class="capacity-sync" aria-live="polite"></p>
     </div>
 
     <div class="spec-field">
@@ -383,7 +403,6 @@
         <span class="unit">Kg</span>
       </div>
     </div>
-    <div id="capacitySyncMessage" class="capacity-sync" aria-live="polite"></div>
 
     <div class="spec-field">
       <label>جرم کابین خالی و اجزای متصل به آن</label>
@@ -516,34 +535,6 @@
     </div>
 
     <div class="spec-field">
-      <label>قطر فلکه کششی موتور</label>
-      <span class="param">Dt</span>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="dt" value="400" min="100" max="2000" step="10">
-        <span class="unit">mm</span>
-      </div>
-    </div>
-
-    <div class="spec-field">
-      <label>قطر فلکه فاصله‌انداز (تکی مطابق شکل روبرو)</label>
-      <span class="param">Dp</span>
-      <select id="dp" class="wide">
-        <option value="240">240</option>
-        <option value="320">320</option>
-        <option value="330">330</option>
-        <option value="400" selected>400</option>
-        <option value="410">410</option>
-        <option value="440">440</option>
-        <option value="480">480</option>
-        <option value="520">520</option>
-        <option value="540">540</option>
-        <option value="560">560</option>
-        <option value="580">580</option>
-        <option value="600">600</option>
-      </select>
-    </div>
-
-    <div class="spec-field">
       <label>زاویه شیار فلکه کشش</label>
       <span class="param">γ</span>
       <select id="gamma" class="wide">
@@ -559,6 +550,15 @@
         <option value="55">55°</option>
         <option value="60">60°</option>
       </select>
+    </div>
+
+    <div class="spec-field">
+      <label>راندمان گیربکس</label>
+      <span class="param">ηG</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="number" id="etaG" value="100" min="0" max="100" step="0.1">
+        <span class="unit">%</span>
+      </div>
     </div>
 
     <div class="spec-field full-row groove-type-field">
@@ -588,7 +588,7 @@
     <div class="spec-field">
       <label>سخت کاری شیار</label>
       <span class="param">Hardened</span>
-      <input type="checkbox" id="grooveHardened" checked style="width:18px; height:18px; accent-color:var(--gold);">
+      <input type="checkbox" id="grooveHardened" style="width:18px; height:18px; accent-color:var(--gold);">
     </div>
 
     <div class="spec-field">
@@ -610,50 +610,77 @@
       </select>
     </div>
 
-    <div class="spec-field">
-      <label>راندمان گیربکس</label>
-      <span class="param">ηG</span>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="etaG" value="100" min="0" max="100" step="0.1">
-        <span class="unit">%</span>
-      </div>
-    </div>
+    <div class="wrap-panel full-row">
+      <figure class="spec-reference wrap-figure">
+        <img src="assets/excel-reference/rope-angle-single.png" alt="Excel rope wrap geometry">
+        <figcaption>&#1606;&#1605;&#1608;&#1583;&#1575;&#1585; &#1607;&#1606;&#1583;&#1587;&#1607; &#1605;&#1581;&#1575;&#1587;&#1576;&#1607; &#1586;&#1575;&#1608;&#1740;&#1607; &#1662;&#1740;&#1670;&#1588;</figcaption>
+      </figure>
 
-    <div class="spec-field">
-      <label>فاصله افقی بکسل‌های کابین و وزنه (شکل روبرو)</label>
-      <span class="param">RDB</span>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="rdb" value="700" min="0" max="2000" step="10">
-        <span class="unit">mm</span>
-      </div>
-    </div>
+      <div class="wrap-fields">
+        <div class="spec-field">
+          <label>قطر فلکه کششی موتور</label>
+          <span class="param">Dt</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input type="number" id="dt" value="400" min="100" max="2000" step="10">
+            <span class="unit">mm</span>
+          </div>
+        </div>
 
-    <div class="spec-field">
-      <label>فاصله عمودی مرکز فلکه کشش تا مرکز فلکه هرزگرد</label>
-      <span class="param">hp</span>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="hp" value="800" min="0" max="5000" step="10">
-        <span class="unit">mm</span>
-      </div>
-    </div>
+        <div class="spec-field">
+          <label>قطر فلکه فاصله‌انداز (تکی مطابق شکل روبرو)</label>
+          <span class="param">Dp</span>
+          <select id="dp" class="wide">
+            <option value="240">240</option>
+            <option value="320">320</option>
+            <option value="330">330</option>
+            <option value="400" selected>400</option>
+            <option value="410">410</option>
+            <option value="440">440</option>
+            <option value="480">480</option>
+            <option value="520">520</option>
+            <option value="540">540</option>
+            <option value="560">560</option>
+            <option value="580">580</option>
+            <option value="600">600</option>
+          </select>
+        </div>
 
-    <div class="spec-field">
-      <label>تعداد پیچش طناب‌ها روی فلکه کشش</label>
-      <span class="param">تعداد پیچش</span>
-      <select id="alpha" class="wide">
-        <option value="1" selected>1</option>
-        <option value="2">2</option>
-      </select>
-    </div>
+        <div class="spec-field">
+          <label>فاصله افقی بکسل‌های کابین و وزنه (شکل روبرو)</label>
+          <span class="param">RDB</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input type="number" id="rdb" value="700" min="0" max="2000" step="10">
+            <span class="unit">mm</span>
+          </div>
+        </div>
 
-    <figure class="spec-reference full-row"><img src="assets/excel-reference/rope-angle-single.png" alt="Excel rope wrap geometry"><figcaption>&#1606;&#1605;&#1608;&#1583;&#1575;&#1585; &#1607;&#1606;&#1583;&#1587;&#1607; &#1605;&#1581;&#1575;&#1587;&#1576;&#1607; &#1586;&#1575;&#1608;&#1740;&#1607; &#1662;&#1740;&#1670;&#1588;</figcaption></figure>
-    <div class="spec-field">
-      <label>زاویه پیچش طناب‌ها روی فلکه کشش</label>
-      <span class="param">α</span>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <input type="number" id="ropeAlpha" value="180" min="1" max="720" step="1">
-        <label class="manual-toggle" style="padding:2px 8px; font-size:11px;"><input type="checkbox" id="alphaManual"> &#1583;&#1587;&#1578;&#1740;</label>
-        <span class="unit">درجه</span>
+        <div class="spec-field">
+          <label>فاصله عمودی مرکز فلکه کشش تا مرکز فلکه هرزگرد</label>
+          <span class="param">hp</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input type="number" id="hp" value="800" min="0" max="5000" step="10">
+            <span class="unit">mm</span>
+          </div>
+        </div>
+
+        <div class="spec-field">
+          <label>تعداد پیچش طناب‌ها روی فلکه کشش</label>
+          <span class="param">تعداد پیچش</span>
+          <select id="alpha" class="wide">
+            <option value="1" selected>1</option>
+            <option value="2">2</option>
+          </select>
+        </div>
+
+        <div class="spec-field">
+          <label>زاویه پیچش طناب‌ها روی فلکه کشش</label>
+          <span class="param">α</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input type="number" id="ropeAlpha" value="180" min="1" max="720" step="1">
+            <label class="manual-toggle" style="padding:2px 8px; font-size:11px;"><input type="checkbox" id="alphaManual"> &#1583;&#1587;&#1578;&#1740;</label>
+            <span class="unit">درجه</span>
+          </div>
+        </div>
       </div>
     </div>
 
