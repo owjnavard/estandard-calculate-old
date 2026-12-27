@@ -12,7 +12,8 @@
     activeProjectId: null,
     currentPageId: null,
     // پیش‌نویس محاسبات: تا دکمهٔ ذخیرهٔ پایان محاسبات زده نشود، اطلاعی به پروژه منتقل نمی‌شود.
-    calcDraft: { active: false, ready: true, dirty: false, baseline: null },
+    // elevatorLinked یعنی ماژول محاسبات از داخل تب مشخصات همان آسانسور باز شده و آسانسور فعال حفظ می‌شود.
+    calcDraft: { active: false, ready: true, dirty: false, baseline: null, elevatorLinked: false },
     autoOpen: null,
     _listeners: []
   };
@@ -1118,13 +1119,15 @@
       hub.runSilently(() => AppState.restore(elevator.specs || defaultSpecs));
     }
     hub.calcDraft.dirty = false;
+    hub.calcDraft.elevatorLinked = false;
     hub.syncCalcBaseline();
     emit('elevator:activate');
     return elevator;
   };
 
-  // آسانسور فعال فقط تا وقتی داخل صفحهٔ همان آسانسور هستیم فعال می‌ماند.
+  // آسانسور فعال فقط تا وقتی داخل صفحهٔ همان آسانسور یا ماژول محاسباتِ متصل به آن هستیم فعال می‌ماند.
   hub.deactivateElevator = function () {
+    hub.calcDraft.elevatorLinked = false;
     if (!hub.activeElevatorId) return;
     hub.activeElevatorId = null;
     hub.calcDraft.active = false;
@@ -1149,6 +1152,19 @@
 
   hub.isCalcContext = function () {
     return hub.calcDraft.active || CALC_PAGES.indexOf(hub.currentPageId || '') >= 0;
+  };
+
+  hub.isCalcPage = function (pageId) {
+    return CALC_PAGES.indexOf(pageId || '') >= 0;
+  };
+
+  // ورود به ماژول محاسبات از داخل تب مشخصات آسانسور: آسانسور فعال حفظ می‌شود تا ذخیره روی همان آسانسور سینک شود.
+  hub.linkCalcToElevator = function () {
+    if (!hub.activeElevatorId || !hub.getElevator(hub.activeElevatorId)) return false;
+    hub.calcDraft.elevatorLinked = true;
+    hub.calcDraft.active = true;
+    hub.syncCalcBaseline();
+    return true;
   };
 
   hub.beginCalcDraft = function () {
@@ -1224,50 +1240,103 @@
     }
     return name;
   }
+  hub.nextElevatorName = nextElevatorName;
 
-  // دکمهٔ «ذخیره» پایان محاسبات: انتقال داده به آسانسور فعال (یا ساخت آسانسور تازه) و
-  // در نبود پروژهٔ فعال، ساخت پروژهٔ جدید و اتصال آسانسور به آن.
-  hub.commitCalcDraft = function () {
+  // مقادیر مشخصات فنی ذخیره‌شده در محاسبات روی کالاهای تب «مشخصات آسانسور» هم نوشته می‌شود
+  // تا هنگام باز کردن آن تب، مقادیر قدیمی کالا روی محاسبات تازه بازنویسی نشود.
+  function syncGoodsFromSpecs(elevator, snapshot) {
+    const specs = snapshot || {};
+    (elevator.goods || []).forEach(item => {
+      const fields = GOODS_FIELDS[item.category] || [];
+      if (!fields.length) return;
+      if (!item.attrs || typeof item.attrs !== 'object') item.attrs = {};
+      fields.forEach(field => {
+        const value = readSpecPath(specs, field.spec);
+        if (value !== undefined && value !== null) item.attrs[field.key] = value;
+      });
+    });
+  }
+
+  function createProjectFromSnapshot(elevator, projectInfo, now) {
+    const fileNo = String(projectInfo.fileNo || '').trim();
+    const address = String(projectInfo.address || '').trim();
+    const noteParts = [];
+    if (projectInfo.nationalId) noteParts.push('شناسه ملی آسانسور: ' + projectInfo.nationalId);
+    if (projectInfo.inspectionCompany) noteParts.push('شرکت بازرسی: ' + projectInfo.inspectionCompany);
+    const projectId = hub.createProject({
+      name: fileNo ? ('پروژه ' + fileNo) : (address || ('پروژه ' + elevator.name)),
+      code: fileNo,
+      address: address,
+      note: noteParts.join(' · '),
+      elevatorIds: [elevator.id]
+    });
+    const project = hub.getProject(projectId);
+    if (project) project.updatedAt = now;
+    return project;
+  }
+
+  // دکمهٔ «ذخیره» پایان محاسبات:
+  // - اگر ماژول محاسبات از داخل تب مشخصات آسانسور باز شده باشد (آسانسور فعال)، اطلاعات در همان
+  //   آسانسور و پروژهٔ آن ذخیره و با تب مشخصات آسانسور سینک می‌شود.
+  // - اگر ماژول مستقیم باز شده باشد، بدون اطلاعات آسانسور جدید چیزی ساخته نمی‌شود و نتیجه
+  //   needsNewElevator برمی‌گردد تا فرم آسانسور جدید نمایش داده شود؛ سپس آسانسور تازه ساخته می‌شود.
+  hub.commitCalcDraft = function (options) {
     if (typeof AppState === 'undefined' || !AppState.snapshot) return null;
     const snapshot = AppState.snapshot();
     const projectInfo = snapshot.project || {};
     const now = Date.now();
+    const info = options && options.newElevator ? options.newElevator : null;
 
     let elevator = hub.activeElevatorId ? hub.getElevator(hub.activeElevatorId) : null;
+    if (!elevator && !info) return { needsNewElevator: true };
+
     let elevatorCreated = false;
     if (!elevator) {
-      const newId = hub.createElevator({ name: nextElevatorName() });
+      const newId = hub.createElevator({
+        name: String(info.name || '').trim() || nextElevatorName(),
+        code: String(info.code || '').trim(),
+        location: String(info.location || '').trim(),
+        note: String(info.note || '').trim()
+      });
       elevator = hub.getElevator(newId);
       elevatorCreated = true;
     }
     if (!elevator) return null;
+
     elevator.specs = snapshot;
     applySpecsToInquiry(elevator);
+    syncGoodsFromSpecs(elevator, snapshot);
     elevator.updatedAt = now;
 
-    let project = hub.activeProjectId ? hub.getProject(hub.activeProjectId) : null;
-    if (!project) project = hub.projectOfElevator(elevator.id);
+    let project = null;
     let projectCreated = false;
-    if (!project) {
-      const fileNo = String(projectInfo.fileNo || '').trim();
-      const address = String(projectInfo.address || '').trim();
-      const noteParts = [];
-      if (projectInfo.nationalId) noteParts.push('شناسه ملی آسانسور: ' + projectInfo.nationalId);
-      if (projectInfo.inspectionCompany) noteParts.push('شرکت بازرسی: ' + projectInfo.inspectionCompany);
-      const projectId = hub.createProject({
-        name: fileNo ? ('پروژه ' + fileNo) : (address || ('پروژه ' + elevator.name)),
-        code: fileNo,
-        address: address,
-        note: noteParts.join(' · '),
-        elevatorIds: [elevator.id]
-      });
-      project = hub.getProject(projectId);
-      projectCreated = true;
-    } else if ((project.elevatorIds || []).indexOf(elevator.id) < 0) {
-      setElevatorProject(elevator.id, project.id);
-      project.updatedAt = now;
+    if (elevatorCreated) {
+      const requestedId = info && info.projectId ? String(info.projectId) : '';
+      if (requestedId === '__new__') {
+        project = createProjectFromSnapshot(elevator, projectInfo, now);
+        projectCreated = Boolean(project);
+      } else if (requestedId) {
+        project = hub.getProject(requestedId);
+        if (project) {
+          setElevatorProject(elevator.id, project.id);
+          project.updatedAt = now;
+        }
+      }
+    } else {
+      project = hub.activeProjectId ? hub.getProject(hub.activeProjectId) : null;
+      if (!project) project = hub.projectOfElevator(elevator.id);
+      if (!project) {
+        project = createProjectFromSnapshot(elevator, projectInfo, now);
+        projectCreated = Boolean(project);
+      } else if ((project.elevatorIds || []).indexOf(elevator.id) < 0) {
+        setElevatorProject(elevator.id, project.id);
+        project.updatedAt = now;
+      }
     }
 
+    hub.activeElevatorId = elevator.id;
+    hub.calcDraft.elevatorLinked = true;
+    hub.calcDraft.active = true;
     hub.activeProjectId = project ? project.id : null;
     hub.data.activeProjectId = hub.activeProjectId;
     hub.calcDraft.dirty = false;

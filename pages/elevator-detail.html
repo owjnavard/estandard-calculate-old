@@ -1865,8 +1865,11 @@
     if (!goodsAddModal.hidden) closeGoodsAddModal();
   });
 
+  // ماژول محاسبات از داخل تب مشخصات همین آسانسور باز می‌شود؛ آسانسور فعال حفظ می‌ماند
+  // تا هشدار بالای صفحه نام آسانسور و پروژه را نشان دهد و ذخیره با این آسانسور سینک شود.
   function openCalcModule() {
-    if (typeof window.loadPage === 'function') window.loadPage('project');
+    if (typeof hub.linkCalcToElevator === 'function') hub.linkCalcToElevator();
+    if (typeof window.loadPage === 'function') window.loadPage('project', { keepElevator: true });
   }
   document.getElementById('elCalcBtn').addEventListener('click', openCalcModule);
   document.getElementById('elOpenCalc').addEventListener('click', openCalcModule);

@@ -140,19 +140,29 @@
     min-height: calc(100vh - 140px);
   }
 
+  /* هشدار بالای صفحهٔ ماژول محاسبات: ثابت (fixed) و کم‌رنگ و قرمز */
   .calc-notice {
+    position: fixed;
+    top: 0;
+    inset-inline-start: 272px;
+    inset-inline-end: 0;
+    z-index: 60;
     display: flex; align-items: flex-start; gap: 8px;
-    width: 100%; max-width: 1320px; margin: 0 auto 14px;
-    padding: 10px 14px; border-radius: 14px;
-    background: rgba(249, 184, 29, 0.14);
-    border: 1px solid rgba(249, 184, 29, 0.5);
-    color: var(--navy);
+    margin: 0;
+    padding: 10px max(18px, calc((100% - 1320px) / 2));
+    background: rgba(254, 242, 242, 0.9);
+    backdrop-filter: blur(10px);
+    border: 0;
+    border-bottom: 1.5px solid rgba(220, 38, 38, 0.28);
+    color: #B91C1C;
     font-size: 12px; font-weight: 600; line-height: 1.9;
+    box-shadow: 0 16px 32px -28px rgba(185, 28, 28, 0.8);
   }
   .calc-notice[hidden] { display: none; }
-  .calc-notice .ic { flex: none; width: 17px; height: 17px; margin-top: 3px; color: #8A6A0F; }
-  .calc-notice.dirty { background: var(--navy); color: #fff; border-color: var(--navy); }
-  .calc-notice.dirty .ic { color: var(--gold); }
+  .calc-notice .ic { flex: none; width: 17px; height: 17px; margin-top: 3px; color: #DC2626; }
+  .calc-notice.dirty { background: rgba(254, 226, 226, 0.94); border-bottom-color: rgba(220, 38, 38, 0.45); color: #991B1B; }
+  .calc-notice.dirty .ic { color: #B91C1C; }
+  body.calc-notice-on .main-area { padding-top: calc(var(--calc-notice-height, 46px) + 22px); }
 
   .loader {
     display: flex; flex-direction: column; align-items: center;
@@ -204,6 +214,8 @@
     .sidebar-submenu { background: rgba(0, 0, 0, 0.15); }
     .sidebar-footer { display: block; }
     .main-area { padding: 14px; }
+    body.calc-notice-on .main-area { padding-top: calc(var(--calc-notice-height, 46px) + 14px); }
+    .calc-notice { inset-inline-start: 0; padding: 8px 14px; font-size: 11.5px; }
     .top-header { padding: 10px 14px; border-radius: 16px; }
     .top-header h1 { font-size: 12px; }
     .top-header .left .hamburger { display: inline-flex; }
@@ -390,6 +402,47 @@
   </main>
 </div>
 
+<!-- فرم آسانسور جدید: وقتی ماژول محاسبات مستقیم باز شده و آسانسور فعالی وجود ندارد -->
+<div class="modal-backdrop" id="newElevatorModal" hidden>
+  <form class="modal" id="newElevatorForm" role="dialog" aria-modal="true" aria-labelledby="newElevatorTitle" novalidate>
+    <div class="modal-head">
+      <h3 class="modal-title" id="newElevatorTitle"><span class="ic" data-icon="building-2" aria-hidden="true"></span>آسانسور جدید</h3>
+      <button type="button" class="modal-close" data-new-el-close aria-label="بستن">
+        <span class="ic" data-icon="x" aria-hidden="true"></span>
+      </button>
+    </div>
+    <p class="form-hint" id="newElevatorHint">محاسبات این ماژول هنوز به آسانسوری وصل نیست؛ اطلاعات آسانسور جدید را وارد کنید تا با ثبت آن، آسانسور ساخته و محاسبات رویش ذخیره شود.</p>
+    <div class="form-grid">
+      <div class="form-field full">
+        <label for="newElName">نام آسانسور <span class="required">*</span></label>
+        <input type="text" id="newElName" maxlength="80" autocomplete="off" required>
+      </div>
+      <div class="form-field">
+        <label for="newElCode">کد / شماره ثبت</label>
+        <input type="text" id="newElCode" maxlength="40" autocomplete="off">
+      </div>
+      <div class="form-field">
+        <label for="newElLocation">موقعیت در ساختمان</label>
+        <input type="text" id="newElLocation" maxlength="90" autocomplete="off">
+      </div>
+      <div class="form-field full">
+        <label for="newElProject">پروژه</label>
+        <select id="newElProject"></select>
+        <small class="form-hint" id="newElProjectHint"></small>
+      </div>
+      <div class="form-field full">
+        <label for="newElNote">توضیحات</label>
+        <textarea id="newElNote" maxlength="300"></textarea>
+      </div>
+    </div>
+    <div class="modal-error" id="newElevatorError" hidden></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost btn-sm" data-new-el-close>انصراف</button>
+      <button type="submit" class="btn-gold btn-sm"><span class="ic" data-icon="check" aria-hidden="true"></span>ثبت و ساخت آسانسور</button>
+    </div>
+  </form>
+</div>
+
 <!-- State مرکزی -->
 <script src="js/state.js"></script>
 <script src="js/project-hub.js"></script>
@@ -474,10 +527,16 @@ function updateActiveElevatorChip() {
   if (!elevator) {
     chip.hidden = true;
     chip.textContent = '';
+    chip.removeAttribute('title');
     return;
   }
+  const project = hub.projectOfElevator(elevator.id);
+  const projectName = project ? project.name : 'بدون پروژه';
   chip.hidden = false;
-  chip.innerHTML = '<span class="ic" data-icon="building-2" aria-hidden="true"></span>آسانسور فعال: ' + hub.escapeHtml(elevator.name);
+  chip.title = 'آسانسور فعال: ' + elevator.name + ' — پروژه: ' + projectName;
+  chip.innerHTML = '<span class="aec-item"><span class="ic" data-icon="building-2" aria-hidden="true"></span>آسانسور فعال: ' + hub.escapeHtml(elevator.name) + '</span>'
+    + '<span class="aec-sep" aria-hidden="true">•</span>'
+    + '<span class="aec-item"><span class="ic" data-icon="folders" aria-hidden="true"></span>پروژه: ' + hub.escapeHtml(projectName) + '</span>';
   if (window.Icons && window.Icons.render) window.Icons.render(chip);
 }
 
@@ -488,20 +547,64 @@ function updateCalcNotice() {
   if (!el || !hub) return;
   if (typeof hub.isCalcContext !== 'function' || !hub.isCalcContext()) {
     el.hidden = true;
+    document.body.classList.remove('calc-notice-on');
     return;
   }
-  const project = hub.activeProjectId ? hub.getProject(hub.activeProjectId) : null;
+  const elevator = hub.activeElevatorId ? hub.getElevator(hub.activeElevatorId) : null;
+  const project = elevator
+    ? hub.projectOfElevator(elevator.id)
+    : (hub.activeProjectId ? hub.getProject(hub.activeProjectId) : null);
   const dirty = Boolean(hub.calcDraft && hub.calcDraft.dirty);
-  const target = project
-    ? 'ذخیره در پروژهٔ «' + hub.escapeHtml(project.name) + '» انجام می‌شود.'
-    : 'با زدن ذخیره، پروژهٔ جدیدی از همین محاسبات ساخته و آسانسور به آن متصل می‌شود.';
-  const message = dirty
-    ? 'تغییرات ذخیره‌نشده دارید؛ تا دکمهٔ «ذخیره» پایان محاسبات زده نشود، اطلاعات به پروژه منتقل نمی‌شود.'
-    : 'اطلاعات این ماژول تا وقتی دکمهٔ «ذخیره» پایان محاسبات زده نشود به پروژه منتقل نمی‌شود.';
+  let message;
+  let target;
+  if (elevator) {
+    const projectPart = project ? ' و پروژهٔ «' + hub.escapeHtml(project.name) + '»' : '';
+    message = dirty
+      ? 'تغییرات ذخیره‌نشده دارید؛ تا دکمهٔ «ذخیره» زده نشود، اطلاعات به آسانسور فعال منتقل نمی‌شود.'
+      : 'اطلاعات این ماژول تا وقتی دکمهٔ «ذخیره» زده نشود منتقل نمی‌شود.';
+    target = 'با زدن «ذخیره»، اطلاعات با آسانسور «' + hub.escapeHtml(elevator.name) + '»' + projectPart + ' سینک می‌شود.';
+  } else {
+    message = dirty
+      ? 'تغییرات ذخیره‌نشده دارید؛ تا دکمهٔ «ذخیره» زده نشود اطلاعات منتقل نمی‌شود.'
+      : 'اطلاعات این ماژول تا وقتی دکمهٔ «ذخیره» زده نشود به پروژه منتقل نمی‌شود.';
+    target = 'با زدن «ذخیره»، فرم آسانسور جدید نمایش داده می‌شود و آسانسور تازه‌ای با این محاسبات ساخته می‌شود.';
+  }
   el.hidden = false;
   el.classList.toggle('dirty', dirty);
   el.innerHTML = '<span class="ic" data-icon="triangle-alert" aria-hidden="true"></span><span>' + message + ' ' + target + '</span>';
   if (window.Icons && window.Icons.render) window.Icons.render(el);
+  document.body.classList.add('calc-notice-on');
+  syncCalcNoticeHeight();
+}
+
+function syncCalcNoticeHeight() {
+  const el = document.getElementById('calcNotice');
+  if (!el || el.hidden) return;
+  document.documentElement.style.setProperty('--calc-notice-height', el.offsetHeight + 'px');
+}
+window.addEventListener('resize', syncCalcNoticeHeight);
+
+// گزارش نتیجهٔ ذخیرهٔ پایان محاسبات در نوار وضعیت فرم محاسبات
+function applyCalcCommitStatus(result) {
+  const status = document.getElementById('saveStatus');
+  if (!status || !result) return;
+  let text;
+  if (result.elevatorCreated) {
+    text = 'آسانسور جدید «' + result.elevatorName + '» ساخته شد';
+    if (result.projectCreated) text += ' و پروژهٔ «' + result.projectName + '» هم ساخته شد';
+    else if (result.projectName) text += ' و به پروژهٔ «' + result.projectName + '» متصل شد';
+    text += '؛ اطلاعات محاسبات ذخیره شد.';
+  } else {
+    text = 'اطلاعات با آسانسور «' + result.elevatorName + '»'
+      + (result.projectName ? ' در پروژهٔ «' + result.projectName + '»' : '') + ' سینک شد.';
+  }
+  status.textContent = text;
+  status.classList.add('saved');
+  clearTimeout(applyCalcCommitStatus._timer);
+  applyCalcCommitStatus._timer = setTimeout(() => {
+    status.textContent = 'تا دکمهٔ ذخیره زده نشود، تغییرات به پروژه منتقل نمی‌شود';
+    status.classList.remove('saved');
+  }, 5000);
 }
 
 // ============================================
@@ -600,20 +703,32 @@ async function mountFragment(container, filePath, isStale) {
   return true;
 }
 
-async function loadPage(pageId) {
+async function loadPage(pageId, options) {
   const loadSequence = ++pageLoadSequence;
   if (!PAGE_MAP[pageId]) { console.error('صفحه یافت نشد:', pageId); return; }
   currentPage = pageId;
+  const navigateOptions = options || {};
 
   if (window.ProjectHub) {
-    window.ProjectHub.currentPageId = pageId;
-    // آسانسور فعال فقط داخل صفحهٔ همان آسانسور فعال می‌ماند؛ با خروج از آن غیرفعال می‌شود.
+    const hub = window.ProjectHub;
+    hub.currentPageId = pageId;
+    // آسانسور فعال داخل صفحهٔ خودش و همچنین ماژول محاسباتی که از تب مشخصات همان آسانسور باز شده
+    // حفظ می‌شود؛ ورود مستقیم به ماژول محاسبات آسانسور فعال را غیرفعال می‌کند تا ذخیره،
+    // آسانسور جدید بسازد.
+    const linkedCalcPage = hub.calcDraft && hub.calcDraft.elevatorLinked && hub.activeElevatorId && hub.isCalcPage(pageId);
+    const keepElevator = Boolean(navigateOptions.keepElevator && hub.activeElevatorId);
     if (pageId !== 'elevator-detail') {
-      window.ProjectHub.deactivateElevator();
-      window.ProjectHub.calcDraft.active = false;
+      if (linkedCalcPage || keepElevator) {
+        hub.calcDraft.elevatorLinked = true;
+        hub.calcDraft.active = true;
+      } else {
+        hub.deactivateElevator();
+        hub.calcDraft.active = false;
+      }
     }
-    window.ProjectHub.syncCalcBaseline();
+    hub.syncCalcBaseline();
   }
+  updateActiveElevatorChip();
   updateCalcNotice();
 
   syncModuleForPage(pageId);
@@ -723,6 +838,91 @@ document.querySelectorAll('.module-btn').forEach(btn => {
     if (window.innerWidth <= 900) document.getElementById('sidebar').classList.remove('open');
   });
 });
+
+// ============================================
+// فرم آسانسور جدید (ذخیره در ماژول محاسبات بدون آسانسور فعال)
+// ============================================
+const newElevatorModal = document.getElementById('newElevatorModal');
+const newElevatorForm = document.getElementById('newElevatorForm');
+const newElevatorError = document.getElementById('newElevatorError');
+
+function fillNewElevatorProjects() {
+  const hub = window.ProjectHub;
+  if (!hub) return;
+  const select = document.getElementById('newElProject');
+  const hint = document.getElementById('newElProjectHint');
+  const options = ['<option value="__new__">ساخت پروژهٔ جدید از اطلاعات همین محاسبات</option>'];
+  (hub.data.projects || []).forEach(project => {
+    options.push('<option value="' + hub.escapeHtml(project.id) + '">' + hub.escapeHtml(project.name) + '</option>');
+  });
+  options.push('<option value="">بدون پروژه</option>');
+  select.innerHTML = options.join('');
+  select.value = '__new__';
+  const info = (typeof AppState !== 'undefined' && AppState.project) ? AppState.project : {};
+  const parts = [];
+  if (String(info.fileNo || '').trim()) parts.push('شماره پرونده: ' + String(info.fileNo).trim());
+  if (String(info.address || '').trim()) parts.push('نشانی: ' + String(info.address).trim());
+  hint.textContent = parts.length
+    ? 'پروژهٔ جدید از روی اطلاعات پروژهٔ محاسبات ساخته می‌شود — ' + parts.join(' · ')
+    : 'پروژهٔ جدید با نام آسانسور ساخته می‌شود؛ می‌توانید یکی از پروژه‌های موجود را هم انتخاب کنید.';
+}
+
+function openNewElevatorModal() {
+  const hub = window.ProjectHub;
+  if (!hub || !newElevatorModal) return;
+  newElevatorError.hidden = true;
+  document.getElementById('newElName').value = typeof hub.nextElevatorName === 'function' ? hub.nextElevatorName() : '';
+  document.getElementById('newElCode').value = '';
+  document.getElementById('newElLocation').value = '';
+  document.getElementById('newElNote').value = '';
+  fillNewElevatorProjects();
+  newElevatorModal.hidden = false;
+  setTimeout(() => document.getElementById('newElName').focus(), 40);
+}
+window.openNewElevatorModal = openNewElevatorModal;
+
+function closeNewElevatorModal() {
+  if (newElevatorModal) newElevatorModal.hidden = true;
+}
+
+if (newElevatorModal && newElevatorForm) {
+  newElevatorModal.querySelectorAll('[data-new-el-close]').forEach(btn => btn.addEventListener('click', closeNewElevatorModal));
+  newElevatorModal.addEventListener('mousedown', event => { if (event.target === newElevatorModal) closeNewElevatorModal(); });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !newElevatorModal.hidden) closeNewElevatorModal();
+  });
+  newElevatorForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const hub = window.ProjectHub;
+    if (!hub) return;
+    const nameInput = document.getElementById('newElName');
+    const name = nameInput.value.trim();
+    if (!name) {
+      newElevatorError.textContent = 'نام آسانسور را وارد کنید.';
+      newElevatorError.hidden = false;
+      nameInput.focus();
+      return;
+    }
+    const result = hub.commitCalcDraft({
+      newElevator: {
+        name: name,
+        code: document.getElementById('newElCode').value.trim(),
+        location: document.getElementById('newElLocation').value.trim(),
+        note: document.getElementById('newElNote').value.trim(),
+        projectId: document.getElementById('newElProject').value
+      }
+    });
+    if (!result || result.needsNewElevator) {
+      newElevatorError.textContent = 'ساخت آسانسور ممکن نشد؛ دوباره تلاش کنید.';
+      newElevatorError.hidden = false;
+      return;
+    }
+    closeNewElevatorModal();
+    applyCalcCommitStatus(result);
+    updateActiveElevatorChip();
+    updateCalcNotice();
+  });
+}
 
 if (window.ProjectHub) {
   window.ProjectHub.subscribe(() => {
