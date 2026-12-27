@@ -37,16 +37,16 @@
     <span class="ic" data-icon="clipboard-list" aria-hidden="true"></span>مشخصات آسانسور
   </button>
   <button type="button" class="el-tab" role="tab" data-tab="goods">
-    <span class="ic" data-icon="package" aria-hidden="true"></span>مشخصات کالا<span class="soon-dot" title="به‌زودی"></span>
+    <span class="ic" data-icon="package" aria-hidden="true"></span>مشخصات کالا
   </button>
   <button type="button" class="el-tab" role="tab" data-tab="obligations">
-    <span class="ic" data-icon="handshake" aria-hidden="true"></span>تعهدات<span class="soon-dot" title="به‌زودی"></span>
+    <span class="ic" data-icon="handshake" aria-hidden="true"></span>تعهدات
   </button>
   <button type="button" class="el-tab" role="tab" data-tab="stages">
-    <span class="ic" data-icon="workflow" aria-hidden="true"></span>مراحل پروژه<span class="soon-dot" title="به‌زودی"></span>
+    <span class="ic" data-icon="workflow" aria-hidden="true"></span>مراحل پروژه
   </button>
   <button type="button" class="el-tab" role="tab" data-tab="calc">
-    <span class="ic" data-icon="calculator" aria-hidden="true"></span>محاسبات استاندارد<span class="soon-dot" title="به‌زودی"></span>
+    <span class="ic" data-icon="calculator" aria-hidden="true"></span>محاسبات استاندارد
   </button>
 </div>
 
@@ -59,34 +59,25 @@
 </section>
 
 <section class="el-panel active" data-panel="specs">
-  <div id="elSpecsMount"></div>
+  <div id="elSpecsForm"></div>
+  <details class="tech-details" id="techDetails" open>
+    <summary>مشخصات فنی تفصیلی (مبنای محاسبات استاندارد)</summary>
+    <div class="tech-body">
+      <div id="elSpecsMount"></div>
+    </div>
+  </details>
 </section>
 
 <section class="el-panel" data-panel="goods">
-  <div class="soon-card">
-    <span class="soon-badge">به‌زودی</span>
-    <span class="ic" data-icon="package" aria-hidden="true"></span>
-    <h3>مشخصات کالا</h3>
-    <p>فهرست کالاها و تجهیزات این آسانسور (موتور و گیربکس، ریل، سیم‌بکسل، درب‌ها، تابلو فرمان و …) به‌همراه برند، مدل و تعداد در این تب ثبت خواهد شد. این بخش فعلاً خام است.</p>
-  </div>
+  <div id="elGoodsPanel"></div>
 </section>
 
 <section class="el-panel" data-panel="obligations">
-  <div class="soon-card">
-    <span class="soon-badge">به‌زودی</span>
-    <span class="ic" data-icon="handshake" aria-hidden="true"></span>
-    <h3>تعهدات</h3>
-    <p>تعهدات قراردادی، گارانتی، خدمات پس از فروش و مسئولیت‌های اجرایی این آسانسور در این تب ثبت می‌شود. این بخش فعلاً خام است.</p>
-  </div>
+  <div id="elCommitmentsPanel"></div>
 </section>
 
 <section class="el-panel" data-panel="stages">
-  <div class="soon-card">
-    <span class="soon-badge">به‌زودی</span>
-    <span class="ic" data-icon="workflow" aria-hidden="true"></span>
-    <h3>مراحل پروژه</h3>
-    <p>برای نمایش و پیگیری مراحل پروژه (نظیر بازدید، طراحی، ساخت، نصب و تحویل) ابتدا باید «الگوی مراحل» تعریف شود؛ پس از تعریف الگو، مراحل این آسانسور در همین تب نمایش داده می‌شود. این بخش فعلی خام است.</p>
-  </div>
+  <div id="elStagesPanel"></div>
 </section>
 
 <section class="el-panel" data-panel="calc">
@@ -141,6 +132,8 @@
   const hub = window.ProjectHub;
   if (!hub) return;
   const esc = hub.escapeHtml;
+  const fa = value => Number(value || 0).toLocaleString('fa-IR');
+  const OPT = hub.options;
   const elevator = hub.activeElevatorId ? hub.getElevator(hub.activeElevatorId) : null;
 
   document.getElementById('elBackBtn').addEventListener('click', () => hub.go('projects-elevators'));
@@ -163,21 +156,33 @@
     return;
   }
 
+  if (!elevator.inquiry) {
+    hub.saveElevatorData(elevator.id, el => { el.inquiry = hub.defaultInquiry(); });
+  }
+  const iq = elevator.inquiry;
   let specsMounted = false;
+  let suppressTabRender = false;
 
-  function infoRow(label, value, full) {
-    return `<div class="info-row${full ? ' full' : ''}"><span class="k">${label}</span><span class="v">${value ? esc(value) : '—'}</span></div>`;
+  function optPairs(pairs, value) {
+    return pairs.map(pair => `<option value="${esc(pair[0])}"${String(pair[0]) === String(value) ? ' selected' : ''}>${esc(pair[1])}</option>`).join('');
+  }
+  function saveInquiry() {
+    hub.saveElevatorData(elevator.id, el => { el.inquiry = iq; });
   }
 
+  // ===== سربرگ =====
   function renderHeader() {
     const project = hub.projectOfElevator(elevator.id);
     const contract = project ? hub.contractOfProject(project.id) : null;
     const summary = hub.summaryForElevator(elevator);
+    const capLabel = hub.labelOf(OPT.CAPACITY_MODES, iq.capacityMode);
     const chips = [
       elevator.code ? `<span class="chip"><span class="ic" data-icon="file-text" aria-hidden="true"></span>${esc(elevator.code)}</span>` : '',
       elevator.location ? `<span class="chip"><span class="ic" data-icon="building-2" aria-hidden="true"></span>${esc(elevator.location)}</span>` : '',
       project ? `<span class="chip gold"><span class="ic" data-icon="folders" aria-hidden="true"></span>پروژه: ${esc(project.name)}</span>` : '<span class="chip muted">بدون پروژه</span>',
       contract ? `<span class="chip gold"><span class="ic" data-icon="scroll-text" aria-hidden="true"></span>قرارداد: ${esc(contract.number || contract.title)}</span>` : '',
+      `<span class="chip">${fa(iq.stops)} توقف · ${fa(iq.units)} دستگاه</span>`,
+      `<span class="chip">${esc(capLabel)}${iq.capacityMode === 'manual' ? ' (' + fa(iq.persons) + ' نفر)' : ''}</span>`,
       summary.persons ? `<span class="chip">${esc(summary.persons)} نفر / ${esc(summary.q)} kg</span>` : '',
       `<span class="chip muted">آخرین ویرایش: ${hub.formatDate(elevator.updatedAt)}</span>`
     ].join('');
@@ -196,6 +201,7 @@
     if (pageSubtitle) pageSubtitle.textContent = 'تب‌های اطلاعاتی آسانسور';
   }
 
+  // ===== تب قرارداد =====
   function renderContractTab() {
     const box = document.getElementById('elContractInfo');
     const project = hub.projectOfElevator(elevator.id);
@@ -231,21 +237,24 @@
       return;
     }
     const projects = (contract.projectIds || []).map(id => hub.getProject(id)).filter(Boolean);
+    const rows = [
+      ['شماره قرارداد', contract.number],
+      ['عنوان قرارداد', contract.title],
+      ['کارفرما', contract.employer],
+      ['مشاور / ناظر', contract.consultant],
+      ['پیمانکار', contract.contractor],
+      ['محل اجرا', contract.location],
+      ['تاریخ شروع', contract.startDate ? hub.formatDate(contract.startDate) : ''],
+      ['تاریخ پایان', contract.endDate ? hub.formatDate(contract.endDate) : ''],
+      ['مدت قرارداد', contract.duration],
+      ['تعداد پروژه‌های قرارداد', fa(projects.length) + ' پروژه'],
+      ['توضیحات', contract.note, true]
+    ];
     box.innerHTML = `
       <div class="card">
         <h2 class="card-title"><span class="ic" data-icon="scroll-text" aria-hidden="true"></span>${esc(contract.title)}</h2>
         <div class="info-table">
-          ${infoRow('شماره قرارداد', contract.number)}
-          ${infoRow('عنوان قرارداد', contract.title)}
-          ${infoRow('کارفرما', contract.employer)}
-          ${infoRow('مشاور / ناظر', contract.consultant)}
-          ${infoRow('پیمانکار', contract.contractor)}
-          ${infoRow('محل اجرا', contract.location)}
-          ${infoRow('تاریخ شروع', contract.startDate ? hub.formatDate(contract.startDate) : '')}
-          ${infoRow('تاریخ پایان', contract.endDate ? hub.formatDate(contract.endDate) : '')}
-          ${infoRow('مدت قرارداد', contract.duration)}
-          ${infoRow('تعداد پروژه‌های قرارداد', projects.length.toLocaleString('fa-IR') + ' پروژه')}
-          ${infoRow('توضیحات', contract.note, true)}
+          ${rows.map(([k, v, full]) => `<div class="info-row${full ? ' full' : ''}"><span class="k">${k}</span><span class="v">${v ? esc(v) : '—'}</span></div>`).join('')}
         </div>
         <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn-ghost btn-sm" id="elGoContractsBtn">
@@ -256,6 +265,7 @@
     document.getElementById('elGoContractsBtn').addEventListener('click', () => hub.go('projects-contracts'));
   }
 
+  // ===== تب پروژه (قابل ویرایش — بر اساس فیلدهای استعلام) =====
   function renderProjectTab() {
     const box = document.getElementById('elProjectInfo');
     const project = hub.projectOfElevator(elevator.id);
@@ -275,47 +285,661 @@
       return;
     }
     const contract = hub.contractOfProject(project.id);
-    const siblings = (project.elevatorIds || []).map(id => hub.getElevator(id)).filter(Boolean);
     box.innerHTML = `
       <div class="card">
-        <h2 class="card-title"><span class="ic" data-icon="folders" aria-hidden="true"></span>${esc(project.name)}</h2>
-        <div class="info-table">
-          ${infoRow('نام پروژه', project.name)}
-          ${infoRow('کد پروژه', project.code)}
-          ${infoRow('کارفرما', project.client)}
-          ${infoRow('قرارداد مرتبط', contract ? contract.title : '')}
-          ${infoRow('آدرس / موقعیت', project.address)}
-          ${infoRow('تعداد آسانسورهای پروژه', siblings.length.toLocaleString('fa-IR'))}
-          ${infoRow('توضیحات', project.note, true)}
+        <h2 class="card-title"><span class="ic" data-icon="folders" aria-hidden="true"></span>مشخصات پروژه</h2>
+        <div class="form-grid">
+          <div class="form-field full">
+            <label for="pjName">نام پروژه <span class="required">*</span></label>
+            <input type="text" id="pjName" maxlength="100" value="${esc(project.name)}">
+          </div>
+          <div class="form-field">
+            <label for="pjClient">کارفرما</label>
+            <input type="text" id="pjClient" maxlength="100" value="${esc(project.client)}">
+          </div>
+          <div class="form-field">
+            <label for="pjUsage">کاربری پروژه</label>
+            <select id="pjUsage">${optPairs(OPT.PROJECT_USAGES, project.usage)}</select>
+          </div>
+          <div class="form-field">
+            <label for="pjCode">کد پروژه</label>
+            <input type="text" id="pjCode" maxlength="40" value="${esc(project.code)}">
+          </div>
+          <div class="form-field">
+            <label for="pjProvince">استان</label>
+            <select id="pjProvince">${OPT.PROVINCES.map(p => `<option value="${esc(p)}"${p === project.province ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select>
+          </div>
+          <div class="form-field">
+            <label for="pjCity">شهر</label>
+            <input type="text" id="pjCity" maxlength="60" value="${esc(project.city)}">
+          </div>
+          <div class="form-field full">
+            <label for="pjAddress">نشانی</label>
+            <input type="text" id="pjAddress" maxlength="200" value="${esc(project.address)}">
+          </div>
+          <div class="form-field full">
+            <label>نماینده کارفرما یا سرپرست کارگاه <span style="font-weight:500; color:var(--muted);">(اختیاری)</span></label>
+            <div id="pjReps"></div>
+            <div>
+              <button type="button" class="btn-ghost btn-sm" id="pjAddRep">
+                <span class="ic" data-icon="plus" aria-hidden="true"></span>افزودن نماینده
+              </button>
+            </div>
+          </div>
+          <div class="form-field full">
+            <label for="pjNote">توضیحات</label>
+            <textarea id="pjNote" maxlength="500">${esc(project.note)}</textarea>
+          </div>
         </div>
-        <div class="meta" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:12px;">
-          ${siblings.map(el => `<button type="button" class="chip" data-sibling="${el.id}">${esc(el.name)}</button>`).join('')}
+        <div class="hub-toolbar" style="margin:14px 0 0;">
+          <div class="actions">
+            <button type="button" class="btn-gold btn-sm" id="pjSave">
+              <span class="ic" data-icon="check" aria-hidden="true"></span>ذخیره مشخصات پروژه
+            </button>
+            <button type="button" class="btn-ghost btn-sm" id="pjGo">
+              <span class="ic" data-icon="external-link" aria-hidden="true"></span>مشاهده در پروژه‌ها
+            </button>
+          </div>
+          <span class="save-status" id="pjStatus" aria-live="polite"></span>
         </div>
-        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn-ghost btn-sm" id="elGoProjectsBtn">
-            <span class="ic" data-icon="external-link" aria-hidden="true"></span>مشاهده در پروژه‌ها
-          </button>
-        </div>
+        <p class="form-hint" style="margin-top:8px;">قرارداد مرتبط: ${contract ? esc(contract.title) : '— (هنوز قراردادی ثبت نشده)'} · تعداد آسانسورهای پروژه: ${fa((project.elevatorIds || []).length)}</p>
       </div>`;
-    document.getElementById('elGoProjectsBtn').addEventListener('click', () => hub.go('projects-projects'));
-    box.querySelectorAll('[data-sibling]').forEach(btn => {
-      btn.addEventListener('click', () => hub.openElevator(btn.dataset.sibling));
+
+    const repsBox = document.getElementById('pjReps');
+    const renderReps = () => {
+      const list = project.representatives || [];
+      repsBox.innerHTML = list.length
+        ? list.map((rep, idx) => `
+          <div class="rep-row" data-idx="${idx}">
+            <input type="text" data-rep="name" placeholder="نام و نام خانوادگی" maxlength="80" value="${esc(rep.name)}">
+            <input type="text" data-rep="role" placeholder="سمت (مثلاً سرپرست کارگاه)" maxlength="60" value="${esc(rep.role)}">
+            <input type="text" data-rep="phone" placeholder="تلفن تماس" maxlength="30" value="${esc(rep.phone)}" dir="ltr">
+            <button type="button" class="icon-btn-sm" data-rep-remove aria-label="حذف نماینده"><span class="ic" data-icon="trash-2" aria-hidden="true"></span></button>
+          </div>`).join('')
+        : '<p class="form-hint">نماینده‌ای اضافه نشده است.</p>';
+    };
+    renderReps();
+
+    document.getElementById('pjAddRep').addEventListener('click', () => {
+      project.representatives = project.representatives || [];
+      project.representatives.push({ name: '', role: '', phone: '' });
+      renderReps();
+    });
+    repsBox.addEventListener('input', event => {
+      const row = event.target.closest('.rep-row');
+      const field = event.target.dataset.rep;
+      if (!row || !field) return;
+      const idx = Number(row.dataset.idx);
+      if (!project.representatives[idx]) return;
+      project.representatives[idx][field] = event.target.value;
+    });
+    repsBox.addEventListener('click', event => {
+      const removeBtn = event.target.closest('[data-rep-remove]');
+      if (!removeBtn) return;
+      const idx = Number(removeBtn.closest('.rep-row').dataset.idx);
+      project.representatives.splice(idx, 1);
+      renderReps();
+    });
+    document.getElementById('pjGo').addEventListener('click', () => hub.go('projects-projects'));
+    document.getElementById('pjSave').addEventListener('click', () => {
+      const statusEl = document.getElementById('pjStatus');
+      const name = document.getElementById('pjName').value.trim();
+      if (!name) {
+        statusEl.style.color = 'var(--error-text)';
+        statusEl.textContent = 'نام پروژه را وارد کنید.';
+        document.getElementById('pjName').focus();
+        return;
+      }
+      suppressTabRender = true;
+      hub.updateProject(project.id, {
+        name: name,
+        client: document.getElementById('pjClient').value.trim(),
+        usage: document.getElementById('pjUsage').value,
+        code: document.getElementById('pjCode').value.trim(),
+        province: document.getElementById('pjProvince').value,
+        city: document.getElementById('pjCity').value.trim(),
+        address: document.getElementById('pjAddress').value.trim(),
+        note: document.getElementById('pjNote').value.trim(),
+        representatives: (project.representatives || []).slice()
+      });
+      suppressTabRender = false;
+      renderHeader();
+      statusEl.style.color = '';
+      statusEl.textContent = 'مشخصات پروژه ذخیره شد.';
     });
   }
 
+  // ===== تب مشخصات آسانسور (فرم استعلام) =====
+  function computeInquiry() {
+    const dirs = OPT.DOOR_DIRECTIONS.map(pair => pair[0]);
+    const floors = iq.rows.filter(row => row.index > 0);
+    const entrances = dirs.filter(dir => floors.some(row => row[dir])).length;
+    const doors = floors.reduce((sum, row) => sum + dirs.filter(dir => row[dir]).length, 0);
+    const travel = floors.filter(row => row.index < iq.stops).reduce((sum, row) => sum + (Number(row.height) || 0), 0) / 100;
+    const pit = iq.rows.find(row => row.index === 0)?.height;
+    const overhead = iq.rows.find(row => row.index === iq.stops)?.height;
+    return { entrances: entrances, doors: doors, travel: travel, pit: pit, overhead: overhead };
+  }
+
+  function renderStopsTable() {
+    const table = document.getElementById('iqStopsTable');
+    if (!table) return;
+    const dirs = OPT.DOOR_DIRECTIONS;
+    const head = `
+      <thead>
+        <tr>
+          <th scope="col">طبقه</th>
+          <th scope="col">شاخص طبقه</th>
+          <th scope="col">فاصله / ارتفاع (cm)</th>
+          ${dirs.map(pair => `<th scope="col">${esc(pair[1])}</th>`).join('')}
+        </tr>
+      </thead>`;
+    const rowsHtml = iq.rows.slice().sort((a, b) => b.index - a.index).map(row => {
+      const isPit = row.index === 0;
+      const isTop = row.index === iq.stops;
+      const title = isPit ? 'چاهک (PIT)' : `طبقه ${fa(row.index)}${isTop ? ' (اورهد)' : ''}`;
+      return `
+        <tr data-index="${row.index}">
+          <th scope="row">${title}</th>
+          <td>${isPit ? '—' : `<input type="text" data-row-field="label" maxlength="24" value="${esc(row.label)}" aria-label="شاخص طبقه ${row.index}">`}</td>
+          <td><input type="number" data-row-field="height" min="0" step="1" value="${row.height === null || row.height === undefined ? '' : row.height}" aria-label="فاصله یا ارتفاع ${title}"></td>
+          ${dirs.map(pair => `
+            <td><input type="checkbox" data-row-field="${pair[0]}" ${row[pair[0]] ? 'checked' : ''} ${isPit ? 'disabled' : ''} aria-label="${pair[1]} ${title}"></td>`).join('')}
+        </tr>`;
+    }).join('');
+    table.innerHTML = head + `<tbody>${rowsHtml}</tbody>`;
+  }
+
+  function renderComputed() {
+    const list = document.getElementById('iqComputed');
+    const alertEl = document.getElementById('iqStopsAlert');
+    if (!list) return;
+    const c = computeInquiry();
+    const items = [
+      ['تعداد ورودی کابین', fa(c.entrances)],
+      ['تعداد درب طبقات', fa(c.doors)],
+      ['کورس حرکت', fa(Math.round(c.travel * 10) / 10) + ' متر'],
+      ['ارتفاع پیت', c.pit === '' || c.pit === null || c.pit === undefined ? '—' : fa(c.pit) + ' سانتی‌متر'],
+      ['ارتفاع اورهد', c.overhead === '' || c.overhead === null || c.overhead === undefined ? '—' : fa(c.overhead) + ' سانتی‌متر']
+    ];
+    list.innerHTML = items.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+    if (alertEl) alertEl.hidden = c.entrances <= 3;
+  }
+
+  function renderInstallStages() {
+    const box = document.getElementById('iqInstallStages');
+    if (!box) return;
+    box.innerHTML = OPT.INSTALL_STAGES.map(([key, label]) => `
+      <label class="inline-check">
+        <input type="checkbox" data-install-stage="${key}" ${iq.stages[key] ? 'checked' : ''}>${esc(label)}
+      </label>`).join('');
+  }
+
+  function syncConditionalFields() {
+    const personsField = document.getElementById('iqPersonsField');
+    const speedField = document.getElementById('iqSpeedField');
+    if (personsField) personsField.hidden = iq.capacityMode !== 'manual';
+    if (speedField) speedField.hidden = iq.speedMode === 'recommended';
+  }
+
+  function renderInquiryForm() {
+    const box = document.getElementById('elSpecsForm');
+    box.innerHTML = `
+      <div class="card inquiry-section">
+        <h2 class="card-title"><span class="ic" data-icon="clipboard-list" aria-hidden="true"></span>مشخصات آسانسور — فرم استعلام</h2>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="iqUnits">تعداد دستگاه مشابه</label>
+            <input type="number" id="iqUnits" min="1" max="99" step="1" value="${iq.units}">
+          </div>
+          <div class="form-field">
+            <label for="iqStops">تعداد توقف</label>
+            <input type="number" id="iqStops" min="2" max="50" step="1" value="${iq.stops}">
+          </div>
+          <div class="form-field">
+            <label for="iqWidth">عرض مفید چاله (سانتی‌متر)</label>
+            <input type="number" id="iqWidth" min="60" max="600" step="1" value="${iq.width}">
+          </div>
+          <div class="form-field">
+            <label for="iqDepth">عمق مفید چاله (سانتی‌متر)</label>
+            <input type="number" id="iqDepth" min="60" max="600" step="1" value="${iq.depth}">
+          </div>
+          <div class="form-field">
+            <label for="iqTypeMode">نوع آسانسور</label>
+            <select id="iqTypeMode">
+              <option value="package"${iq.typeMode === 'package' ? ' selected' : ''}>پکیج</option>
+              <option value="custom"${iq.typeMode === 'custom' ? ' selected' : ''}>ترکیبی</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="iqSystemType">نوع سیستم</label>
+            <select id="iqSystemType">${optPairs(OPT.SYSTEM_TYPES, iq.systemType)}</select>
+          </div>
+          <div class="form-field">
+            <label for="iqLandingDoor">نوع درب طبقات</label>
+            <select id="iqLandingDoor">${optPairs(OPT.LANDING_DOOR_TYPES, iq.landingDoor)}</select>
+          </div>
+          <div class="form-field">
+            <label for="iqSuspension">سیستم تعلیق</label>
+            <select id="iqSuspension">${OPT.SUSPENSIONS.map(pair => `<option value="${pair[0]}"${Number(iq.suspension) === Number(pair[0]) ? ' selected' : ''}>${esc(pair[1])}</option>`).join('')}</select>
+          </div>
+          <div class="form-field">
+            <label for="iqCapacityMode">ظرفیت آسانسور</label>
+            <select id="iqCapacityMode">${optPairs(OPT.CAPACITY_MODES, iq.capacityMode)}</select>
+            <small class="form-hint">اگر هنوز مشخص نیست، «پیشنهادی» را انتخاب کنید.</small>
+          </div>
+          <div class="form-field" id="iqPersonsField" hidden>
+            <label for="iqPersons">ظرفیت انتخابی (نفر)</label>
+            <input type="number" id="iqPersons" min="1" max="50" step="1" value="${iq.persons}">
+          </div>
+          <div class="form-field">
+            <label for="iqSpeedMode">سرعت آسانسور</label>
+            <select id="iqSpeedMode">
+              <option value="recommended"${iq.speedMode === 'recommended' ? ' selected' : ''}>پیشنهادی</option>
+              <option value="manual"${iq.speedMode === 'manual' ? ' selected' : ''}>انتخابی</option>
+            </select>
+          </div>
+          <div class="form-field" id="iqSpeedField" hidden>
+            <label for="iqSpeed">سرعت انتخابی (متر بر ثانیه)</label>
+            <select id="iqSpeed">${OPT.SPEED_OPTIONS.map(v => `<option value="${v}"${Number(iq.speed) === v ? ' selected' : ''}>${v}</option>`).join('')}</select>
+          </div>
+          <div class="form-field full">
+            <div class="check-list">
+              <label class="inline-check"><input type="checkbox" id="iqKaraSling" ${iq.karaSling ? 'checked' : ''}>سیستم کاراسلینگ دار (ریل معکوس)</label>
+              <label class="inline-check"><input type="checkbox" id="iqCwtSafetyGear" ${iq.cwtSafetyGear ? 'checked' : ''}>کادر وزنه پاراشوت دار (چاه معلق)</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card inquiry-section">
+        <h2 class="card-title"><span class="ic" data-icon="ruler" aria-hidden="true"></span>جدول توقف‌ها و ابعاد چاه</h2>
+        <div class="stops-toolbar">
+          <div class="form-field">
+            <label for="iqEqual">فاصله یکسان طبقات (سانتی‌متر)</label>
+            <div class="inline-input">
+              <input type="number" id="iqEqual" min="200" max="600" step="1" value="315">
+              <button type="button" class="btn-ghost btn-sm" id="iqEqualApply">اعمال</button>
+            </div>
+          </div>
+          <small class="form-hint" style="flex:1 1 260px;">ارتفاع اورهد در ردیف بالاترین توقف و ارتفاع چاهک در ردیف چاهک وارد می‌شود؛ سایر ردیف‌ها فاصلهٔ بین کف طبقات به سانتی‌متر هستند.</small>
+        </div>
+        <div class="data-table-wrap">
+          <table class="data-table" id="iqStopsTable"></table>
+        </div>
+        <p class="form-hint" id="iqStopsAlert" hidden style="color: var(--error-text); font-weight:700; margin-top:8px;">هر آسانسور حداکثر سه جهت بازشو می‌تواند داشته باشد.</p>
+        <div class="computed-panel">
+          <h4>محاسبه‌شده از جدول توقف‌ها</h4>
+          <dl class="computed-list" id="iqComputed"></dl>
+        </div>
+        <div class="form-field" style="margin-top:12px;">
+          <label>مراحل نصب مشمول استعلام</label>
+          <div class="check-list" id="iqInstallStages"></div>
+        </div>
+      </div>`;
+
+    renderStopsTable();
+    renderComputed();
+    renderInstallStages();
+    syncConditionalFields();
+
+    const bindNumber = (id, key, min, max) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('change', () => {
+        let value = Number(el.value);
+        if (!Number.isFinite(value)) value = iq[key];
+        if (min !== undefined) value = Math.max(min, value);
+        if (max !== undefined) value = Math.min(max, value);
+        el.value = value;
+        iq[key] = value;
+        saveInquiry();
+        renderComputed();
+        renderHeader();
+      });
+    };
+    bindNumber('iqUnits', 'units', 1, 99);
+    bindNumber('iqWidth', 'width', 60, 600);
+    bindNumber('iqDepth', 'depth', 60, 600);
+    bindNumber('iqPersons', 'persons', 1, 50);
+
+    const stopsEl = document.getElementById('iqStops');
+    stopsEl.addEventListener('change', () => {
+      let stops = Math.round(Number(stopsEl.value));
+      if (!Number.isFinite(stops)) stops = iq.stops;
+      stops = Math.max(2, Math.min(50, stops));
+      iq.stops = stops;
+      iq.rows = hub.buildInquiryRows(stops, iq.rows);
+      saveInquiry();
+      renderInquiryForm();
+      renderHeader();
+    });
+
+    [['iqTypeMode', 'typeMode'], ['iqSystemType', 'systemType'], ['iqLandingDoor', 'landingDoor'], ['iqSuspension', 'suspension'], ['iqSpeed', 'speed']].forEach(([id, key]) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('change', () => {
+        iq[key] = key === 'suspension' ? Number(el.value) : (key === 'speed' ? Number(el.value) : el.value);
+        saveInquiry();
+        renderHeader();
+      });
+    });
+
+    const capEl = document.getElementById('iqCapacityMode');
+    capEl.addEventListener('change', () => {
+      iq.capacityMode = capEl.value;
+      syncConditionalFields();
+      saveInquiry();
+      renderHeader();
+    });
+    const speedModeEl = document.getElementById('iqSpeedMode');
+    speedModeEl.addEventListener('change', () => {
+      iq.speedMode = speedModeEl.value;
+      syncConditionalFields();
+      saveInquiry();
+    });
+    document.getElementById('iqKaraSling').addEventListener('change', event => {
+      iq.karaSling = event.target.checked;
+      saveInquiry();
+    });
+    document.getElementById('iqCwtSafetyGear').addEventListener('change', event => {
+      iq.cwtSafetyGear = event.target.checked;
+      saveInquiry();
+    });
+
+    const equalApply = document.getElementById('iqEqualApply');
+    equalApply.addEventListener('click', () => {
+      const value = Number(document.getElementById('iqEqual').value);
+      if (!Number.isFinite(value) || value <= 0) return;
+      iq.rows.forEach(row => {
+        if (row.index > 0 && row.index < iq.stops) row.height = value;
+      });
+      saveInquiry();
+      renderStopsTable();
+      renderComputed();
+    });
+
+    const table = document.getElementById('iqStopsTable');
+    table.addEventListener('input', event => {
+      const input = event.target.closest('[data-row-field]');
+      if (!input) return;
+      const tr = input.closest('tr');
+      const row = iq.rows.find(item => item.index === Number(tr.dataset.index));
+      if (!row) return;
+      const field = input.dataset.rowField;
+      if (field === 'height') {
+        row.height = input.value === '' ? '' : Math.max(0, Number(input.value));
+        renderComputed();
+      } else if (field === 'label') {
+        row.label = input.value;
+      } else {
+        row[field] = input.checked;
+        renderComputed();
+      }
+      saveInquiry();
+    });
+    table.addEventListener('change', event => {
+      const input = event.target.closest('[data-row-field]');
+      if (!input) return;
+      const tr = input.closest('tr');
+      const row = iq.rows.find(item => item.index === Number(tr.dataset.index));
+      if (!row) return;
+      if (input.dataset.rowField === 'height') {
+        renderComputed();
+      }
+      saveInquiry();
+    });
+
+    document.getElementById('iqInstallStages').addEventListener('change', event => {
+      const input = event.target.closest('[data-install-stage]');
+      if (!input) return;
+      iq.stages[input.dataset.installStage] = input.checked;
+      saveInquiry();
+      renderStagesTab();
+    });
+  }
+
+  // ===== تب مشخصات کالا =====
+  function renderGoodsTab() {
+    const box = document.getElementById('elGoodsPanel');
+    const goods = elevator.goods || [];
+    const rows = goods.map((item, idx) => `
+      <tr data-idx="${idx}">
+        <td>${fa(idx + 1)}</td>
+        <td><select data-goods-field="category">${OPT.GOODS_CATEGORIES.map(cat => `<option value="${esc(cat)}"${cat === item.category ? ' selected' : ''}>${esc(cat)}</option>`).join('')}</select></td>
+        <td class="txt-start"><input type="text" data-goods-field="title" maxlength="120" value="${esc(item.title)}" aria-label="شرح کالا"></td>
+        <td><input type="text" data-goods-field="brand" maxlength="60" value="${esc(item.brand)}" aria-label="برند / مدل"></td>
+        <td><input type="number" data-goods-field="qty" min="1" step="1" value="${esc(item.qty)}" aria-label="تعداد"></td>
+        <td class="txt-start"><input type="text" data-goods-field="note" maxlength="120" value="${esc(item.note)}" aria-label="توضیح"></td>
+        <td class="act"><button type="button" class="icon-btn-sm" data-goods-remove aria-label="حذف کالا"><span class="ic" data-icon="trash-2" aria-hidden="true"></span></button></td>
+      </tr>`).join('');
+    box.innerHTML = `
+      <div class="card">
+        <h2 class="card-title"><span class="ic" data-icon="package" aria-hidden="true"></span>مشخصات کالا</h2>
+        <p class="form-hint" style="margin-bottom:10px;">فهرست کالاها و تجهیزات این آسانسور را ثبت کنید؛ دسته‌بندی‌ها مطابق گروه‌های اصلی تجهیزات آسانسور است.</p>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">ردیف</th>
+                <th scope="col">دسته‌بندی</th>
+                <th scope="col">شرح کالا</th>
+                <th scope="col">برند / مدل</th>
+                <th scope="col">تعداد</th>
+                <th scope="col">توضیح</th>
+                <th scope="col"></th>
+              </tr>
+            </thead>
+            <tbody>${rows || '<tr><td colspan="7" style="padding:18px; color:var(--muted);">هنوز کالایی ثبت نشده است.</td></tr>'}</tbody>
+          </table>
+        </div>
+        <div class="hub-toolbar" style="margin:12px 0 0;">
+          <div class="actions">
+            <button type="button" class="btn-ghost btn-sm" id="goodsAdd">
+              <span class="ic" data-icon="plus" aria-hidden="true"></span>افزودن کالا
+            </button>
+          </div>
+        </div>
+      </div>`;
+
+    document.getElementById('goodsAdd').addEventListener('click', () => {
+      elevator.goods = elevator.goods || [];
+      elevator.goods.push({ id: 'gd_' + Date.now().toString(36), category: OPT.GOODS_CATEGORIES[0], title: '', brand: '', qty: 1, note: '' });
+      saveInquiry();
+      renderGoodsTab();
+    });
+    box.addEventListener('input', event => {
+      const field = event.target.dataset.goodsField;
+      if (!field) return;
+      const idx = Number(event.target.closest('tr').dataset.idx);
+      const item = (elevator.goods || [])[idx];
+      if (!item) return;
+      item[field] = field === 'qty' ? Math.max(1, Number(event.target.value) || 1) : event.target.value;
+      saveInquiry();
+    });
+    box.addEventListener('change', event => {
+      const field = event.target.dataset.goodsField;
+      if (!field) return;
+      const idx = Number(event.target.closest('tr').dataset.idx);
+      const item = (elevator.goods || [])[idx];
+      if (!item) return;
+      item[field] = field === 'qty' ? Math.max(1, Number(event.target.value) || 1) : event.target.value;
+      saveInquiry();
+    });
+    box.addEventListener('click', event => {
+      const removeBtn = event.target.closest('[data-goods-remove]');
+      if (!removeBtn) return;
+      const idx = Number(removeBtn.closest('tr').dataset.idx);
+      elevator.goods.splice(idx, 1);
+      saveInquiry();
+      renderGoodsTab();
+    });
+  }
+
+  // ===== تب تعهدات =====
+  function commitStageLabel(key) {
+    if (key === 'any') return 'وابسته به مرحله نیست';
+    return hub.labelOf(OPT.PROJECT_STAGES, key);
+  }
+
+  function renderCommitmentsTab() {
+    const box = document.getElementById('elCommitmentsPanel');
+    const list = elevator.commitments || [];
+    const rows = list.map((item, idx) => `
+      <div class="commit-row" data-idx="${idx}">
+        ${item.template
+          ? `<span class="commit-title">${esc(item.title)}</span>`
+          : `<input type="text" class="commit-title" data-commit-title maxlength="150" value="${esc(item.title)}" aria-label="عنوان تعهد">`}
+        <button type="button" class="chip ${item.side === 'buyer' ? 'side-buyer' : 'side-seller'}" data-commit-side>
+          ${item.side === 'buyer' ? 'تعهد کارفرما' : 'تعهد پیمانکار'}
+        </button>
+        <select data-commit-stage aria-label="مرحله مرتبط">
+          <option value="any"${item.stage === 'any' ? ' selected' : ''}>وابسته به مرحله نیست</option>
+          ${OPT.PROJECT_STAGES.map(([key, label]) => `<option value="${key}"${item.stage === key ? ' selected' : ''}>${esc(label)}</option>`).join('')}
+        </select>
+        ${item.template
+          ? `<span class="chip muted" title="تعهد الگو — قابل حذف نیست">الگو</span>`
+          : `<button type="button" class="icon-btn-sm" data-commit-remove aria-label="حذف تعهد"><span class="ic" data-icon="trash-2" aria-hidden="true"></span></button>`}
+      </div>`).join('');
+    box.innerHTML = `
+      <div class="card">
+        <h2 class="card-title"><span class="ic" data-icon="handshake" aria-hidden="true"></span>تعهدات کارفرما و پیمانکار</h2>
+        <p class="form-hint" style="margin-bottom:10px;">تعهدات الگو را می‌توانید به کارفرما یا پیمانکار منتقل کنید؛ تعهدات سفارشی قابل ویرایش و حذف هستند.</p>
+        ${rows || '<div class="hub-empty">تعهدی ثبت نشده است.</div>'}
+        <div class="hub-toolbar" style="margin:12px 0 0;">
+          <div class="actions" style="width:100%;">
+            <input type="text" id="commitNewTitle" placeholder="عنوان تعهد جدید" maxlength="150" style="flex:1 1 240px; padding:9px 11px; border:1.5px solid var(--gray-border); border-radius:10px; font-family:inherit; font-size:13px; color:var(--navy);" aria-label="عنوان تعهد جدید">
+            <select id="commitNewSide" aria-label="طرف تعهد" style="padding:9px 10px; border:1.5px solid var(--gray-border); border-radius:10px; font-family:inherit; font-size:12.5px; color:var(--navy);">
+              <option value="buyer">تعهد کارفرما</option>
+              <option value="seller">تعهد پیمانکار</option>
+            </select>
+            <button type="button" class="btn-gold btn-sm" id="commitAdd">
+              <span class="ic" data-icon="plus" aria-hidden="true"></span>افزودن
+            </button>
+          </div>
+        </div>
+      </div>`;
+
+    box.querySelectorAll('[data-commit-side]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.closest('.commit-row').dataset.idx);
+        const item = elevator.commitments[idx];
+        item.side = item.side === 'buyer' ? 'seller' : 'buyer';
+        saveInquiry();
+        renderCommitmentsTab();
+      });
+    });
+    box.querySelectorAll('[data-commit-stage]').forEach(sel => {
+      sel.addEventListener('change', () => {
+        const idx = Number(sel.closest('.commit-row').dataset.idx);
+        elevator.commitments[idx].stage = sel.value;
+        saveInquiry();
+      });
+    });
+    box.querySelectorAll('[data-commit-title]').forEach(input => {
+      input.addEventListener('input', () => {
+        const idx = Number(input.closest('.commit-row').dataset.idx);
+        elevator.commitments[idx].title = input.value;
+        saveInquiry();
+      });
+    });
+    box.querySelectorAll('[data-commit-remove]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.closest('.commit-row').dataset.idx);
+        elevator.commitments.splice(idx, 1);
+        saveInquiry();
+        renderCommitmentsTab();
+      });
+    });
+    document.getElementById('commitAdd').addEventListener('click', () => {
+      const titleEl = document.getElementById('commitNewTitle');
+      const title = titleEl.value.trim();
+      if (!title) { titleEl.focus(); return; }
+      elevator.commitments = elevator.commitments || [];
+      elevator.commitments.push({ id: 'cm_' + Date.now().toString(36), title: title, side: document.getElementById('commitNewSide').value, stage: 'any', template: false });
+      saveInquiry();
+      renderCommitmentsTab();
+    });
+  }
+
+  // ===== تب مراحل پروژه =====
+  function renderStagesTab() {
+    const box = document.getElementById('elStagesPanel');
+    const stages = elevator.projectStages || {};
+    const doneCount = OPT.PROJECT_STAGES.filter(([key]) => (stages[key] || {}).status === 'done').length;
+    const percent = Math.round(doneCount / OPT.PROJECT_STAGES.length * 100);
+    const rows = OPT.PROJECT_STAGES.map(([key, label]) => {
+      const stage = stages[key] || { status: 'todo', note: '' };
+      return `
+        <tr data-stage="${key}">
+          <th scope="row">${esc(label)}</th>
+          <td>
+            <select data-stage-status aria-label="وضعیت ${esc(label)}">
+              ${optPairs(OPT.STAGE_STATUS, stage.status)}
+            </select>
+          </td>
+          <td class="txt-start"><input type="text" data-stage-note maxlength="140" value="${esc(stage.note)}" placeholder="توضیح کوتاه (اختیاری)" aria-label="توضیح ${esc(label)}"></td>
+        </tr>`;
+    }).join('');
+    box.innerHTML = `
+      <div class="card">
+        <h2 class="card-title"><span class="ic" data-icon="workflow" aria-hidden="true"></span>مراحل پروژه</h2>
+        <p class="form-hint">الگوی مراحل بر اساس مراحل متداول پروژهٔ آسانسور: برداشت و طراحی، آهن‌کشی، ریل‌گذاری، نصب درب، مکانیکال، راه‌اندازی و استاندارد.</p>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px;">
+          <span style="font-size:12px; font-weight:700; color:var(--navy);">پیشرفت پروژه</span>
+          <span class="chip">${fa(doneCount)} از ${fa(OPT.PROJECT_STAGES.length)} مرحله · ${fa(percent)}٪</span>
+        </div>
+        <div class="progress-line"><span style="width:${percent}%"></span></div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col" class="txt-start">مرحله</th>
+                <th scope="col">وضعیت</th>
+                <th scope="col" class="txt-start">توضیح</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </div>`;
+    box.querySelectorAll('[data-stage-status]').forEach(sel => {
+      sel.addEventListener('change', () => {
+        const key = sel.closest('tr').dataset.stage;
+        elevator.projectStages = elevator.projectStages || {};
+        elevator.projectStages[key] = Object.assign({ status: 'todo', note: '' }, elevator.projectStages[key], { status: sel.value });
+        saveInquiry();
+        renderStagesTab();
+      });
+    });
+    box.querySelectorAll('[data-stage-note]').forEach(input => {
+      input.addEventListener('input', () => {
+        const key = input.closest('tr').dataset.stage;
+        elevator.projectStages = elevator.projectStages || {};
+        elevator.projectStages[key] = Object.assign({ status: 'todo', note: '' }, elevator.projectStages[key], { note: input.value });
+        saveInquiry();
+      });
+    });
+  }
+
+  // ===== فرم فنی تفصیلی (مبنای محاسبات) =====
   async function ensureSpecsMounted() {
     if (specsMounted) return;
+    const details = document.getElementById('techDetails');
+    if (details && !details.open) return;
     const mount = document.getElementById('elSpecsMount');
-    mount.innerHTML = '<div class="loader"><div class="spinner"></div><div style="font-size:13px; color:#6B7280;">در حال بارگذاری فرم مشخصات آسانسور...</div></div>';
+    mount.innerHTML = '<div class="loader"><div class="spinner"></div><div style="font-size:13px; color:#6B7280;">در حال بارگذاری فرم مشخصات فنی...</div></div>';
     try {
       const ok = await hub.runSilentlyAsync(() => window.mountFragment(mount, 'pages/project-specs.html'));
       if (ok !== false) specsMounted = true;
     } catch (err) {
       console.error(err);
-      mount.innerHTML = '<div class="hub-empty">بارگذاری فرم مشخصات آسانسور ممکن نشد.</div>';
+      mount.innerHTML = '<div class="hub-empty">بارگذاری فرم مشخصات فنی ممکن نشد.</div>';
     }
   }
+  document.getElementById('techDetails').addEventListener('toggle', () => { ensureSpecsMounted(); });
 
+  // ===== تعویض تب =====
   const tabs = Array.from(document.querySelectorAll('.el-tab'));
   function activateTab(name) {
     tabs.forEach(tab => {
@@ -329,6 +953,9 @@
     if (name === 'specs') ensureSpecsMounted();
     else if (name === 'contract') renderContractTab();
     else if (name === 'project') renderProjectTab();
+    else if (name === 'goods') renderGoodsTab();
+    else if (name === 'obligations') renderCommitmentsTab();
+    else if (name === 'stages') renderStagesTab();
   }
   tabs.forEach(tab => tab.addEventListener('click', () => activateTab(tab.dataset.tab)));
 
@@ -379,12 +1006,13 @@
 
   hub.subscribe(() => {
     renderHeader();
-    const activeTab = document.querySelector('.el-panel.active');
-    if (activeTab && activeTab.dataset.panel === 'contract') renderContractTab();
-    if (activeTab && activeTab.dataset.panel === 'project') renderProjectTab();
+    if (suppressTabRender) return;
+    const activePanel = document.querySelector('.el-panel.active');
+    if (activePanel && activePanel.dataset.panel === 'contract') renderContractTab();
   });
 
   renderHeader();
+  renderInquiryForm();
   activateTab('specs');
 </script>
 

@@ -48,12 +48,24 @@
         <input type="text" id="projectCode" placeholder="مثلاً PRJ-1403-01" maxlength="40" autocomplete="off">
       </div>
       <div class="form-field">
+        <label for="projectUsage">کاربری پروژه</label>
+        <select id="projectUsage"></select>
+      </div>
+      <div class="form-field">
         <label for="projectClient">کارفرما</label>
         <input type="text" id="projectClient" placeholder="نام کارفرما / مالک" maxlength="100" autocomplete="off">
       </div>
+      <div class="form-field">
+        <label for="projectProvince">استان</label>
+        <select id="projectProvince"></select>
+      </div>
+      <div class="form-field">
+        <label for="projectCity">شهر</label>
+        <input type="text" id="projectCity" placeholder="نام شهر" maxlength="60" autocomplete="off">
+      </div>
       <div class="form-field full">
-        <label for="projectAddress">آدرس / موقعیت پروژه</label>
-        <input type="text" id="projectAddress" placeholder="شهر، خیابان و شماره" maxlength="200" autocomplete="off">
+        <label for="projectAddress">نشانی</label>
+        <input type="text" id="projectAddress" placeholder="خیابان، کوچه و پلاک" maxlength="200" autocomplete="off">
       </div>
       <div class="form-field full">
         <label for="projectNote">توضیحات</label>
@@ -91,6 +103,11 @@
   const picker = document.getElementById('projectElevatorPicker');
   const hintEl = document.getElementById('projectElevatorHint');
 
+  document.getElementById('projectUsage').innerHTML = hub.options.PROJECT_USAGES
+    .map(pair => `<option value="${esc(pair[0])}">${esc(pair[1])}</option>`).join('');
+  document.getElementById('projectProvince').innerHTML = hub.options.PROVINCES
+    .map(name => `<option value="${esc(name)}">${esc(name)}</option>`).join('');
+
   function render() {
     const projects = hub.data.projects.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     countEl.textContent = projects.length ? projects.length.toLocaleString('fa-IR') + ' پروژه' : 'بدون پروژه';
@@ -118,10 +135,12 @@
           </h3>
           <div class="meta">
             <span class="chip">${elevators.length.toLocaleString('fa-IR')} آسانسور</span>
+            <span class="chip muted">${esc(hub.labelOf(hub.options.PROJECT_USAGES, project.usage))}</span>
             ${contract
               ? `<span class="chip gold"><span class="ic" data-icon="scroll-text" aria-hidden="true"></span>قرارداد: ${esc(contract.title)}</span>`
               : `<span class="chip muted">بدون قرارداد</span>`}
             ${project.client ? `<span class="chip muted">کارفرما: ${esc(project.client)}</span>` : ''}
+            ${project.city ? `<span class="chip muted">${esc(project.province)} · ${esc(project.city)}</span>` : ''}
           </div>
           ${project.address ? `<p class="desc">${esc(project.address)}</p>` : ''}
           <div class="meta">${chips || '<span class="chip muted">بدون آسانسور</span>'}</div>
@@ -161,6 +180,9 @@
     document.getElementById('projectName').value = project ? project.name : '';
     document.getElementById('projectCode').value = project ? project.code : '';
     document.getElementById('projectClient').value = project ? project.client : '';
+    document.getElementById('projectUsage').value = project ? project.usage : 'residential';
+    document.getElementById('projectProvince').value = project ? project.province : 'تهران';
+    document.getElementById('projectCity').value = project ? project.city : '';
     document.getElementById('projectAddress').value = project ? project.address : '';
     document.getElementById('projectNote').value = project ? project.note : '';
     buildPicker(project ? (project.elevatorIds || []) : [], preselect);
@@ -200,6 +222,9 @@
       name: name,
       code: document.getElementById('projectCode').value.trim(),
       client: document.getElementById('projectClient').value.trim(),
+      usage: document.getElementById('projectUsage').value,
+      province: document.getElementById('projectProvince').value,
+      city: document.getElementById('projectCity').value.trim(),
       address: document.getElementById('projectAddress').value.trim(),
       note: document.getElementById('projectNote').value.trim(),
       elevatorIds: elevatorIds
