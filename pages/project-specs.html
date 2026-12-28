@@ -207,6 +207,7 @@
     border-radius: 16px;
     padding: 12px 18px;
     margin-top: 18px;
+    margin-bottom: 68px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -215,6 +216,58 @@
   }
   .save-bar .status { font-size: 12px; color: #6B7280; }
   .save-bar .status.saved { color: var(--ok-text); font-weight: 700; }
+
+  /* ===== پیام یک‌خطی خطاهای صفحه‌های محاسبات — ثابت در گوشهٔ پایین راست ===== */
+  .calc-msg {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 55;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(100vw - 32px);
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid #F0B5AD;
+    background: linear-gradient(180deg, #FEF4F2, var(--error-bg));
+    color: var(--error-text);
+    box-shadow: 0 16px 30px -20px rgba(150, 39, 28, 0.8);
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    animation: rise 0.32s ease both;
+  }
+  .calc-msg::-webkit-scrollbar { display: none; }
+  .calc-msg[hidden] { display: none; }
+  .calc-msg.is-ok {
+    border-color: #A9DCC0;
+    background: linear-gradient(180deg, #F1FCF5, var(--ok-bg));
+    color: var(--ok-text);
+    box-shadow: 0 16px 30px -20px rgba(21, 97, 58, 0.7);
+  }
+  .calc-msg .ic { flex: none; width: 16px; height: 16px; }
+  .calc-msg-text { font-weight: 700; }
+  .calc-msg-link {
+    flex: none;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(150, 39, 28, 0.25);
+    background: rgba(255, 255, 255, 0.72);
+    color: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .calc-msg-link:hover { background: var(--surface); border-color: rgba(150, 39, 28, 0.55); }
+  .calc-msg-link:focus-visible { outline: none; border-color: var(--gold-dark); box-shadow: var(--ring); }
+  @media (min-width: 901px) {
+    /* در پوستهٔ برنامه، نوار کناری سمت راست است؛ پیام در گوشهٔ پایین راستِ محدودهٔ محتوا می‌نشیند */
+    .calc-msg.in-shell { right: 288px; }
+  }
 
   /* ===== انتخاب نوع شیار فلکه کشش از روی تصویر مقطع ===== */
   .fields-grid > .full-row { grid-column: 1 / -1; }
@@ -378,6 +431,8 @@
   </div>
   <span class="badge">OWJNAVARD</span>
 </div>
+
+<div class="calc-msg" id="calcIssues" role="status" aria-live="polite" hidden></div>
 
 <!-- کارت ۱: اطلاعات پروژه -->
 <div class="spec-card">
@@ -1169,6 +1224,7 @@
 </div>
 
 <script src="../js/state.js"></script>
+<script src="../js/calc-status.js"></script>
 <script>
 // این فرم بخشی از ماژول محاسبات است؛ تا زدن دکمهٔ ذخیره، داده‌ای به پروژه منتقل نمی‌شود.
 if (window.ProjectHub && typeof window.ProjectHub.beginCalcDraft === 'function') {
@@ -1846,6 +1902,80 @@ function saveAll() {
       field.addEventListener('mouseleave', function () { setActive(key, false); });
       field.addEventListener('focusin', function () { setActive(key, true); });
       field.addEventListener('focusout', function () { setActive(key, false); });
+    });
+  }
+})();
+</script>
+
+<script>
+(function () {
+  var panel = document.getElementById('calcIssues');
+  if (!panel) return;
+
+  var escapeHtml = function (value) {
+    return String(value === null || value === undefined ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  };
+
+  var pageHref = function (item) {
+    return (typeof window.loadPage === 'function' ? 'pages/' : '') + item.file;
+  };
+
+  var render = function () {
+    if (!panel.isConnected) return;
+    var calc = window.CalcStatus;
+    if (!calc || typeof calc.all !== 'function') return;
+    var results = calc.all(window.AppState || {});
+    var failing = results.filter(function (item) { return item.status !== 'ok'; });
+    var signature = failing.map(function (item) {
+      return [item.page, item.status, item.detail, (item.issues || []).join('|')].join('::');
+    }).join('||');
+    if (panel.dataset.signature === signature && !panel.hidden) return;
+    panel.dataset.signature = signature;
+    var baseClass = 'calc-msg' + (document.querySelector('.app-shell') ? ' in-shell' : '');
+    panel.hidden = false;
+
+    if (!failing.length) {
+      panel.className = baseClass + ' is-ok';
+      panel.removeAttribute('aria-label');
+      panel.innerHTML = '<span class="ic" data-icon="shield-check" aria-hidden="true"></span>'
+        + '<span class="calc-msg-text">همه بررسی‌ها معتبر است</span>';
+    } else {
+      panel.className = baseClass;
+      panel.setAttribute('aria-label', 'صفحه‌های محاسبات دارای خطا');
+      panel.innerHTML = '<span class="ic" data-icon="triangle-alert" aria-hidden="true"></span>'
+        + failing.map(function (item) {
+            return '<a class="calc-msg-link" href="' + escapeHtml(pageHref(item)) + '" data-calc-page="' + escapeHtml(item.page) + '">'
+              + escapeHtml(item.title) + '</a>';
+          }).join('');
+    }
+    if (window.Icons && typeof window.Icons.render === 'function') window.Icons.render(panel);
+  };
+
+  var timer = null;
+  var scheduleRender = function () {
+    clearTimeout(timer);
+    timer = setTimeout(render, 120);
+  };
+
+  panel.addEventListener('click', function (event) {
+    var link = event.target.closest('a[data-calc-page]');
+    if (!link) return;
+    if (typeof window.loadPage === 'function') {
+      event.preventDefault();
+      window.loadPage(link.getAttribute('data-calc-page'));
+    }
+  });
+
+  render();
+  if (window.AppState && typeof window.AppState.subscribe === 'function') {
+    window.AppState.subscribe('*', function () {
+      if (!panel.isConnected) return;
+      scheduleRender();
     });
   }
 })();
