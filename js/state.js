@@ -42,6 +42,7 @@ const AppState = {
     wout: 11.00,
     csmax: 5000,
     mgb: 600,
+    hookCapacity: 1500,
     dt: 400,
     dp: 400,
     gamma: 25,

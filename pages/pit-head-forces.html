@@ -257,6 +257,9 @@ function loadInputsFromState() {
   document.getElementById('inQBalance').value = AppState.rail.qBalance;
   document.getElementById('inR').value = AppState.rope.r;
   document.getElementById('inMgb').value = AppState.motor.mgb;
+  document.getElementById('inN').value = AppState.motor.hookCapacity === undefined || AppState.motor.hookCapacity === null
+    ? 1500
+    : AppState.motor.hookCapacity;
   document.getElementById('inMCR').value = derived.mCR.toFixed(2);
   document.getElementById('inMSR').value = derived.mSRtotal === null ? '' : derived.mSRtotal.toFixed(2);
   document.getElementById('inMaux').value = AppState.rail.maux;
@@ -364,6 +367,7 @@ window.addEventListener('DOMContentLoaded', () => {
     AppState.bindInput('inQBalance', 'rail.qBalance');
     AppState.bindInput('inR', 'rope.r');
     AppState.bindInput('inMgb', 'motor.mgb');
+    AppState.bindInput('inN', 'motor.hookCapacity');
     AppState.bindInput('inMComp', 'rope.mcomp');
     AppState.bindInput('inMaux', 'rail.maux');
     AppState.bindInput('inH', 'lift.height');

@@ -706,12 +706,87 @@
     return { status: status, label: STATUS_LABELS[status], detail: detail, issues: issues, checks: checks };
   }
 
+  // ===== محاسبه نیروهای کف و سقف چاه =====
+  function forces(s) {
+    s = s || window.AppState || {};
+    const lift = s.lift || {};
+    const motorData = s.motor || {};
+    const d = deriveFor(s);
+    if (d.mSRtotal === null) {
+      return result('fail', 'برای نوع و قطر انتخاب‌شدهٔ سیم‌بکسل داده مرجع موجود نیست.');
+    }
+    const P = num(lift.p);
+    const Q = num(lift.q);
+    const Mgb = num(motorData.mgb);
+    const hookRaw = motorData.hookCapacity;
+    const Nhook = num(hookRaw === undefined || hookRaw === null || hookRaw === '' ? 1500 : hookRaw);
+    const missing = [];
+    if (P === null) missing.push('P');
+    if (Q === null) missing.push('Q');
+    if (Mgb === null) missing.push('Mgb');
+    if (Nhook === null) missing.push('ظرفیت قلاب سقف');
+    if (missing.length) {
+      return incomplete('برخی ورودی‌های محاسبه نیروهای کف و سقف چاه کامل نیست: ' + missing.join('، '));
+    }
+    if (Mgb > Nhook) {
+      return result(
+        'fail',
+        `بررسی قلاب سقف نامعتبر است — جرم سیستم محرکه (${Mgb} kg) بیشتر از ظرفیت قلاب سقف (${Nhook} kg) است.`,
+        [`بررسی قلاب سقف: Mgb=${Mgb} kg > N_hook=${Nhook} kg`]
+      );
+    }
+    return result('ok', `بررسی قلاب سقف معتبر است (Mgb=${Mgb} kg ≤ N_hook=${Nhook} kg).`);
+  }
+
+  // ===== محاسبه زاویه پیچش طناب (α) =====
+  function angle(s) {
+    s = s || window.AppState || {};
+    const motorData = s.motor || {};
+    const ropeData = s.rope || {};
+    const manual = Boolean(motorData.alphaManual);
+    let value;
+    if (manual) {
+      value = num(ropeData.alpha);
+      if (value === null || !(value > 0) || value > 720) {
+        return incomplete('مقدار دستی زاویه پیچش طناب وارد نشده یا خارج از محدودهٔ مجاز (۱ تا ۷۲۰ درجه) است.');
+      }
+    } else {
+      value = typeof s.calculateWrapAngle === 'function' ? s.calculateWrapAngle() : null;
+      if (value === null || value === undefined || !Number.isFinite(Number(value))) {
+        return result('fail', 'هندسهٔ چیدمان فلکه‌ها برای محاسبهٔ زاویهٔ پیچش طناب معتبر نیست.', ['هندسهٔ چیدمان فلکه‌ها نامعتبر است']);
+      }
+      value = Number(value);
+    }
+    return result('ok', `زاویهٔ پیچش طناب α=${fx(value, 0)}° است.`);
+  }
+
+  // ===== وضعیت همهٔ صفحه‌های محاسبات =====
+  const PAGE_CHECKS = [
+    { page: 'calc',       file: 'cabin-capacity.html',  title: 'محاسبه ظرفیت کابین',       check: cabin },
+    { page: 'rail',       file: 'rail-calc.html',       title: 'محاسبات ریل',              check: rail },
+    { page: 'rope-angle', file: 'rope-angle-calc.html', title: 'محاسبه زاویه آلفا',        check: angle },
+    { page: 'rope',       file: 'rope-calc.html',       title: 'محاسبات سیم بکسل',         check: rope },
+    { page: 'forces',     file: 'pit-head-forces.html', title: 'نیروهای کف و سقف چاه',      check: forces },
+    { page: 'motor',      file: 'motor-gearbox.html',   title: 'محاسبات موتور و گیربکس',   check: motor }
+  ];
+
+  function all(s) {
+    s = s || window.AppState || {};
+    return PAGE_CHECKS.map(item => Object.assign(
+      { page: item.page, file: item.file, title: item.title },
+      item.check(s)
+    ));
+  }
+
   window.CalcStatus = {
     motor: motor,
     rope: rope,
     rail: rail,
     cabin: cabin,
     safetyGear: safetyGear,
+    forces: forces,
+    angle: angle,
+    all: all,
     ropeInfo: ropeInfo,
     railInfo: railInfo,
     derive: deriveFor,
