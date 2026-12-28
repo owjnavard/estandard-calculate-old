@@ -177,9 +177,6 @@
     </div>
   </div>
 
-  <div style="text-align:center; margin-top:14px;">
-    <button class="btn-gold" onclick="calculateRail()"><span class="ic" data-icon="calculator" aria-hidden="true"></span>محاسبه</button>
-  </div>
 </div>
 
 <!-- نتایج -->
@@ -220,6 +217,7 @@
 </section>
 
 <script src="../js/state.js"></script>
+<script src="../js/live-calc.js"></script>
 <script>
 const gn = 9.81;
 const E = 210000;
@@ -586,9 +584,7 @@ function calculateRail() {
     </div>
   `;
 
-  const resultsEl = document.getElementById('results');
-  resultsEl.style.display = 'block';
-  resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.getElementById('results').style.display = 'block';
 }
 
 // ============================================
@@ -638,6 +634,7 @@ window.addEventListener('DOMContentLoaded', () => {
     AppState.bindInput('inLiftType', 'lift.type', 'text');
   }
   calculateRail();
+  bindLiveCalc(calculateRail);
   if (typeof window.mountCalcReturnBar === 'function') window.mountCalcReturnBar();
 });
 </script>
