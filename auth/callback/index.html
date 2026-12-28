@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>تأیید حساب کاربری | OWJNAVARD</title>
+<link rel="stylesheet" href="/css/shared.css">
+<style>
+  html, body { background: var(--navy); }
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    font-family: var(--font-sans, 'Vazirmatn', 'Segoe UI', Tahoma, sans-serif);
+  }
+  .callback-card {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    padding: 34px 30px 30px;
+    border-radius: 24px;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.7);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .callback-card::before {
+    content: '';
+    position: absolute;
+    inset-inline: 30px;
+    top: 0;
+    height: 4px;
+    border-radius: 0 0 6px 6px;
+    background: linear-gradient(90deg, var(--gold-light), var(--gold-dark));
+  }
+  .callback-logo {
+    width: 54px;
+    height: 54px;
+    border-radius: 17px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--navy);
+    color: var(--gold-light);
+    box-shadow: 0 16px 30px -18px rgba(14, 33, 56, 0.9);
+  }
+  .callback-logo .ic { width: 26px; height: 26px; }
+  .callback-spinner {
+    width: 26px;
+    height: 26px;
+    margin-top: 6px;
+    border-radius: 50%;
+    border: 3px solid rgba(14, 33, 56, 0.12);
+    border-top-color: var(--gold);
+    animation: callback-spin 0.8s linear infinite;
+  }
+  .callback-spinner[hidden] { display: none; }
+  @keyframes callback-spin { to { transform: rotate(360deg); } }
+  .callback-title { margin: 4px 0 0; font-size: 17px; font-weight: 800; color: var(--navy); line-height: 1.7; }
+  .callback-text { margin: 0; font-size: 13px; color: var(--ink-soft); line-height: 2; }
+  .callback-btn { margin-top: 8px; text-decoration: none; }
+  .callback-btn[hidden] { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .callback-spinner { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<main class="callback-card" role="status" aria-live="polite">
+  <div class="callback-logo"><span class="ic" data-icon="building-2" aria-hidden="true"></span></div>
+  <div class="callback-spinner" id="cbSpinner" aria-hidden="true"></div>
+  <h1 class="callback-title" id="cbTitle">در حال تأیید حساب کاربری…</h1>
+  <p class="callback-text" id="cbText">لطفاً چند لحظه صبر کنید؛ پس از تأیید به سامانه منتقل می‌شوید.</p>
+  <a class="btn-gold btn-sm callback-btn" id="cbAction" href="/?page=login" hidden>رفتن به صفحهٔ ورود</a>
+</main>
+
+<script src="/js/icons.js"></script>
+<script src="/js/supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+(function () {
+  const byId = id => document.getElementById(id);
+  const spinner = byId('cbSpinner');
+  const titleEl = byId('cbTitle');
+  const textEl = byId('cbText');
+  const actionEl = byId('cbAction');
+
+  const fail = (message) => {
+    if (spinner) spinner.hidden = true;
+    if (titleEl) titleEl.textContent = 'تأیید حساب انجام نشد';
+    if (textEl) textEl.textContent = message;
+    if (actionEl) actionEl.hidden = false;
+  };
+
+  const params = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const errorCode = params.get('error_code') || hash.get('error_code') || '';
+
+  if (params.get('error') || hash.get('error')) {
+    if (errorCode === 'otp_expired') {
+      fail('پیوند تأیید منقضی شده یا قبلاً استفاده شده است؛ لطفاً دوباره درخواست دهید.');
+    } else {
+      fail('پیوند تأیید معتبر نیست یا منقضی شده است؛ لطفاً دوباره تلاش کنید.');
+    }
+    return;
+  }
+
+  const cfg = window.SUPABASE_CONFIG || {};
+  if (!window.supabase || !cfg.url || !cfg.publishableKey) {
+    fail('سرویس حساب کاربری در دسترس نیست؛ صفحه را دوباره بارگذاری کنید.');
+    return;
+  }
+
+  const client = window.supabase.createClient(cfg.url, cfg.publishableKey, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: false,
+      storageKey: cfg.storageKey || 'owjnavard-auth'
+    }
+  });
+
+  const accessToken = hash.get('access_token');
+  const refreshToken = hash.get('refresh_token');
+  const code = params.get('code');
+  const type = hash.get('type') || params.get('type') || '';
+  const isRecovery = type === 'recovery';
+
+  (async () => {
+    try {
+      if (accessToken && refreshToken) {
+        const { error } = await client.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+        if (error) throw error;
+      } else if (code) {
+        const { error } = await client.auth.exchangeCodeForSession(code);
+        if (error) throw error;
+      } else {
+        const { data, error } = await client.auth.getSession();
+        if (error) throw error;
+        if (!data.session) {
+          fail('اطلاعات ورود در این نشانی یافت نشد؛ لطفاً دوباره وارد شوید.');
+          return;
+        }
+      }
+      window.location.replace(isRecovery ? '/?page=profile&recovery=1' : '/?page=profile');
+    } catch (err) {
+      console.error('[auth-callback] verification failed', err && (err.code || err.message));
+      fail('تأیید حساب انجام نشد؛ لطفاً دوباره تلاش کنید یا وارد شوید.');
+    }
+  })();
+})();
+</script>
+
+</body>
+</html>

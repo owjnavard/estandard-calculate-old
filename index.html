@@ -104,6 +104,34 @@
   }
   .sidebar-footer .brand { color: var(--gold); font-weight: 800; font-size: 11px; letter-spacing: 0.14em; margin-top: 4px; }
 
+  /* کارت حساب کاربری در نوار کناری */
+  .sidebar-user {
+    display: flex; align-items: center; gap: 10px;
+    width: calc(100% - 20px); margin: 8px 10px 10px; padding: 9px 10px;
+    border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff; font-family: inherit; text-align: right; cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .sidebar-user:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(246, 181, 30, 0.4); }
+  .sidebar-user.active {
+    background: linear-gradient(90deg, rgba(246, 181, 30, 0.22), rgba(246, 181, 30, 0.06));
+    border-color: rgba(246, 181, 30, 0.4);
+  }
+  .sidebar-user:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .sidebar-user-avatar {
+    width: 36px; height: 36px; border-radius: 12px; flex: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(246, 181, 30, 0.18); color: var(--gold-light);
+    font-size: 13px; font-weight: 800;
+  }
+  .sidebar-user.signed-in .sidebar-user-avatar { background: linear-gradient(150deg, var(--gold), var(--gold-dark)); color: var(--navy); }
+  .sidebar-user-avatar .ic { width: 18px; height: 18px; }
+  .sidebar-user-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .sidebar-user-name { font-size: 12px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sidebar-user-sub { font-size: 10px; color: rgba(255, 255, 255, 0.55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sidebar-user.signed-in .sidebar-user-sub { direction: ltr; text-align: right; }
+
   .main-area { flex: 1; min-width: 0; padding: 22px 26px; overflow-x: auto; }
   .page-container { width: 100%; max-width: 1320px; margin-inline: auto; }
 
@@ -360,6 +388,14 @@
     </div>
     </div>
 
+    <button type="button" class="sidebar-user" id="sidebarUser" aria-label="ورود به حساب کاربری">
+      <span class="sidebar-user-avatar" id="sidebarUserAvatar" aria-hidden="true"><span class="ic" data-icon="user-round"></span></span>
+      <span class="sidebar-user-text">
+        <span class="sidebar-user-name" id="sidebarUserName">ورود به حساب کاربری</span>
+        <span class="sidebar-user-sub" id="sidebarUserSub">ثبت‌نام و پروفایل کاربری</span>
+      </span>
+    </button>
+
     <div class="sidebar-footer">
       <div>ابزار محاسبات مهندسی آسانسور</div>
       <div class="brand">OWJNAVARD</div>
@@ -432,6 +468,9 @@
 <script src="js/regs-assistant.js"></script>
 <script src="js/regs-docs.js"></script>
 <script src="js/regs-viewer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="js/supabase-config.js"></script>
+<script src="js/auth.js"></script>
 
 <script>
 // ============================================
@@ -461,8 +500,13 @@ const PAGE_MAP = {
   'elevator-detail':    { file: 'pages/elevator-detail.html',    title: 'تب‌های آسانسور',         subtitle: 'مشخصات قرارداد، پروژه و آسانسور' },
   'reg-standard':       { file: 'pages/standard-6303-1.html',    title: 'مقررات استاندارد ملی ۶۳۰۳-۱', subtitle: 'متن استاندارد ملی ۶۳۰۳-۱:۱۳۹۳ با جستجو در سرفصل‌ها و شماره بندها' },
   'reg-mabhath15':      { file: 'pages/mabhath-15.html',         title: 'مبحث ۱۵ مقررات',        subtitle: 'مبحث پانزدهم مقررات ملی ساختمان — آسانسورها و پله‌های برقی' },
-  assistant:            { file: 'pages/regulations.html',        title: 'دستیار هوشمند مقررات',   subtitle: 'پرسش و پاسخ دربارهٔ استاندارد، مبحث ۱۵ و آتش‌نشانی' }
+  assistant:            { file: 'pages/regulations.html',        title: 'دستیار هوشمند مقررات',   subtitle: 'پرسش و پاسخ دربارهٔ استاندارد، مبحث ۱۵ و آتش‌نشانی' },
+  login:                { file: 'pages/login.html',              title: 'ورود و ثبت‌نام',          subtitle: 'ورود به حساب کاربری یا ساخت حساب جدید' },
+  profile:              { file: 'pages/profile.html',            title: 'پروفایل کاربری',          subtitle: 'مشخصات حساب، اطلاعات تماس و امنیت ورود شما' }
 };
+
+// صفحات حساب کاربری (ورود/پروفایل) به هیچ ماژولی تعلق ندارند و وضعیت محاسبات را دست‌نخورده نگه می‌دارند.
+const ACCOUNT_PAGES = ['login', 'profile'];
 
 // ============================================
 // ماژول‌ها
@@ -494,6 +538,10 @@ function activateModuleUI(moduleId) {
 }
 
 function syncModuleForPage(pageId) {
+  if (ACCOUNT_PAGES.includes(pageId)) {
+    activateModuleUI(currentModule);
+    return;
+  }
   const moduleId = moduleOfPage(pageId);
   moduleLastPage[moduleId] = pageId;
   activateModuleUI(moduleId);
@@ -530,7 +578,7 @@ function updateCalcNotice() {
   const el = document.getElementById('calcNotice');
   const hub = window.ProjectHub;
   if (!el || !hub) return;
-  if (typeof hub.isCalcContext !== 'function' || !hub.isCalcContext()) {
+  if (typeof hub.isCalcContext !== 'function' || !hub.isCalcContext() || ACCOUNT_PAGES.includes(hub.currentPageId)) {
     el.hidden = true;
     document.body.classList.remove('calc-notice-on');
     return;
@@ -694,13 +742,17 @@ async function loadPage(pageId, options) {
   currentPage = pageId;
   const navigateOptions = options || {};
 
+  // شنوندهٔ محاسبهٔ زندهٔ صفحهٔ قبلی نباید روی صفحهٔ جدید با فیلدهای نامرتبط اجرا شود.
+  if (typeof window.bindLiveCalc === 'function') window.bindLiveCalc(null);
+
   if (typeof window.syncCalcErrorReturn === 'function') window.syncCalcErrorReturn(pageId);
 
   if (window.ProjectHub) {
     const hub = window.ProjectHub;
     hub.currentPageId = pageId;
+    const isAccountPage = ACCOUNT_PAGES.includes(pageId);
     // مقصد بازگشت لینک‌های کوتاه محاسبه فقط برای همان مسیر (ورود با keepElevator یا خود تب آسانسور) معتبر است.
-    if (typeof hub.clearCalcReturn === 'function' && !navigateOptions.keepElevator && pageId !== 'elevator-detail') {
+    if (typeof hub.clearCalcReturn === 'function' && !navigateOptions.keepElevator && pageId !== 'elevator-detail' && !isAccountPage) {
       hub.clearCalcReturn();
     }
     // آسانسور فعال داخل صفحهٔ خودش و همچنین ماژول محاسباتی که از تب مشخصات همان آسانسور باز شده
@@ -708,7 +760,7 @@ async function loadPage(pageId, options) {
     // آسانسور جدید بسازد.
     const linkedCalcPage = hub.calcDraft && hub.calcDraft.elevatorLinked && hub.activeElevatorId && hub.isCalcPage(pageId);
     const keepElevator = Boolean(navigateOptions.keepElevator && hub.activeElevatorId);
-    if (pageId !== 'elevator-detail') {
+    if (pageId !== 'elevator-detail' && !isAccountPage) {
       if (linkedCalcPage || keepElevator) {
         hub.calcDraft.elevatorLinked = true;
         hub.calcDraft.active = true;
@@ -738,6 +790,8 @@ async function loadPage(pageId, options) {
   document.querySelectorAll('.sidebar-subitem').forEach(el => {
     el.classList.toggle('active', el.dataset.page === pageId);
   });
+  const sidebarUserCard = document.getElementById('sidebarUser');
+  if (sidebarUserCard) sidebarUserCard.classList.toggle('active', ACCOUNT_PAGES.includes(pageId));
 
   const container = document.getElementById('pageContainer');
   container.innerHTML = `
@@ -812,6 +866,15 @@ document.querySelectorAll('.sidebar-subitem').forEach(el => {
   });
 });
 
+const sidebarUserButton = document.getElementById('sidebarUser');
+if (sidebarUserButton) {
+  sidebarUserButton.addEventListener('click', () => {
+    const signedIn = Boolean(window.Auth && window.Auth.currentUser);
+    loadPage(signedIn ? 'profile' : 'login');
+    if (window.innerWidth <= 900) document.getElementById('sidebar').classList.remove('open');
+  });
+}
+
 function toggleSidebar() {
   document.getElementById('sidebar').classList.toggle('open');
 }
@@ -821,7 +884,7 @@ function toggleSidebar() {
 // ============================================
 document.querySelectorAll('.module-btn').forEach(btn => {
   btn.addEventListener('click', () => {
-    if (btn.dataset.module === currentModule && currentPage) return;
+    if (btn.dataset.module === currentModule && currentPage && !ACCOUNT_PAGES.includes(currentPage)) return;
     switchModule(btn.dataset.module);
     if (window.innerWidth <= 900) document.getElementById('sidebar').classList.remove('open');
   });
@@ -929,7 +992,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   updateActiveElevatorChip();
   updateCalcNotice();
-  loadPage('projects-home');
+  // پیوندهای بازگشت از ایمیل (تأیید حساب / بازیابی رمز) با ?page=profile وارد می‌شوند.
+  const requestedPage = new URLSearchParams(window.location.search).get('page');
+  loadPage(requestedPage && PAGE_MAP[requestedPage] ? requestedPage : 'projects-home');
 });
 </script>
 

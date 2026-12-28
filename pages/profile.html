@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>پروفایل کاربری | OWJNAVARD</title>
+<link rel="stylesheet" href="../css/account.css">
+</head>
+<body>
+
+<div id="profileRoot">
+  <div class="page-header">
+    <div>
+      <h2><span class="ic" data-icon="user-round" aria-hidden="true"></span>پروفایل کاربری</h2>
+      <div class="subtitle">مشخصات حساب، اطلاعات تماس و امنیت ورود شما</div>
+    </div>
+    <span class="badge">OWJNAVARD</span>
+  </div>
+
+  <div class="profile-loader" id="profileLoader">
+    <span class="acct-spinner" aria-hidden="true"></span>
+    <span id="profileLoaderText">در حال بارگذاری پروفایل…</span>
+  </div>
+
+  <div class="profile-grid" id="profileGrid" hidden>
+    <div class="profile-main">
+      <section class="card profile-card" aria-labelledby="identityName">
+        <div class="profile-identity">
+          <div class="profile-avatar" id="profileAvatar" aria-hidden="true"></div>
+          <div class="profile-identity-text">
+            <div class="profile-name" id="profileName"></div>
+            <div class="profile-email" id="profileEmail" dir="ltr"></div>
+          </div>
+          <div class="profile-member">
+            <span class="ic" data-icon="calendar" aria-hidden="true"></span>
+            <span id="profileJoined"></span>
+          </div>
+        </div>
+
+        <h3 class="card-title"><span class="ic" data-icon="pencil" aria-hidden="true"></span>اطلاعات فردی</h3>
+        <form id="profileForm" novalidate>
+          <div class="form-grid">
+            <div class="auth-field">
+              <label for="pfFirstName">نام</label>
+              <input class="auth-input" type="text" id="pfFirstName" name="first_name" maxlength="60" autocomplete="given-name">
+            </div>
+            <div class="auth-field">
+              <label for="pfLastName">نام خانوادگی</label>
+              <input class="auth-input" type="text" id="pfLastName" name="last_name" maxlength="60" autocomplete="family-name">
+            </div>
+            <div class="auth-field">
+              <label for="pfJobTitle">سمت شغلی</label>
+              <input class="auth-input" type="text" id="pfJobTitle" name="job_title" maxlength="80" autocomplete="organization-title" placeholder="مثلاً کارشناس ارشد آسانسور">
+            </div>
+            <div class="auth-field">
+              <label for="pfCompany">شرکت / کارفرما</label>
+              <input class="auth-input" type="text" id="pfCompany" name="company" maxlength="100" autocomplete="organization" placeholder="نام شرکت یا مجموعه">
+            </div>
+            <div class="auth-field">
+              <label for="pfPhone">شماره تماس</label>
+              <input class="auth-input" type="tel" id="pfPhone" name="phone" dir="ltr" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="09123456789">
+            </div>
+            <div class="auth-field">
+              <label for="pfEmail">ایمیل حساب</label>
+              <input class="auth-input" type="email" id="pfEmail" dir="ltr" disabled>
+            </div>
+          </div>
+          <div class="profile-actions">
+            <button type="submit" class="btn-gold btn-sm" id="profileSave">
+              <span class="ic" data-icon="save" aria-hidden="true"></span>
+              <span>ذخیره تغییرات</span>
+            </button>
+            <div class="profile-status" id="profileStatus" role="status" aria-live="polite"></div>
+          </div>
+        </form>
+      </section>
+
+      <section class="card profile-card" id="passwordCard" aria-labelledby="passwordTitle">
+        <h3 class="card-title"><span class="ic" data-icon="key-round" aria-hidden="true"></span><span id="passwordTitle">تغییر رمز عبور</span></h3>
+        <div class="profile-note" id="recoveryNote" hidden>
+          <span class="ic" data-icon="info" aria-hidden="true"></span>
+          <span>از طریق پیوند بازیابی وارد شده‌اید؛ رمز عبور جدید خود را انتخاب و ذخیره کنید.</span>
+        </div>
+        <form id="passwordForm" novalidate>
+          <div class="profile-password-grid">
+            <div class="auth-field" id="currentPasswordField">
+              <label for="pwCurrent">رمز عبور فعلی</label>
+              <input class="auth-input" type="password" id="pwCurrent" dir="ltr" autocomplete="current-password">
+            </div>
+            <div class="auth-field">
+              <label for="pwNew">رمز عبور جدید</label>
+              <input class="auth-input" type="password" id="pwNew" dir="ltr" autocomplete="new-password" minlength="8">
+            </div>
+            <div class="auth-field">
+              <label for="pwConfirm">تکرار رمز عبور جدید</label>
+              <input class="auth-input" type="password" id="pwConfirm" dir="ltr" autocomplete="new-password">
+            </div>
+          </div>
+          <div class="profile-actions">
+            <button type="submit" class="btn-gold btn-sm" id="passwordSave">
+              <span class="ic" data-icon="shield-check" aria-hidden="true"></span>
+              <span id="passwordBtnLabel">تغییر رمز عبور</span>
+            </button>
+            <div class="profile-status" id="passwordStatus" role="status" aria-live="polite"></div>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <aside class="profile-side">
+      <section class="card profile-card" aria-labelledby="activityTitle">
+        <h3 class="card-title" id="activityTitle"><span class="ic" data-icon="chart-column" aria-hidden="true"></span>فعالیت شما</h3>
+        <div class="profile-stats">
+          <div class="profile-stat">
+            <div class="num" id="statElevators">۰</div>
+            <div class="lbl">آسانسور</div>
+          </div>
+          <div class="profile-stat">
+            <div class="num" id="statProjects">۰</div>
+            <div class="lbl">پروژه</div>
+          </div>
+          <div class="profile-stat">
+            <div class="num" id="statContracts">۰</div>
+            <div class="lbl">قرارداد</div>
+          </div>
+        </div>
+        <button type="button" class="btn-ghost profile-cta" id="goProjects">
+          <span class="ic" data-icon="folders" aria-hidden="true"></span>
+          <span>رفتن به پروژه‌های من</span>
+        </button>
+      </section>
+
+      <section class="card profile-card" aria-labelledby="sessionTitle">
+        <h3 class="card-title" id="sessionTitle"><span class="ic" data-icon="lock" aria-hidden="true"></span>نشست کاربری</h3>
+        <p class="profile-session-text">با خروج از حساب، نشست این مرورگر پایان می‌یابد و برای ادامه باید دوباره وارد شوید.</p>
+        <button type="button" class="btn-danger-ghost profile-signout" id="signOutBtn">
+          <span class="ic" data-icon="log-out" aria-hidden="true"></span>
+          <span>خروج از حساب کاربری</span>
+        </button>
+        <div class="profile-status" id="signOutStatus" role="status" aria-live="polite"></div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function () {
+  const Auth = window.Auth;
+  const byId = id => document.getElementById(id);
+
+  if (window.__loginAuthUnsub) { window.__loginAuthUnsub(); window.__loginAuthUnsub = null; }
+
+  const initProfile = () => {
+    let recoveryMode = new URLSearchParams(window.location.search).get('recovery') === '1';
+
+    const setStatus = (el, type, message) => {
+      if (!el) return;
+      el.textContent = message || '';
+      el.className = 'profile-status' + (type ? ' ' + type : '');
+    };
+
+    const setVal = (id, value) => {
+      const el = byId(id);
+      if (el) el.value = value == null ? '' : String(value);
+    };
+
+    const setBtnBusy = (btn, busy, busyLabel) => {
+      if (!btn) return;
+      const label = btn.querySelector('span:last-child');
+      if (label && !btn.dataset.idleLabel) btn.dataset.idleLabel = label.textContent;
+      btn.disabled = busy;
+      if (label) label.textContent = busy ? busyLabel : (btn.dataset.idleLabel || '');
+    };
+
+    const formatDate = (value) => {
+      if (!value) return '';
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return '';
+      try {
+        return new Intl.DateTimeFormat('fa-IR', { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
+      } catch (err) {
+        return '';
+      }
+    };
+
+    const renderIdentity = (user, profile) => {
+      const meta = user.user_metadata || {};
+      const merged = Object.assign({}, profile || {}, {
+        first_name: (profile && profile.first_name) || meta.first_name || '',
+        last_name: (profile && profile.last_name) || meta.last_name || ''
+      });
+      const avatar = byId('profileAvatar');
+      if (avatar) avatar.textContent = Auth.initialsOf(user, merged) || '؟';
+      const nameEl = byId('profileName');
+      if (nameEl) nameEl.textContent = Auth.displayNameOf(user, merged);
+      const emailEl = byId('profileEmail');
+      if (emailEl) emailEl.textContent = user.email || '';
+      const joinedEl = byId('profileJoined');
+      if (joinedEl) {
+        const joined = formatDate(user.created_at || (profile && profile.created_at));
+        joinedEl.textContent = joined ? 'عضو از ' + joined : 'عضو سامانه';
+      }
+    };
+
+    const renderForm = (user, profile) => {
+      const meta = user.user_metadata || {};
+      const form = byId('profileForm');
+      const active = document.activeElement;
+      const typing = Boolean(form && active && form.contains(active) && active.tagName === 'INPUT');
+      if (!typing) {
+        setVal('pfFirstName', (profile && profile.first_name) || meta.first_name || '');
+        setVal('pfLastName', (profile && profile.last_name) || meta.last_name || '');
+        setVal('pfJobTitle', (profile && profile.job_title) || '');
+        setVal('pfCompany', (profile && profile.company) || '');
+        setVal('pfPhone', (profile && profile.phone) || '');
+      }
+      setVal('pfEmail', user.email || '');
+    };
+
+    const renderStats = () => {
+      const hub = window.ProjectHub;
+      const data = hub && hub.data ? hub.data : {};
+      const count = list => (Array.isArray(list) ? list.length : 0);
+      const put = (id, n) => { const el = byId(id); if (el) el.textContent = Number(n).toLocaleString('fa-IR'); };
+      put('statElevators', count(data.elevators));
+      put('statProjects', count(data.projects));
+      put('statContracts', count(data.contracts));
+    };
+
+    const applyRecoveryUI = () => {
+      const currentField = byId('currentPasswordField');
+      if (currentField) currentField.hidden = recoveryMode;
+      const title = byId('passwordTitle');
+      if (title) title.textContent = recoveryMode ? 'تعیین رمز عبور جدید' : 'تغییر رمز عبور';
+      const btnLabel = byId('passwordBtnLabel');
+      if (btnLabel) btnLabel.textContent = recoveryMode ? 'ذخیره رمز عبور جدید' : 'تغییر رمز عبور';
+      const note = byId('recoveryNote');
+      if (note) note.hidden = !recoveryMode;
+    };
+
+    const render = (user, profile) => {
+      const loader = byId('profileLoader');
+      const grid = byId('profileGrid');
+      if (loader) loader.hidden = true;
+      if (grid) grid.hidden = false;
+      renderIdentity(user, profile);
+      renderForm(user, profile);
+      renderStats();
+    };
+
+    applyRecoveryUI();
+
+    const profileForm = byId('profileForm');
+    if (profileForm) {
+      const status = byId('profileStatus');
+      profileForm.addEventListener('input', () => setStatus(status, '', ''));
+      profileForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const btn = byId('profileSave');
+        const payload = {
+          first_name: byId('pfFirstName').value,
+          last_name: byId('pfLastName').value,
+          job_title: byId('pfJobTitle').value,
+          company: byId('pfCompany').value,
+          phone: byId('pfPhone').value
+        };
+        if (!payload.first_name.trim()) {
+          setStatus(status, 'error', 'نام نمی‌تواند خالی باشد.');
+          byId('pfFirstName').focus();
+          return;
+        }
+        setBtnBusy(btn, true, 'در حال ذخیره…');
+        const result = await Auth.updateProfile(payload);
+        setBtnBusy(btn, false);
+        if (result.error) {
+          const message = result.error.code === 'profile_invalid_phone'
+            ? 'شماره تماس فقط می‌تواند شامل رقم، +، خط تیره و پرانتز باشد.'
+            : Auth.translateError(result.error);
+          setStatus(status, 'error', message);
+          return;
+        }
+        setStatus(status, 'ok', 'اطلاعات پروفایل ذخیره شد.');
+      });
+    }
+
+    const passwordForm = byId('passwordForm');
+    if (passwordForm) {
+      const status = byId('passwordStatus');
+      passwordForm.addEventListener('input', () => setStatus(status, '', ''));
+      passwordForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const btn = byId('passwordSave');
+        const current = byId('pwCurrent').value;
+        const next = byId('pwNew').value;
+        const confirm = byId('pwConfirm').value;
+
+        if (!recoveryMode && !current) {
+          setStatus(status, 'error', 'رمز عبور فعلی را وارد کنید.');
+          byId('pwCurrent').focus();
+          return;
+        }
+        if (next.length < 8) {
+          setStatus(status, 'error', 'رمز عبور جدید باید دست‌کم ۸ کاراکتر باشد.');
+          byId('pwNew').focus();
+          return;
+        }
+        if (!recoveryMode && next === current) {
+          setStatus(status, 'error', 'رمز عبور جدید باید با رمز فعلی متفاوت باشد.');
+          byId('pwNew').focus();
+          return;
+        }
+        if (next !== confirm) {
+          setStatus(status, 'error', 'تکرار رمز عبور جدید با آن یکسان نیست.');
+          byId('pwConfirm').focus();
+          return;
+        }
+
+        setBtnBusy(btn, true, 'در حال ذخیره…');
+        const result = recoveryMode
+          ? await Auth.setNewPassword(next)
+          : await Auth.changePassword(current, next);
+        setBtnBusy(btn, false);
+
+        if (result.error) {
+          const message = result.error.code === 'invalid_credentials'
+            ? 'رمز عبور فعلی نادرست است.'
+            : Auth.translateError(result.error);
+          setStatus(status, 'error', message);
+          return;
+        }
+
+        byId('pwCurrent').value = '';
+        byId('pwNew').value = '';
+        byId('pwConfirm').value = '';
+
+        if (recoveryMode) {
+          recoveryMode = false;
+          applyRecoveryUI();
+          const url = new URL(window.location.href);
+          url.searchParams.delete('recovery');
+          window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+          setStatus(status, 'ok', 'رمز عبور جدید ذخیره شد؛ از این پس با رمز جدید وارد شوید.');
+        } else {
+          setStatus(status, 'ok', 'رمز عبور با موفقیت تغییر کرد.');
+        }
+      });
+    }
+
+    const signOutBtn = byId('signOutBtn');
+    if (signOutBtn) {
+      signOutBtn.addEventListener('click', async () => {
+        const status = byId('signOutStatus');
+        setStatus(status, '', '');
+        signOutBtn.disabled = true;
+        const result = await Auth.signOut();
+        signOutBtn.disabled = false;
+        if (result && result.error) {
+          setStatus(status, 'error', Auth.translateError(result.error));
+        }
+      });
+    }
+
+    const goProjects = byId('goProjects');
+    if (goProjects) goProjects.addEventListener('click', () => loadPage('projects-home'));
+
+    const unsub = Auth.onChange(({ user, profile }) => {
+      if (!byId('profileRoot')) { unsub(); return; }
+      if (!user) {
+        if (!window.ProjectHub || window.ProjectHub.currentPageId !== 'login') loadPage('login');
+        return;
+      }
+      render(user, profile);
+    });
+    window.__profileAuthUnsub = unsub;
+
+    if (Auth.currentUser) {
+      render(Auth.currentUser, Auth.currentProfile);
+    } else {
+      // اگر وضعیت ورود پیش از سوارشدن این صفحه مشخص شده باشد، listener دیگر اجرا نمی‌شود.
+      Auth.ready.then(() => {
+        if (!byId('profileRoot')) return;
+        if (Auth.currentUser) { render(Auth.currentUser, Auth.currentProfile); return; }
+        if (!window.ProjectHub || window.ProjectHub.currentPageId !== 'login') loadPage('login');
+      });
+    }
+
+    if (recoveryMode) {
+      setTimeout(() => {
+        const card = byId('passwordCard');
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 250);
+    }
+  };
+
+  if (!Auth || !Auth.client) {
+    const loaderText = byId('profileLoaderText');
+    if (loaderText) loaderText.textContent = 'سرویس حساب کاربری در دسترس نیست؛ صفحه را دوباره بارگذاری کنید.';
+  } else {
+    initProfile();
+  }
+})();
+</script>
+
+</body>
+</html>
