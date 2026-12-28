@@ -185,9 +185,6 @@
       </div>
     </div>
   </div>
-  <div style="text-align:center; margin-top:14px;">
-    <button class="btn-gold" onclick="calculateForces()"><span class="ic" data-icon="calculator" aria-hidden="true"></span>محاسبه</button>
-  </div>
 </div>
 
 <!-- نتایج -->
@@ -241,6 +238,7 @@
 </section>
 
 <script src="../js/state.js"></script>
+<script src="../js/live-calc.js"></script>
 <script>
 const gn = 9.81;
 
@@ -352,9 +350,7 @@ function calculateForces() {
   noteHTML += `<div class="note-card gold">ℹ️ <b>فرمول‌ها:</b> F₁ = 4·gn·(P+Q)، F₂ = 4·gn·(P+q·Q)، F₃ = ((P+Q+MCwt+MCR+MComp+r·MSR)·K₂ + Mgb)·gn، F₄ = H·gn·mg + Fk + K₃·Maux. gn = 9.81 m/s².</div>`;
   notes.innerHTML = noteHTML;
 
-  const resultsEl = document.getElementById('results');
-  resultsEl.style.display = 'block';
-  resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.getElementById('results').style.display = 'block';
 }
 
 // ============================================
@@ -373,6 +369,7 @@ window.addEventListener('DOMContentLoaded', () => {
     AppState.bindInput('inH', 'lift.height');
   }
   calculateForces();
+  bindLiveCalc(calculateForces);
 });
 </script>
 

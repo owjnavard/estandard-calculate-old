@@ -149,11 +149,6 @@
     </div>
   </div>
 
-  <!-- دکمه محاسبه -->
-  <div style="text-align:center;">
-    <button class="btn-gold" onclick="calculate()"><span class="ic" data-icon="calculator" aria-hidden="true"></span>محاسبه</button>
-  </div>
-
   <!-- نتایج -->
   <div id="results" style="display:none;" class="space-y-4">
 
@@ -200,6 +195,7 @@
 
 <!-- فایل‌های مشترک -->
 <script src="../js/state.js"></script>
+<script src="../js/live-calc.js"></script>
 
 <script>
 // ============================================
@@ -641,9 +637,7 @@ function calculate() {
   if (q > 2500) noteHTML += `<div class="note-card gold">⚠️ بار نامی (${q} kg) بیش از 2500 کیلوگرم است. به ازای هر ۱۰۰ kg اضافه، 0.16 m² اضافه شده است.</div>`;
 
   notes.innerHTML = noteHTML;
-  var resultsEl = document.getElementById('results');
-  resultsEl.style.display = 'block';
-  resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.getElementById('results').style.display = 'block';
 }
 
 // ============================================
@@ -657,6 +651,7 @@ window.calculate = calculate;
 
 if (typeof initPopovers === 'function') initPopovers();
 calculate();
+bindLiveCalc(calculate);
 if (typeof window.mountCalcReturnBar === 'function') window.mountCalcReturnBar();
 </script>
 
