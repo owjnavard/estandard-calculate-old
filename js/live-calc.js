@@ -1,7 +1,13 @@
 // محاسبهٔ زنده: با هر تغییر در فیلدهای ورودی، محاسبه بدون نیاز به دکمه انجام می‌شود.
 (function () {
+  var currentHandler = null;
+
   function bindLiveCalc(calculate, delay) {
     if (typeof calculate !== 'function') return;
+    if (currentHandler) {
+      document.removeEventListener('input', currentHandler, true);
+      document.removeEventListener('change', currentHandler, true);
+    }
     var timer = null;
     var schedule = function () {
       clearTimeout(timer);
@@ -21,6 +27,7 @@
       }
       schedule();
     };
+    currentHandler = handler;
     document.addEventListener('input', handler, true);
     document.addEventListener('change', handler, true);
   }
