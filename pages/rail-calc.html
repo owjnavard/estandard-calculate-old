@@ -218,6 +218,7 @@
 
 <script src="../js/state.js"></script>
 <script src="../js/live-calc.js"></script>
+<script src="../js/calc-error-return.js"></script>
 <script>
 const gn = 9.81;
 const E = 210000;
@@ -636,6 +637,7 @@ window.addEventListener('DOMContentLoaded', () => {
   calculateRail();
   bindLiveCalc(calculateRail);
   if (typeof window.mountCalcReturnBar === 'function') window.mountCalcReturnBar();
+  if (typeof window.mountCalcErrorBackButton === 'function') window.mountCalcErrorBackButton();
 });
 </script>
 

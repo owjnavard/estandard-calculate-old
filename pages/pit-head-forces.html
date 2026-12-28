@@ -239,6 +239,7 @@
 
 <script src="../js/state.js"></script>
 <script src="../js/live-calc.js"></script>
+<script src="../js/calc-error-return.js"></script>
 <script>
 const gn = 9.81;
 
@@ -374,6 +375,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   calculateForces();
   bindLiveCalc(calculateForces);
+  if (typeof window.mountCalcErrorBackButton === 'function') window.mountCalcErrorBackButton();
 });
 </script>
 
