@@ -75,13 +75,94 @@
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'calc-error-back' + (inShell() ? ' in-shell' : '');
-    btn.innerHTML = '<span class="ic" data-icon="arrow-right" aria-hidden="true"></span><span>بازگشت به ورودی‌ها</span>';
+    btn.innerHTML = '<span class="ic" data-icon="arrow-right" aria-hidden="true"></span><span class="calc-error-back-label">بازگشت به ورودی‌ها</span>';
     btn.addEventListener('click', goBack);
     host.appendChild(btn);
+    scheduleDockSync();
+  }
+
+  // ============================================
+  // جمع‌شدن و کم‌رنگ‌شدن کنترل‌های شناور در انتهای صفحه
+  // وقتی کاربر تا پایان صفحه اسکرول می‌کند، نوار خطاها و دکمهٔ بازگشت به شکل یک
+  // آیکون کوچک و کم‌رنگ جمع می‌شوند تا روی آخرین خط محتوا نیفتند؛ با هاور، فوکوس
+  // یا لمس دوباره کامل باز می‌شوند.
+  // ============================================
+  const DOCK_SELECTOR = '.calc-error-back, .calc-msg';
+  const DOCK_COMPACT = 'is-dock-compact';
+  const DOCK_REVEALED = 'is-dock-revealed';
+  const PAGE_END_GAP = 96;
+  let dockFrame = 0;
+
+  function atPageEnd() {
+    const doc = document.scrollingElement || document.documentElement;
+    const maxScroll = doc.scrollHeight - window.innerHeight;
+    if (maxScroll <= 0) return true;
+    return window.scrollY >= maxScroll - PAGE_END_GAP;
+  }
+
+  function syncDockState() {
+    dockFrame = 0;
+    const compact = atPageEnd();
+    document.querySelectorAll(DOCK_SELECTOR).forEach(function (el) {
+      if (el.hidden) return;
+      if (el.classList.contains(DOCK_COMPACT) !== compact) el.classList.toggle(DOCK_COMPACT, compact);
+      if (!compact && el.classList.contains(DOCK_REVEALED)) el.classList.remove(DOCK_REVEALED);
+    });
+  }
+
+  function scheduleDockSync() {
+    if (dockFrame) return;
+    dockFrame = window.requestAnimationFrame(syncDockState);
+  }
+
+  function dismissRevealed(keep) {
+    document.querySelectorAll('.calc-msg.' + DOCK_REVEALED).forEach(function (el) {
+      if (el !== keep) el.classList.remove(DOCK_REVEALED);
+    });
+  }
+
+  function initDockFade() {
+    if (window.__calcDockFadeReady) return;
+    window.__calcDockFadeReady = true;
+
+    window.addEventListener('scroll', scheduleDockSync, { passive: true });
+    window.addEventListener('resize', scheduleDockSync);
+    document.addEventListener('scroll', scheduleDockSync, true);
+
+    if (typeof MutationObserver === 'function' && document.body) {
+      new MutationObserver(scheduleDockSync).observe(document.body, { childList: true, subtree: true });
+    }
+
+    // روی صفحه‌های لمسی، لمس اول نوار جمع‌شده را باز می‌کند و لمس بعدی روی لینک می‌نشیند.
+    document.addEventListener('click', function (event) {
+      const target = event.target;
+      const bar = target && target.closest ? target.closest('.calc-msg') : null;
+      if (bar && bar.classList.contains(DOCK_COMPACT) && !bar.classList.contains(DOCK_REVEALED)) {
+        event.preventDefault();
+        event.stopPropagation();
+        bar.classList.add(DOCK_REVEALED);
+        dismissRevealed(bar);
+        return;
+      }
+      dismissRevealed(bar);
+    }, true);
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') dismissRevealed(null);
+    });
+
+    syncDockState();
   }
 
   window.setCalcErrorReturn = setCalcErrorReturn;
   window.clearCalcErrorReturn = clearCalcErrorReturn;
   window.syncCalcErrorReturn = syncCalcErrorReturn;
   window.mountCalcErrorBackButton = mountCalcErrorBackButton;
+  window.syncDockState = syncDockState;
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initDockFade);
+  } else {
+    initDockFade();
+  }
 })();

@@ -238,7 +238,8 @@
     white-space: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
-    animation: rise 0.32s ease both;
+    animation: rise 0.32s ease backwards;
+    transition: padding 0.26s ease, gap 0.26s ease, opacity 0.22s ease, box-shadow 0.22s ease;
   }
   .calc-msg::-webkit-scrollbar { display: none; }
   .calc-msg[hidden] { display: none; }
@@ -249,9 +250,17 @@
     box-shadow: 0 16px 30px -20px rgba(21, 97, 58, 0.7);
   }
   .calc-msg .ic { flex: none; width: 16px; height: 16px; }
-  .calc-msg-text { font-weight: 700; }
+  .calc-msg-text {
+    display: inline-block;
+    max-width: 420px;
+    overflow: hidden;
+    white-space: nowrap;
+    font-weight: 700;
+    transition: max-width 0.26s ease, opacity 0.18s ease;
+  }
   .calc-msg-link {
     flex: none;
+    max-width: 320px;
     padding: 3px 10px;
     border-radius: 999px;
     border: 1px solid rgba(150, 39, 28, 0.25);
@@ -260,10 +269,59 @@
     font-size: 12px;
     font-weight: 700;
     text-decoration: none;
-    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    white-space: nowrap;
+    overflow: hidden;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease,
+      max-width 0.26s ease, padding 0.26s ease, border-width 0.2s ease, opacity 0.18s ease;
   }
   .calc-msg-link:hover { background: var(--surface); border-color: rgba(150, 39, 28, 0.55); }
   .calc-msg-link:focus-visible { outline: none; border-color: var(--gold-dark); box-shadow: var(--ring); }
+
+  /* در انتهای صفحه، نوار خطا به یک آیکون کوچک و کم‌رنگ جمع می‌شود تا روی آخرین خط محتوا نیفتد */
+  .calc-msg.is-dock-compact {
+    padding: 8px;
+    gap: 0;
+    opacity: 0.55;
+    cursor: pointer;
+    overflow: visible;
+    box-shadow: 0 10px 20px -18px rgba(150, 39, 28, 0.7);
+  }
+  .calc-msg.is-ok.is-dock-compact { box-shadow: 0 10px 20px -18px rgba(21, 97, 58, 0.6); }
+  .calc-msg.is-dock-compact .calc-msg-link {
+    max-width: 0;
+    padding: 0;
+    border-width: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .calc-msg.is-dock-compact .calc-msg-text {
+    max-width: 0;
+    opacity: 0;
+  }
+  .calc-msg.is-dock-compact.is-dock-revealed,
+  .calc-msg.is-dock-compact:hover,
+  .calc-msg.is-dock-compact:focus-within {
+    padding: 6px 10px;
+    gap: 6px;
+    opacity: 1;
+    cursor: default;
+    overflow-x: auto;
+  }
+  .calc-msg.is-dock-compact.is-dock-revealed .calc-msg-link,
+  .calc-msg.is-dock-compact:hover .calc-msg-link,
+  .calc-msg.is-dock-compact:focus-within .calc-msg-link {
+    max-width: 320px;
+    padding: 3px 10px;
+    border-width: 1px;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .calc-msg.is-dock-compact.is-dock-revealed .calc-msg-text,
+  .calc-msg.is-dock-compact:hover .calc-msg-text,
+  .calc-msg.is-dock-compact:focus-within .calc-msg-text {
+    max-width: 420px;
+    opacity: 1;
+  }
   @media (min-width: 901px) {
     /* در پوستهٔ برنامه، نوار کناری سمت راست است؛ پیام در گوشهٔ پایین راستِ محدودهٔ محتوا می‌نشیند */
     .calc-msg.in-shell { right: 288px; }
@@ -1937,7 +1995,9 @@ function saveAll() {
     }).join('||');
     if (panel.dataset.signature === signature && !panel.hidden) return;
     panel.dataset.signature = signature;
-    var baseClass = 'calc-msg' + (document.querySelector('.app-shell') ? ' in-shell' : '');
+    var baseClass = 'calc-msg' + (document.querySelector('.app-shell') ? ' in-shell' : '')
+      + (panel.classList.contains('is-dock-compact') ? ' is-dock-compact' : '')
+      + (panel.classList.contains('is-dock-revealed') ? ' is-dock-revealed' : '');
     panel.hidden = false;
 
     if (!failing.length) {
