@@ -207,6 +207,7 @@
     border-radius: 16px;
     padding: 12px 18px;
     margin-top: 18px;
+    margin-bottom: 68px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -216,81 +217,57 @@
   .save-bar .status { font-size: 12px; color: #6B7280; }
   .save-bar .status.saved { color: var(--ok-text); font-weight: 700; }
 
-  /* ===== هشدار خطاهای صفحه‌های محاسبات ===== */
-  .calc-issues {
-    margin: 0 0 16px;
-    padding: 14px 16px;
-    border-radius: 16px;
+  /* ===== پیام یک‌خطی خطاهای صفحه‌های محاسبات — ثابت در گوشهٔ پایین راست ===== */
+  .calc-msg {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 55;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(100vw - 32px);
+    padding: 6px 10px;
+    border-radius: 999px;
     border: 1px solid #F0B5AD;
     background: linear-gradient(180deg, #FEF4F2, var(--error-bg));
     color: var(--error-text);
-    box-shadow: 0 18px 34px -30px rgba(150, 39, 28, 0.8);
+    box-shadow: 0 16px 30px -20px rgba(150, 39, 28, 0.8);
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
     animation: rise 0.32s ease both;
   }
-  .calc-issues[hidden] { display: none; }
-  .calc-issues.is-ok {
+  .calc-msg::-webkit-scrollbar { display: none; }
+  .calc-msg[hidden] { display: none; }
+  .calc-msg.is-ok {
     border-color: #A9DCC0;
     background: linear-gradient(180deg, #F1FCF5, var(--ok-bg));
     color: var(--ok-text);
-    box-shadow: 0 18px 34px -30px rgba(21, 97, 58, 0.75);
+    box-shadow: 0 16px 30px -20px rgba(21, 97, 58, 0.7);
   }
-  .calc-issues-head {
-    display: flex; align-items: center; gap: 8px;
-    font-size: 13px; font-weight: 800; line-height: 1.8;
-  }
-  .calc-issues-head .ic { flex: none; width: 18px; height: 18px; color: currentColor; }
-  .calc-issues-sub {
-    margin: 4px 26px 0 0;
-    font-size: 12px; line-height: 1.8;
-    color: inherit; opacity: 0.88;
-  }
-  .calc-issue-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-  .calc-issue-item {
-    display: block;
-    padding: 10px 12px;
-    border: 1px solid rgba(150, 39, 28, 0.22);
-    border-radius: 12px;
+  .calc-msg .ic { flex: none; width: 16px; height: 16px; }
+  .calc-msg-text { font-weight: 700; }
+  .calc-msg-link {
+    flex: none;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(150, 39, 28, 0.25);
     background: rgba(255, 255, 255, 0.72);
     color: inherit;
+    font-size: 12px;
+    font-weight: 700;
     text-decoration: none;
-    transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
   }
-  .calc-issue-item:hover {
-    border-color: rgba(150, 39, 28, 0.5);
-    background: var(--surface);
-    transform: translateY(-1px);
+  .calc-msg-link:hover { background: var(--surface); border-color: rgba(150, 39, 28, 0.55); }
+  .calc-msg-link:focus-visible { outline: none; border-color: var(--gold-dark); box-shadow: var(--ring); }
+  @media (min-width: 901px) {
+    /* در پوستهٔ برنامه، نوار کناری سمت راست است؛ پیام در گوشهٔ پایین راستِ محدودهٔ محتوا می‌نشیند */
+    .calc-msg.in-shell { right: 288px; }
   }
-  .calc-issue-item:focus-visible {
-    outline: none;
-    box-shadow: var(--ring);
-    border-color: var(--gold-dark);
-  }
-  .calc-issue-top {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 8px; flex-wrap: wrap;
-  }
-  .calc-issue-title { font-size: 13px; font-weight: 800; line-height: 1.7; }
-  .calc-issue-badge {
-    padding: 2px 9px;
-    border-radius: 999px;
-    background: rgba(150, 39, 28, 0.12);
-    color: var(--error-text);
-    font-size: 11px; font-weight: 700; white-space: nowrap;
-  }
-  .calc-issue-detail { display: block; margin-top: 4px; font-size: 12px; line-height: 1.8; }
-  .calc-issue-problems {
-    margin: 6px 0 0;
-    padding-inline-start: 18px;
-    font-size: 12px; line-height: 1.8;
-  }
-  .calc-issue-problems li { list-style: disc; }
-  .calc-issue-go {
-    display: inline-flex; align-items: center; gap: 5px;
-    margin-top: 8px;
-    color: var(--navy);
-    font-size: 11px; font-weight: 700;
-  }
-  .calc-issue-go .ic { width: 14px; height: 14px; }
 
   /* ===== انتخاب نوع شیار فلکه کشش از روی تصویر مقطع ===== */
   .fields-grid > .full-row { grid-column: 1 / -1; }
@@ -455,7 +432,7 @@
   <span class="badge">OWJNAVARD</span>
 </div>
 
-<section class="calc-issues" id="calcIssues" role="status" aria-live="polite" hidden></section>
+<div class="calc-msg" id="calcIssues" role="status" aria-live="polite" hidden></div>
 
 <!-- کارت ۱: اطلاعات پروژه -->
 <div class="spec-card">
@@ -1959,32 +1936,22 @@ function saveAll() {
     }).join('||');
     if (panel.dataset.signature === signature && !panel.hidden) return;
     panel.dataset.signature = signature;
+    var baseClass = 'calc-msg' + (document.querySelector('.app-shell') ? ' in-shell' : '');
     panel.hidden = false;
 
     if (!failing.length) {
-      panel.className = 'calc-issues is-ok';
-      panel.innerHTML = '<div class="calc-issues-head"><span class="ic" data-icon="shield-check" aria-hidden="true"></span><span>همه بررسی‌ها معتبر است</span></div>'
-        + '<p class="calc-issues-sub">در همهٔ صفحه‌های محاسبات خطایی وجود ندارد.</p>';
+      panel.className = baseClass + ' is-ok';
+      panel.removeAttribute('aria-label');
+      panel.innerHTML = '<span class="ic" data-icon="shield-check" aria-hidden="true"></span>'
+        + '<span class="calc-msg-text">همه بررسی‌ها معتبر است</span>';
     } else {
-      panel.className = 'calc-issues is-fail';
-      var rows = failing.map(function (item) {
-        var issues = item.issues && item.issues.length
-          ? '<ul class="calc-issue-problems">' + item.issues.map(function (issue) {
-              return '<li>' + escapeHtml(issue) + '</li>';
-            }).join('') + '</ul>'
-          : '';
-        return '<a class="calc-issue-item" href="' + escapeHtml(pageHref(item)) + '" data-calc-page="' + escapeHtml(item.page) + '">'
-          + '<span class="calc-issue-top"><span class="calc-issue-title">' + escapeHtml(item.title) + '</span>'
-          + '<span class="calc-issue-badge">' + escapeHtml(item.label) + '</span></span>'
-          + '<span class="calc-issue-detail">' + escapeHtml(item.detail) + '</span>'
-          + issues
-          + '<span class="calc-issue-go">مشاهده و رفع خطا<span class="ic" data-icon="arrow-left" aria-hidden="true"></span></span>'
-          + '</a>';
-      }).join('');
-      var count = failing.length;
-      panel.innerHTML = '<div class="calc-issues-head"><span class="ic" data-icon="triangle-alert" aria-hidden="true"></span><span>خطا در ' + count + ' صفحه از صفحه‌های محاسبات</span></div>'
-        + '<p class="calc-issues-sub">برای مشاهدهٔ جزئیات و رفع خطا، روی هر مورد کلیک کنید.</p>'
-        + '<div class="calc-issue-list">' + rows + '</div>';
+      panel.className = baseClass;
+      panel.setAttribute('aria-label', 'صفحه‌های محاسبات دارای خطا');
+      panel.innerHTML = '<span class="ic" data-icon="triangle-alert" aria-hidden="true"></span>'
+        + failing.map(function (item) {
+            return '<a class="calc-msg-link" href="' + escapeHtml(pageHref(item)) + '" data-calc-page="' + escapeHtml(item.page) + '">'
+              + escapeHtml(item.title) + '</a>';
+          }).join('');
     }
     if (window.Icons && typeof window.Icons.render === 'function') window.Icons.render(panel);
   };
