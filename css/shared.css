@@ -631,6 +631,36 @@ b, strong { font-weight: 800; }
   }
 }
 
+/* دکمهٔ بازگشت به ورودی‌ها — تنها وقتی با کلیک روی خطای صفحهٔ ورودی‌ها به صفحهٔ محاسبه رفته باشیم */
+.calc-error-back {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 56;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid #F1D9A0;
+  background: linear-gradient(180deg, #FFF9E7, #FDEBB0);
+  color: #6B4E00;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.6;
+  cursor: pointer;
+  box-shadow: 0 16px 30px -20px rgba(120, 86, 0, 0.8);
+  animation: rise 0.32s ease both;
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.calc-error-back .ic { width: 16px; height: 16px; flex: none; }
+.calc-error-back:hover { background: linear-gradient(180deg, #FFFBEF, #FCE39A); border-color: var(--gold-dark); }
+@media (min-width: 901px) {
+  /* در پوستهٔ برنامه، نوار کناری سمت راست است؛ دکمه در گوشهٔ پایین راستِ محدودهٔ محتوا می‌نشیند */
+  .calc-error-back.in-shell { right: 288px; }
+}
+
 /* حلقهٔ فوکوس یکپارچه برای عناصر تعاملی */
 :where(button, a, input, select, textarea, [tabindex]):focus-visible {
   outline: none;

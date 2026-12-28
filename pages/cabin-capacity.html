@@ -196,6 +196,7 @@
 <!-- فایل‌های مشترک -->
 <script src="../js/state.js"></script>
 <script src="../js/live-calc.js"></script>
+<script src="../js/calc-error-return.js"></script>
 
 <script>
 // ============================================
@@ -653,6 +654,7 @@ if (typeof initPopovers === 'function') initPopovers();
 calculate();
 bindLiveCalc(calculate);
 if (typeof window.mountCalcReturnBar === 'function') window.mountCalcReturnBar();
+if (typeof window.mountCalcErrorBackButton === 'function') window.mountCalcErrorBackButton();
 </script>
 
 </body>

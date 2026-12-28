@@ -426,6 +426,7 @@
 <script src="js/calc-status.js"></script>
 <script src="js/project-hub.js"></script>
 <script src="js/calc-return.js"></script>
+<script src="js/calc-error-return.js"></script>
 <script src="js/searchable-select.js"></script>
 <script src="js/live-calc.js"></script>
 <script src="js/regs-assistant.js"></script>
@@ -692,6 +693,8 @@ async function loadPage(pageId, options) {
   if (!PAGE_MAP[pageId]) { console.error('صفحه یافت نشد:', pageId); return; }
   currentPage = pageId;
   const navigateOptions = options || {};
+
+  if (typeof window.syncCalcErrorReturn === 'function') window.syncCalcErrorReturn(pageId);
 
   if (window.ProjectHub) {
     const hub = window.ProjectHub;

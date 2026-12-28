@@ -1225,6 +1225,7 @@
 
 <script src="../js/state.js"></script>
 <script src="../js/calc-status.js"></script>
+<script src="../js/calc-error-return.js"></script>
 <script>
 // این فرم بخشی از ماژول محاسبات است؛ تا زدن دکمهٔ ذخیره، داده‌ای به پروژه منتقل نمی‌شود.
 if (window.ProjectHub && typeof window.ProjectHub.beginCalcDraft === 'function') {
@@ -1949,7 +1950,7 @@ function saveAll() {
       panel.setAttribute('aria-label', 'صفحه‌های محاسبات دارای خطا');
       panel.innerHTML = '<span class="ic" data-icon="triangle-alert" aria-hidden="true"></span>'
         + failing.map(function (item) {
-            return '<a class="calc-msg-link" href="' + escapeHtml(pageHref(item)) + '" data-calc-page="' + escapeHtml(item.page) + '">'
+            return '<a class="calc-msg-link" href="' + escapeHtml(pageHref(item)) + '" data-calc-page="' + escapeHtml(item.page) + '" data-calc-file="' + escapeHtml(item.file) + '">'
               + escapeHtml(item.title) + '</a>';
           }).join('');
     }
@@ -1965,6 +1966,9 @@ function saveAll() {
   panel.addEventListener('click', function (event) {
     var link = event.target.closest('a[data-calc-page]');
     if (!link) return;
+    if (typeof window.setCalcErrorReturn === 'function') {
+      window.setCalcErrorReturn(link.getAttribute('data-calc-page'), link.getAttribute('data-calc-file'));
+    }
     if (typeof window.loadPage === 'function') {
       event.preventDefault();
       window.loadPage(link.getAttribute('data-calc-page'));
