@@ -3,11 +3,13 @@
   var currentHandler = null;
 
   function bindLiveCalc(calculate, delay) {
-    if (typeof calculate !== 'function') return;
     if (currentHandler) {
       document.removeEventListener('input', currentHandler, true);
       document.removeEventListener('change', currentHandler, true);
+      currentHandler = null;
     }
+    // با null یا مقدار غیرتابعی، اتصال محاسبهٔ زندهٔ صفحهٔ قبلی فقط قطع می‌شود.
+    if (typeof calculate !== 'function') return;
     var timer = null;
     var schedule = function () {
       clearTimeout(timer);
