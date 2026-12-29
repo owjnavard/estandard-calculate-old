@@ -207,7 +207,7 @@
     const value = data[key] == null ? '' : String(data[key]);
     const inputType = type === 'number' ? 'number' : 'text';
     const attrs = type === 'number' ? ' inputmode="decimal" step="any"' : '';
-    return `<div class="ff-row"><label for="ff_${esc(key)}">${esc(label)}</label><div class="ff-control"><input id="ff_${esc(key)}" class="ff-input" type="${inputType}"${attrs} data-key="${esc(key)}" data-kind="text" value="${esc(value)}" autocomplete="off">${unit ? `<span class="ff-unit">${esc(unit)}</span>` : ''}</div></div>`;
+    return `<div class="ff-row"><label for="ff_${esc(key)}">${esc(label)}</label><div class="ff-control"><input id="ff_${esc(key)}" class="ff-input" type="${inputType}"${attrs} data-key="${esc(key)}" data-kind="text" value="${esc(value)}" placeholder="ورود مقدار" autocomplete="off">${unit ? `<span class="ff-unit">${esc(unit)}</span>` : ''}</div></div>`;
   }
 
   function findingsChoice(data, key, label, options) {

@@ -255,9 +255,9 @@ textarea.fv-input { resize: vertical; line-height: 1.9; min-height: 68px; }
 }
 
 /* ===== فرم یافته‌های بازرسی — چیدمان مطابق برگهٔ استاندارد ===== */
-.ff-paper { padding: 18px 20px 24px; border-radius: 4px; color: #111; background: #fff; }
-.ff-header { min-height: 142px; display: grid; grid-template-columns: 150px minmax(0, 1fr) 94px; align-items: center; gap: 14px; padding: 15px 18px; border: 2px solid #111; outline: 1px solid #111; outline-offset: -8px; }
-.ff-header-mark { justify-self: end; width: 62px; height: 62px; display: grid; place-items: center; border: 3px solid #111; border-radius: 22px 7px 22px 7px; font-family: Arial, sans-serif; font-size: 11px; font-weight: 800; direction: ltr; }
+.ff-paper { padding: 20px 22px 26px; border-radius: 16px; color: var(--navy); background: #fff; border: 1px solid #dce3ee; box-shadow: 0 18px 42px -28px rgba(14, 33, 56, 0.48); }
+.ff-header { min-height: 142px; display: grid; grid-template-columns: 150px minmax(0, 1fr) 94px; align-items: center; gap: 14px; padding: 15px 18px; border: 2px solid var(--navy); outline: 1px solid #b9c7d8; outline-offset: -8px; background: linear-gradient(135deg, #fff 0%, #fbfcfe 68%, #fff8e6 100%); }
+.ff-header-mark { justify-self: end; width: 62px; height: 62px; display: grid; place-items: center; border: 3px solid var(--navy); border-radius: 22px 7px 22px 7px; background: linear-gradient(145deg, var(--gold-light), var(--gold)); color: var(--navy); font-family: Arial, sans-serif; font-size: 11px; font-weight: 800; direction: ltr; box-shadow: 0 8px 18px -12px rgba(200, 139, 7, 0.95); }
 .ff-header-meta { align-self: start; justify-self: start; padding-top: 8px; font-size: 12px; font-weight: 700; line-height: 2.1; white-space: nowrap; }
 .ff-heading { text-align: center; }
 .ff-org { font-size: 23px; font-weight: 900; line-height: 1.6; }
@@ -272,14 +272,16 @@ textarea.fv-input { resize: vertical; line-height: 1.9; min-height: 68px; }
 .ff-row:last-child { border-bottom: 0; }
 .ff-row > label, .ff-label { flex: 1; min-width: 0; font-size: 12px; font-weight: 800; line-height: 1.8; }
 .ff-control { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; }
-.ff-input { width: 100%; min-width: 0; padding: 5px 6px; border: 0; border-bottom: 1px dotted #222; border-radius: 0; background: transparent; color: #111; font-size: 12px; font-weight: 700; text-align: center; }
-.ff-input:focus { outline: none; border-bottom: 1px solid #111; box-shadow: none; }
+.ff-input { width: 100%; min-width: 0; padding: 7px 8px; border: 1px solid #cbd6e3; border-radius: 8px; background: #f8fafc; color: var(--navy); font-size: 12px; font-weight: 700; text-align: center; transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease; }
+.ff-input::placeholder { color: #93a0b3; font-weight: 500; }
+.ff-input:hover { border-color: #a9b9cb; background: #fff; }
+.ff-input:focus { outline: none; border-color: var(--gold-dark); background: #fff; box-shadow: 0 0 0 3px rgba(246, 181, 30, 0.2); }
 .ff-unit { flex: none; font-size: 10px; font-weight: 700; white-space: nowrap; }
-.ff-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-top: 22px; border: 1px solid #111; }
-.ff-cell { min-width: 0; border-bottom: 1px solid #111; }
-.ff-cell:nth-child(odd) { border-inline-start: 1px solid #111; }
+.ff-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-top: 22px; border: 1px solid #b8c5d3; border-radius: 12px; overflow: hidden; }
+.ff-cell { min-width: 0; border-bottom: 1px solid #b8c5d3; background: #fff; }
+.ff-cell:nth-child(odd) { border-inline-start: 1px solid #b8c5d3; }
 .ff-cell:nth-child(3) { grid-column: 1 / -1; border-inline-start: 0; }
-.ff-cell h2 { margin: 0; padding: 7px 10px; border-bottom: 1px solid #111; background: #f1f1f1; text-align: center; font-size: 15px; font-weight: 900; }
+.ff-cell h2 { margin: 0; padding: 9px 10px; border-bottom: 1px solid #b8c5d3; background: linear-gradient(180deg, #f5f8fb, #edf2f7); color: var(--navy); text-align: center; font-size: 15px; font-weight: 900; }
 .ff-cell .ff-row { min-height: 38px; }
 .ff-cell .ff-row > label, .ff-cell .ff-label { font-size: 11.5px; }
 .ff-cell .ff-input { min-height: 22px; }
@@ -287,12 +289,12 @@ textarea.fv-input { resize: vertical; line-height: 1.9; min-height: 68px; }
 .ff-choices { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 12px; }
 .ff-choice, .ff-check { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .ff-choice input, .ff-check input { position: absolute; opacity: 0; pointer-events: none; }
-.ff-box { width: 15px; height: 15px; display: inline-block; flex: none; border: 2px solid #111; background: #fff; }
+.ff-box { width: 16px; height: 16px; display: inline-block; flex: none; border: 2px solid var(--navy); border-radius: 4px; background: #fff; transition: background 0.16s ease, box-shadow 0.16s ease; }
 .ff-choice input:checked + .ff-box, .ff-check input:checked + .ff-box { background: #111; box-shadow: inset 0 0 0 3px #fff; }
 .ff-check { width: 100%; padding: 8px 10px; }
-.ff-footnote { padding: 9px 10px; font-size: 11px; font-weight: 700; line-height: 1.9; border: 1px solid #111; border-top: 0; }
+.ff-footnote { padding: 10px 12px; font-size: 11px; font-weight: 700; line-height: 1.9; border: 1px solid #b8c5d3; border-top: 0; border-radius: 0 0 10px 10px; background: #f8fafc; }
 .ff-plan-title { margin: 16px 0 8px; font-size: 13px; font-weight: 900; text-align: right; }
-.ff-plan { margin: 0 auto 14px; max-width: 620px; border: 0; padding: 0; }
+.ff-plan { margin: 0 auto 14px; max-width: 620px; border: 1px solid #dce3ee; border-radius: 12px; padding: 12px; background: #fff; box-shadow: 0 14px 30px -24px rgba(14, 33, 56, 0.5); }
 .ff-plan svg, .ff-plan img { max-height: 390px; object-fit: contain; }
 .ff-signature { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 14px; padding: 10px 8px 0; font-size: 12px; font-weight: 800; }
 .ff-signature .ff-row { display: inline-flex; padding: 0; border: 0; min-width: 130px; }
@@ -326,7 +328,8 @@ textarea.fv-input { resize: vertical; line-height: 1.9; min-height: 68px; }
     box-shadow: none;
     padding: 0;
   }
-  .fv-row, .fv-check, .fv-input, .fv-opt { background: #fff !important; }
+  .fv-row, .fv-check, .fv-input, .fv-opt, .ff-input { background: #fff !important; }
+  .ff-input { border-color: #111 !important; box-shadow: none !important; }
   .fv-note { background: #fff !important; }
   .fv-section { break-inside: avoid; }
   .fv-row { break-inside: avoid; }
