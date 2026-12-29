@@ -287,6 +287,10 @@
         <span class="ic" data-icon="scale" aria-hidden="true"></span>
         <span>مقررات و دستیار هوشمند</span>
       </button>
+      <button type="button" class="module-btn" data-module="forms" role="tab" aria-selected="false">
+        <span class="ic" data-icon="clipboard-check" aria-hidden="true"></span>
+        <span>فرم‌های بازرسی و استاندارد</span>
+      </button>
     </div>
 
     <div class="module-nav" data-module="projects" id="projectsNav" hidden>
@@ -331,6 +335,55 @@
       <div class="sidebar-item" data-page="assistant">
         <span class="ic" data-icon="sparkles" aria-hidden="true"></span>
         <span class="label">دستیار هوشمند</span>
+      </div>
+    </div>
+
+    <!-- فرم‌های بازرسی و استاندارد — در همهٔ پنل‌ها (شرکت، بازرس و مدیر) نمایش داده می‌شود -->
+    <div class="module-nav" data-module="forms" id="formsNav" hidden>
+      <div class="sidebar-section-label">فرم‌های بازرسی و استاندارد</div>
+      <div class="sidebar-item" data-page="forms">
+        <span class="ic" data-icon="layers" aria-hidden="true"></span>
+        <span class="label">فهرست فرم‌ها</span>
+      </div>
+      <div class="sidebar-item" data-page="form-inspection-request">
+        <span class="ic" data-icon="clipboard-list" aria-hidden="true"></span>
+        <span class="label">درخواست بازرسی ایمنی</span>
+      </div>
+      <div class="sidebar-item" data-page="form-tech-specs">
+        <span class="ic" data-icon="clipboard-check" aria-hidden="true"></span>
+        <span class="label">مشخصات فنی آسانسور</span>
+      </div>
+      <div class="sidebar-item" data-page="form-findings">
+        <span class="ic" data-icon="ruler" aria-hidden="true"></span>
+        <span class="label">یافته‌های بازرسی</span>
+      </div>
+      <div class="sidebar-item" data-page="form-questionnaire">
+        <span class="ic" data-icon="list-tree" aria-hidden="true"></span>
+        <span class="label">پرسشنامه یکسان بازرسی</span>
+      </div>
+      <div class="sidebar-item" data-page="form-checklist">
+        <span class="ic" data-icon="clipboard-check" aria-hidden="true"></span>
+        <span class="label">چک‌لیست بازرسی</span>
+      </div>
+      <div class="sidebar-item" data-page="form-components">
+        <span class="ic" data-icon="shield-check" aria-hidden="true"></span>
+        <span class="label">تاییدیه اجزا (خوداظهاری)</span>
+      </div>
+      <div class="sidebar-item" data-page="form-no-stamp">
+        <span class="ic" data-icon="file-text" aria-hidden="true"></span>
+        <span class="label">خوداظهاری عدم مهر فروش</span>
+      </div>
+      <div class="sidebar-item" data-page="form-supervisor">
+        <span class="ic" data-icon="construction" aria-hidden="true"></span>
+        <span class="label">فرم مهندس ناظر ساختمان</span>
+      </div>
+      <div class="sidebar-item" data-page="form-file-control">
+        <span class="ic" data-icon="folder-open" aria-hidden="true"></span>
+        <span class="label">کنترل پرونده</span>
+      </div>
+      <div class="sidebar-item" data-page="form-documents">
+        <span class="ic" data-icon="file-spreadsheet" aria-hidden="true"></span>
+        <span class="label">مدارک مورد نیاز</span>
       </div>
     </div>
 
@@ -503,6 +556,8 @@
 <script src="js/regs-assistant.js"></script>
 <script src="js/regs-docs.js"></script>
 <script src="js/regs-viewer.js"></script>
+<script src="js/forms-registry.js"></script>
+<script src="js/forms-view.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/supabase-config.js"></script>
 <script src="js/auth.js"></script>
@@ -539,7 +594,18 @@ const PAGE_MAP = {
   assistant:            { file: 'pages/regulations.html',        title: 'دستیار هوشمند مقررات',   subtitle: 'پرسش و پاسخ دربارهٔ استاندارد، مبحث ۱۵ و آتش‌نشانی' },
   login:                { file: 'pages/login.html',              title: 'ورود و ثبت‌نام',          subtitle: 'ورود به حساب کاربری یا ساخت حساب جدید' },
   profile:              { file: 'pages/profile.html',            title: 'پروفایل کاربری',          subtitle: 'مشخصات حساب، اطلاعات تماس و امنیت ورود شما' },
-  admin:                { file: 'pages/admin.html',              title: 'مدیریت کاربران',          subtitle: 'تایید، رد و ساخت کاربران سامانه' }
+  admin:                { file: 'pages/admin.html',              title: 'مدیریت کاربران',          subtitle: 'تایید، رد و ساخت کاربران سامانه' },
+  forms:                        { file: 'pages/forms-home.html',   title: 'فرم‌های بازرسی و استاندارد', subtitle: 'فهرست فرم‌های بازرسی، کنترل پرونده و خوداظهاری' },
+  'form-inspection-request':    { file: 'pages/form-view.html',    title: 'فرم درخواست بازرسی ایمنی آسانسورهای برقی', subtitle: 'درخواست بازرسی بر اساس دستورالعمل ۱۳۱/۱۳۱/د' },
+  'form-tech-specs':            { file: 'pages/form-view.html',    title: 'فرم مشخصات فنی آسانسورهای برقی', subtitle: 'مشخصات فنی کامل آسانسور در ۱۵ بخش' },
+  'form-findings':              { file: 'pages/form-view.html',    title: 'فرم یافته‌های بازرسی آسانسورهای برقی', subtitle: 'اندازه‌ها و مشخصات اجراشده آسانسور' },
+  'form-questionnaire':         { file: 'pages/form-view.html',    title: 'پرسشنامه یکسان بازرسی آسانسورهای برقی', subtitle: 'بر مبنای استاندارد ملی ۶۳۰۳-۱' },
+  'form-checklist':             { file: 'pages/form-view.html',    title: 'چک‌لیست بازرسی آسانسور', subtitle: 'کابین، چاه و چاهک، روی کابین، موتورخانه و تست‌ها' },
+  'form-components':            { file: 'pages/form-view.html',    title: 'گواهی خوداظهاری تاییدیه اجزا', subtitle: 'تاییدیه اجزا و تعهدات شرکت عرضه‌کننده' },
+  'form-no-stamp':              { file: 'pages/form-view.html',    title: 'فرم خوداظهاری عدم مهر فروش', subtitle: 'نامه خوداظهاری مدیرعامل شرکت عامل آسانسور' },
+  'form-supervisor':            { file: 'pages/form-view.html',    title: 'فرم مهندس ناظر ساختمان', subtitle: 'تایید چاه و چاهک و کف موتورخانه' },
+  'form-file-control':          { file: 'pages/form-view.html',    title: 'فرم کنترل پرونده',       subtitle: 'کنترل مدارک پرونده و نتیجه بازرسی' },
+  'form-documents':             { file: 'pages/form-view.html',    title: 'مدارک مورد نیاز استاندارد', subtitle: 'فهرست مدارک لازم برای تشکیل پرونده' }
 };
 
 // صفحات حساب کاربری (ورود/پروفایل/مدیریت) به هیچ ماژولی تعلق ندارند و وضعیت محاسبات را دست‌نخورده نگه می‌دارند.
@@ -548,11 +614,16 @@ const ACCOUNT_PAGES = ['login', 'profile', 'admin'];
 // ============================================
 // ماژول‌ها
 // ============================================
+const FORM_PAGES = [
+  'forms', 'form-inspection-request', 'form-tech-specs', 'form-findings', 'form-questionnaire',
+  'form-checklist', 'form-components', 'form-no-stamp', 'form-supervisor', 'form-file-control', 'form-documents'
+];
 const MODULE_PAGES = {
   projects: ['inspector-elevators', 'projects-home', 'projects-elevators', 'projects-projects', 'projects-contracts', 'elevator-detail'],
+  forms: FORM_PAGES,
   regs: ['reg-standard', 'reg-mabhath15', 'assistant']
 };
-const MODULE_DEFAULT_PAGE = { projects: 'projects-home', calc: 'project', regs: 'reg-standard' };
+const MODULE_DEFAULT_PAGE = { projects: 'projects-home', calc: 'project', regs: 'reg-standard', forms: 'forms' };
 const moduleLastPage = {};
 let currentModule = 'calc';
 let inspectorMode = false;
@@ -568,6 +639,7 @@ function pageForRole(pageId) {
 
 function moduleOfPage(pageId) {
   if (MODULE_PAGES.projects.includes(pageId)) return 'projects';
+  if (MODULE_PAGES.forms.includes(pageId)) return 'forms';
   if (MODULE_PAGES.regs.includes(pageId)) return 'regs';
   return 'calc';
 }
@@ -817,10 +889,15 @@ async function loadPage(pageId, options) {
     // آسانسور جدید بسازد.
     const linkedCalcPage = hub.calcDraft && hub.calcDraft.elevatorLinked && hub.activeElevatorId && hub.isCalcPage(pageId);
     const keepElevator = Boolean(navigateOptions.keepElevator && hub.activeElevatorId);
+    const isFormPage = FORM_PAGES.includes(pageId);
     if (pageId !== 'elevator-detail' && !isAccountPage) {
       if (linkedCalcPage || keepElevator) {
         hub.calcDraft.elevatorLinked = true;
         hub.calcDraft.active = true;
+      } else if (isFormPage) {
+        // فرم‌ها برای پیش‌پرکردن خودکار به آسانسور فعال نیاز دارند، ولی در وضعیت محاسبه نیستند.
+        hub.calcDraft.elevatorLinked = false;
+        hub.calcDraft.active = false;
       } else {
         hub.deactivateElevator();
         hub.calcDraft.active = false;

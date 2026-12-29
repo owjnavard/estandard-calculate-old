@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>فرم بازرسی و استاندارد</title>
+<link rel="stylesheet" href="../css/forms.css">
+</head>
+<body style="padding:0;">
+
+<div id="formViewRoot"></div>
+
+<script>
+(function () {
+  const root = document.getElementById('formViewRoot');
+  if (!root) return;
+  const hub = window.ProjectHub;
+  const pageId = hub ? hub.currentPageId : '';
+  if (!window.FormsView) {
+    root.innerHTML = '<div class="hub-empty">سامانهٔ فرم‌ها بارگذاری نشده است؛ صفحه را دوباره بارگذاری کنید.</div>';
+    return;
+  }
+  window.FormsView.renderForm(root, pageId);
+})();
+</script>
+
+</body>
+</html>
