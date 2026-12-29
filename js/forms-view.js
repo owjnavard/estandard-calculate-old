@@ -123,11 +123,11 @@
     </div>`;
   }
 
-  function rowsHtml(section, data) {
+  function rowsHtml(section, data, sectionIndex) {
     const options = section.rowOptions === undefined ? RESULT_OPTIONS : section.rowOptions;
     return section.rows.map((row, index) => {
-      const key = row[0];
-      const text = row[1] || '';
+      const key = Array.isArray(row) ? row[0] : ('a' + sectionIndex + '_' + index);
+      const text = Array.isArray(row) ? (row[1] || '') : String(row || '');
       const value = data[key];
       let controls;
       if (options === null) {
@@ -138,24 +138,26 @@
             <span>${esc(opt)}</span>
           </label>`).join('');
       }
+      const num = section.rowNumbers === true ? ((section.startAt || 0) + index) : (index + 1);
       return `<div class="fv-row">
-        <span class="fv-row-no">${esc((index + 1).toLocaleString('fa-IR'))}</span>
+        <span class="fv-row-no">${esc(num.toLocaleString('fa-IR'))}</span>
         <span class="fv-row-text">${esc(text)}</span>
         <span class="fv-row-opts">${controls}</span>
       </div>`;
     }).join('');
   }
 
-  function sectionHtml(section, data) {
+  function sectionHtml(section, data, sectionIndex) {
     const parts = [];
     if (section.title) parts.push(`<h2 class="fv-section-title">${esc(section.title)}</h2>`);
+    if (section.intro) parts.push(`<p class="fv-note">${esc(section.intro)}</p>`);
     if (section.note) parts.push(`<p class="fv-note">${esc(section.note)}</p>`);
     if (Array.isArray(section.fields) && section.fields.length) {
       const visible = section.fields.filter(f => f[0] !== 'note');
       parts.push(`<div class="fv-grid">${visible.map(f => fieldHtml(f, data[f[1]])).join('')}</div>`);
     }
     if (Array.isArray(section.rows) && section.rows.length) {
-      parts.push(`<div class="fv-rows">${rowsHtml(section, data)}</div>`);
+      parts.push(`<div class="fv-rows">${rowsHtml(section, data, sectionIndex)}</div>`);
     }
     return `<section class="fv-section">${parts.join('')}</section>`;
   }
@@ -241,7 +243,7 @@
           <h1 class="fv-title">${esc(form.title)}</h1>
           ${form.ref ? `<div class="fv-meta">${esc(form.ref)}</div>` : ''}
         </header>
-        ${form.sections.map(section => sectionHtml(section, data)).join('')}
+        ${form.sections.map((section, index) => sectionHtml(section, data, index)).join('')}
         <footer class="fv-foot">
           <span>OWJNAVARD — فرم‌های بازرسی و استاندارد</span>
           <span>${esc(form.title)}</span>
