@@ -1,74 +1,72 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 540" role="img" aria-label="نقشه جهت ورودی و فواصل تعیین شده در فرم یافته های بازرسی">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 352 288" role="img" aria-label="جهت ورودی و فواصل تعیین شده در نقشه زیر تکمیل شود">
   <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#182230"/>
-    </marker>
     <style>
-      .ink { fill:#182230; font-family:Tahoma,Arial,sans-serif; }
-      .small { font-size:12px; }
-      .label { font-size:14px; font-weight:700; }
-      .title { font-size:16px; font-weight:800; }
-      .dim { stroke:#2b6f67; stroke-width:1.8; fill:none; }
-      .wall { stroke:#182230; stroke-width:3; fill:#fbfcfd; }
-      .guide { stroke:#172b46; stroke-width:5; fill:none; }
-      .car { stroke:#172b46; stroke-width:2; fill:#fff7df; }
-      .weight { stroke:#2b6f67; stroke-width:2; fill:#e8f3f0; }
-      .machine { stroke:#182230; stroke-width:2; fill:#f2f5f7; }
-      .green { stroke:#2b6f67; stroke-width:2; fill:none; }
+      .black { fill:#161616; stroke:#161616; }
+      .green { fill:none; stroke:#9dcca5; stroke-width:1.35; }
+      .green-thin { fill:none; stroke:#b7d9bd; stroke-width:1; }
+      .green-text { fill:#6eaf7d; font:7px Tahoma,Arial,sans-serif; }
+      .black-text { fill:#111; font:8px Tahoma,Arial,sans-serif; }
     </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#161616"/>
+    </marker>
   </defs>
-  <rect width="720" height="540" fill="#ffffff"/>
-  <text class="ink title" x="360" y="28" text-anchor="middle">نقشه جهت ورودی و فواصل تعیین شده</text>
-  <text class="ink small" x="360" y="50" text-anchor="middle">برای تکمیل فرم، محل ورودی و اندازه‌های مشخص‌شده را وارد کنید</text>
+  <rect width="352" height="288" fill="#fff"/>
+  <text class="black-text" x="176" y="15" text-anchor="middle" font-size="10" font-weight="700">جهت ورودی و فواصل تعیین شده در نقشه زیر تکمیل شود:</text>
+  <path d="M29 24 V272 M326 24 V272" stroke="#e6e6e6" stroke-width="1"/>
 
-  <line class="dim" x1="170" y1="86" x2="570" y2="86" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
-  <text class="ink label" x="370" y="77" text-anchor="middle">عرض چاه</text>
-  <text class="ink small" x="370" y="101" text-anchor="middle">سانتی‌متر</text>
+  <path class="black" d="M78 77 H293 V232 H78 Z" fill="none" stroke-width="1.25"/>
+  <path class="green" d="M113 64 H267 V83 H281 V173 H266 V95 H113 Z"/>
+  <path class="green" d="M113 84 V214 H273"/>
+  <path class="green-thin" d="M113 102 H135 M113 181 H135 M227 95 H265 M227 173 H266"/>
 
-  <line class="dim" x1="130" y1="120" x2="130" y2="430" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
-  <text class="ink label" x="112" y="280" text-anchor="middle" transform="rotate(-90 112 280)">عمق چاه — سانتی‌متر</text>
+  <text class="green-text" x="173" y="77">C₁</text>
+  <text class="green-text" x="263" y="76">C₂</text>
+  <text class="green-text" x="270" y="113">C₃</text>
+  <text class="green-text" x="270" y="145">C₄</text>
+  <text class="green-text" x="257" y="171">C₅</text>
+  <text class="green-text" x="101" y="113">B₁</text>
+  <text class="green-text" x="101" y="178">B₂</text>
+  <text class="green-text" x="175" y="219">A₂</text>
 
-  <rect class="wall" x="170" y="120" width="400" height="310" rx="2"/>
-  <path class="green" d="M185 135 H555 M185 415 H555"/>
-  <text class="ink small" x="190" y="143">چاه</text>
+  <path class="green" d="M78 68 H113 M78 62 H113 M78 62 V68 M293 68 H281 M293 62 H281 M293 62 V68"/>
+  <text class="green-text" x="187" y="62" text-anchor="middle">C</text>
+  <path class="green" d="M69 77 V232 M63 77 V232 M63 77 H69 M63 232 H69"/>
+  <text class="green-text" x="57" y="159" transform="rotate(-90 57 159)">B</text>
 
-  <circle cx="205" cy="155" r="15" fill="#fff7df" stroke="#b88416" stroke-width="2"/>
-  <path class="dim" d="M220 152 L288 130"/>
-  <text class="ink small" x="298" y="130">محل گاورنر</text>
+  <path class="green" d="M266 84 H281 M266 91 H281"/>
+  <text class="green-text" x="288" y="91">C₃</text>
+  <path class="green" d="M227 95 H266 M227 102 H266"/>
+  <text class="green-text" x="247" y="108" text-anchor="middle">C₄</text>
 
-  <line class="guide" x1="255" y1="145" x2="255" y2="412"/>
-  <line class="guide" x1="435" y1="145" x2="435" y2="412"/>
-  <line class="guide" x1="492" y1="170" x2="492" y2="380"/>
-  <line class="guide" x1="525" y1="170" x2="525" y2="380"/>
+  <path class="green" d="M226 95 V173 M232 95 V173"/>
+  <text class="green-text" x="238" y="137" transform="rotate(-90 238 137)">H</text>
+  <path class="green" d="M282 84 V95 M288 84 V95"/>
+  <text class="green-text" x="295" y="90">V</text>
 
-  <rect class="car" x="278" y="190" width="145" height="178" rx="2"/>
-  <text class="ink title" x="350" y="272" text-anchor="middle">کابین</text>
-  <text class="ink small" x="350" y="294" text-anchor="middle">عرض × عمق کابین</text>
+  <circle cx="166" cy="121" r="14" fill="#fff" stroke="#111" stroke-width="1"/>
+  <path d="M166 107 A14 14 0 0 0 166 135 Z" fill="#111"/>
+  <path d="M152 121 H180" stroke="#111" stroke-width=".7"/>
+  <text class="black-text" x="167" y="123" text-anchor="middle" font-size="6">P</text>
 
-  <rect class="weight" x="486" y="216" width="45" height="130" rx="2"/>
-  <text class="ink small" x="550" y="284" text-anchor="middle" transform="rotate(90 550 284)">قاب وزنه</text>
+  <circle cx="166" cy="211" r="14" fill="#fff" stroke="#111" stroke-width="1"/>
+  <path d="M166 197 A14 14 0 0 0 166 225 Z" fill="#111"/>
+  <path d="M152 211 H180" stroke="#111" stroke-width=".7"/>
 
-  <line class="dim" x1="255" y1="174" x2="435" y2="174" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
-  <text class="ink small" x="345" y="164" text-anchor="middle">دهنه ریل کابین</text>
+  <circle cx="244" cy="124" r="7" fill="#fff" stroke="#111" stroke-width="1"/>
+  <path d="M244 117 A7 7 0 0 0 244 131 Z" fill="#111"/>
+  <circle cx="244" cy="153" r="7" fill="#fff" stroke="#111" stroke-width="1"/>
+  <path d="M244 146 A7 7 0 0 0 244 160 Z" fill="#111"/>
 
-  <line class="dim" x1="492" y1="194" x2="525" y2="194" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
-  <text class="ink small" x="508" y="408" text-anchor="middle">دهنه ریل قاب وزنه</text>
+  <path d="M176 47 V32" stroke="#111" stroke-width="1" marker-end="url(#arrow)"/>
+  <path d="M176 47 V58" stroke="#111" stroke-width=".8"/>
+  <text class="black-text" x="176" y="29" text-anchor="middle" font-size="9">پشت</text>
 
-  <line class="dim" x1="435" y1="292" x2="492" y2="292" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
-  <text class="ink label" x="464" y="283" text-anchor="middle">H</text>
-  <text class="ink small" x="464" y="309" text-anchor="middle">سانتی‌متر</text>
+  <path d="M54 164 H73" stroke="#111" stroke-width="1" marker-end="url(#arrow)"/>
+  <text class="black-text" x="44" y="167" text-anchor="middle" font-size="9">راست</text>
+  <path d="M298 164 H318" stroke="#111" stroke-width="1" marker-end="url(#arrow)"/>
+  <text class="black-text" x="330" y="167" text-anchor="middle" font-size="9">چپ</text>
 
-  <line class="dim" x1="548" y1="120" x2="548" y2="190" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
-  <text class="ink label" x="563" y="160">V</text>
-  <text class="ink small" x="563" y="178">سانتی‌متر</text>
-
-  <rect x="300" y="424" width="100" height="12" fill="#fff"/>
-  <line class="green" x1="300" y1="430" x2="400" y2="430" stroke-dasharray="7 5"/>
-  <line class="dim" x1="350" y1="480" x2="350" y2="442" marker-end="url(#arrow)"/>
-  <text class="ink label" x="350" y="501" text-anchor="middle">جهت ورودی — درب طبقه</text>
-  <text class="ink small" x="350" y="521" text-anchor="middle">عرض درب طبقه × ارتفاع درب طبقه</text>
-
-  <text class="ink label" x="170" y="458" text-anchor="middle">راست</text>
-  <text class="ink label" x="570" y="458" text-anchor="middle">چپ</text>
-  <text class="ink label" x="370" y="120" text-anchor="middle">پشت</text>
+  <path d="M176 242 V263" stroke="#111" stroke-width="1" marker-end="url(#arrow)"/>
+  <text class="black-text" x="176" y="278" text-anchor="middle" font-size="9">ورودی</text>
 </svg>

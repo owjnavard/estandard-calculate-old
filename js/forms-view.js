@@ -294,8 +294,7 @@
       <div class="ff-top">${top}</div>
       <div class="ff-columns">${findingsCell('چاه و چاهک', shaft)}${findingsCell('کابین', cabin)}${findingsCell('موتورخانه', machine)}</div>
       <div class="ff-footnote">(*) توضیح: تعیین ظرفیت با محاسبه مساحت مفید کابین و طبق جداول ۱ و ۲ و ردیف ۵۲ پرسشنامه انجام می‌شود.</div>
-      <div class="ff-plan-title">جهت ورودی و فواصل تعیین‌شده در نقشه زیر تکمیل شود:</div>
-      <figure class="fv-figure ff-plan" data-src="assets/forms/findings-plan.svg" data-alt="نقشه راهنمای یافته‌های بازرسی"></figure>
+      <figure class="fv-figure ff-plan" data-src="assets/forms/findings-plan.svg" data-alt="جهت ورودی و فواصل تعیین‌شده در نقشه زیر"></figure>
       <footer class="ff-signature"><div>نام و نام خانوادگی بازرس: ${findingsInput(data, 'inspectorName', '', '')}</div><div>تاریخ: ${findingsInput(data, 'signDate', '', '')}</div><div>امضاء: ${findingsInput(data, 'inspectorSign', '', '')}</div></footer>
       <div class="fv-foot"><span>OWJNAVARD — فرم‌های بازرسی و استاندارد</span><span>${esc(form.title)}</span></div>
     </article>`;
