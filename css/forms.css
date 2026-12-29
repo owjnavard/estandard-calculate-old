@@ -254,6 +254,58 @@ textarea.fv-input { resize: vertical; line-height: 1.9; min-height: 68px; }
   .fv-row-opts { grid-column: 2; justify-content: flex-start; }
 }
 
+/* ===== فرم یافته‌های بازرسی — چیدمان مطابق برگهٔ استاندارد ===== */
+.ff-paper { padding: 18px 20px 24px; border-radius: 4px; color: #111; background: #fff; }
+.ff-header { min-height: 142px; display: grid; grid-template-columns: 150px minmax(0, 1fr) 94px; align-items: center; gap: 14px; padding: 15px 18px; border: 2px solid #111; outline: 1px solid #111; outline-offset: -8px; }
+.ff-header-mark { justify-self: end; width: 62px; height: 62px; display: grid; place-items: center; border: 3px solid #111; border-radius: 22px 7px 22px 7px; font-family: Arial, sans-serif; font-size: 11px; font-weight: 800; direction: ltr; }
+.ff-header-meta { align-self: start; justify-self: start; padding-top: 8px; font-size: 12px; font-weight: 700; line-height: 2.1; white-space: nowrap; }
+.ff-heading { text-align: center; }
+.ff-org { font-size: 23px; font-weight: 900; line-height: 1.6; }
+.ff-suborg { font-size: 13px; font-weight: 700; line-height: 1.7; }
+.ff-heading h1 { margin: 22px 0 0; font-size: 18px; font-weight: 900; line-height: 1.7; }
+.ff-top { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 24px; border: 1px solid #111; }
+.ff-top .ff-row { min-height: 70px; border: 0; border-inline-start: 1px solid #111; border-radius: 0; }
+.ff-top .ff-row:nth-child(4n + 1) { border-inline-start: 0; }
+.ff-top .ff-row:nth-child(-n + 2) { grid-column: span 2; min-height: 58px; }
+.ff-top .ff-row:nth-child(3) { grid-column: span 2; }
+.ff-row { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; border-bottom: 1px solid #b7b7b7; }
+.ff-row:last-child { border-bottom: 0; }
+.ff-row > label, .ff-label { flex: 1; min-width: 0; font-size: 12px; font-weight: 800; line-height: 1.8; }
+.ff-control { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; }
+.ff-input { width: 100%; min-width: 0; padding: 5px 6px; border: 0; border-bottom: 1px dotted #222; border-radius: 0; background: transparent; color: #111; font-size: 12px; font-weight: 700; text-align: center; }
+.ff-input:focus { outline: none; border-bottom: 1px solid #111; box-shadow: none; }
+.ff-unit { flex: none; font-size: 10px; font-weight: 700; white-space: nowrap; }
+.ff-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-top: 22px; border: 1px solid #111; }
+.ff-cell { min-width: 0; border-bottom: 1px solid #111; }
+.ff-cell:nth-child(odd) { border-inline-start: 1px solid #111; }
+.ff-cell:nth-child(3) { grid-column: 1 / -1; border-inline-start: 0; }
+.ff-cell h2 { margin: 0; padding: 7px 10px; border-bottom: 1px solid #111; background: #f1f1f1; text-align: center; font-size: 15px; font-weight: 900; }
+.ff-cell .ff-row { min-height: 38px; }
+.ff-cell .ff-row > label, .ff-cell .ff-label { font-size: 11.5px; }
+.ff-cell .ff-input { min-height: 22px; }
+.ff-choice-row { flex-wrap: wrap; }
+.ff-choices { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 12px; }
+.ff-choice, .ff-check { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.ff-choice input, .ff-check input { position: absolute; opacity: 0; pointer-events: none; }
+.ff-box { width: 15px; height: 15px; display: inline-block; flex: none; border: 2px solid #111; background: #fff; }
+.ff-choice input:checked + .ff-box, .ff-check input:checked + .ff-box { background: #111; box-shadow: inset 0 0 0 3px #fff; }
+.ff-check { width: 100%; padding: 8px 10px; }
+.ff-footnote { padding: 9px 10px; font-size: 11px; font-weight: 700; line-height: 1.9; border: 1px solid #111; border-top: 0; }
+.ff-plan-title { margin: 16px 0 8px; font-size: 13px; font-weight: 900; text-align: right; }
+.ff-plan { margin: 0 auto 14px; max-width: 620px; border: 0; padding: 0; }
+.ff-plan svg, .ff-plan img { max-height: 390px; object-fit: contain; }
+.ff-signature { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 14px; padding: 10px 8px 0; font-size: 12px; font-weight: 800; }
+.ff-signature .ff-row { display: inline-flex; padding: 0; border: 0; min-width: 130px; }
+.ff-signature .ff-row > label { display: none; }
+.ff-signature .ff-control { min-width: 110px; }
+
+@media (max-width: 760px) {
+  .ff-paper { padding: 12px 8px 18px; overflow-x: auto; }
+  .ff-header { min-width: 640px; }
+  .ff-top, .ff-columns { min-width: 640px; }
+  .ff-signature { min-width: 640px; }
+}
+
 /* ===== چاپ ===== */
 @media print {
   .sidebar,
