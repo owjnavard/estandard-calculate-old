@@ -58,7 +58,7 @@
               <input class="auth-input" type="text" id="pfJobTitle" name="job_title" maxlength="80" autocomplete="organization-title" placeholder="مثلاً کارشناس ارشد آسانسور">
             </div>
             <div class="auth-field">
-              <label for="pfCompany">شرکت / کارفرما</label>
+              <label for="pfCompany" id="pfCompanyLabel">شرکت / کارفرما</label>
               <input class="auth-input" type="text" id="pfCompany" name="company" maxlength="100" autocomplete="organization" placeholder="نام شرکت یا مجموعه">
             </div>
             <div class="auth-field">
@@ -195,6 +195,11 @@
       if (mobileEl) mobileEl.textContent = (profile && profile.mobile) || '';
       const typeEl = byId('profileType');
       if (typeEl) typeEl.textContent = Auth.userTypeLabel(profile);
+      const isInspector = Boolean(profile && profile.user_type === 'inspector');
+      const companyLabel = byId('pfCompanyLabel');
+      if (companyLabel) companyLabel.textContent = isInspector ? 'شرکت بازرسی' : 'شرکت / کارفرما';
+      const companyInput = byId('pfCompany');
+      if (companyInput) companyInput.placeholder = isInspector ? 'نام شرکت بازرسی' : 'نام شرکت یا مجموعه';
       const joinedEl = byId('profileJoined');
       if (joinedEl) {
         const joined = formatDate(user.created_at || (profile && profile.created_at));
