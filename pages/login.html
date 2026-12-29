@@ -27,19 +27,16 @@
       <!-- ورود -->
       <form class="auth-form" id="authLoginForm" novalidate>
         <h1 class="auth-title">ورود به حساب کاربری</h1>
-        <p class="auth-lead">برای دسترسی به پروفایل و ادامهٔ کار با محاسبات، وارد شوید.</p>
+        <p class="auth-lead">برای ورود به سامانه، شماره موبایل و رمز عبور خود را وارد کنید.</p>
         <div class="auth-alert" id="loginAlert" role="alert" hidden></div>
 
         <div class="auth-field">
-          <label for="loginEmail">ایمیل</label>
-          <input class="auth-input" type="email" id="loginEmail" name="email" dir="ltr" autocomplete="email" inputmode="email" spellcheck="false" placeholder="name@example.com" required>
+          <label for="loginMobile">شماره موبایل <span class="required" aria-hidden="true">*</span></label>
+          <input class="auth-input" type="tel" id="loginMobile" name="mobile" dir="ltr" autocomplete="username" inputmode="numeric" maxlength="13" placeholder="09123456789" required>
         </div>
 
         <div class="auth-field">
-          <div class="auth-label-row">
-            <label for="loginPassword">رمز عبور</label>
-            <button type="button" class="auth-link" data-auth-go="forgot">رمز عبور را فراموش کرده‌اید؟</button>
-          </div>
+          <label for="loginPassword">رمز عبور <span class="required" aria-hidden="true">*</span></label>
           <div class="auth-password">
             <input class="auth-input" type="password" id="loginPassword" name="password" dir="ltr" autocomplete="current-password" required>
             <button type="button" class="auth-eye" data-toggle-password="loginPassword" aria-label="نمایش رمز عبور" aria-pressed="false">
@@ -50,7 +47,7 @@
 
         <button type="submit" class="btn-gold auth-submit" id="loginSubmit">
           <span class="ic" data-icon="log-in" aria-hidden="true"></span>
-          <span>ورود به حساب</span>
+          <span>ورود به سامانه</span>
         </button>
 
         <p class="auth-switch">حساب کاربری ندارید؟ <button type="button" class="auth-link" data-auth-go="signup">ثبت‌نام کنید</button></p>
@@ -59,27 +56,41 @@
       <!-- ثبت‌نام -->
       <form class="auth-form" id="authSignupForm" novalidate hidden>
         <h1 class="auth-title">ساخت حساب کاربری</h1>
-        <p class="auth-lead">با ثبت‌نام، پروفایل مهندسی شما ذخیره می‌شود و در دستگاه‌های دیگر هم در دسترس خواهد بود.</p>
+        <p class="auth-lead">همهٔ فیلدها الزامی هستند؛ پس از ثبت‌نام، حساب شما تا تایید مدیر در انتظار می‌ماند.</p>
         <div class="auth-alert" id="signupAlert" role="alert" hidden></div>
 
-        <div class="auth-two">
-          <div class="auth-field">
-            <label for="signupFirst">نام <span class="required" aria-hidden="true">*</span></label>
-            <input class="auth-input" type="text" id="signupFirst" name="firstName" maxlength="60" autocomplete="given-name" required>
-          </div>
-          <div class="auth-field">
-            <label for="signupLast">نام خانوادگی</label>
-            <input class="auth-input" type="text" id="signupLast" name="lastName" maxlength="60" autocomplete="family-name">
-          </div>
+        <div class="auth-field">
+          <label for="signupFirst">نام <span class="required" aria-hidden="true">*</span></label>
+          <input class="auth-input" type="text" id="signupFirst" name="firstName" maxlength="60" autocomplete="given-name" required>
         </div>
 
         <div class="auth-field">
-          <label for="signupEmail">ایمیل</label>
-          <input class="auth-input" type="email" id="signupEmail" name="email" dir="ltr" autocomplete="email" inputmode="email" spellcheck="false" placeholder="name@example.com" required>
+          <label for="signupMobile">شماره موبایل <span class="required" aria-hidden="true">*</span></label>
+          <input class="auth-input" type="tel" id="signupMobile" name="mobile" dir="ltr" autocomplete="tel" inputmode="numeric" maxlength="13" placeholder="09123456789" required>
         </div>
 
+        <fieldset class="auth-type-group">
+          <legend>نوع کاربری <span class="required" aria-hidden="true">*</span></legend>
+          <div class="auth-type-options">
+            <label class="auth-type">
+              <input type="radio" name="userType" value="company" required>
+              <span class="auth-type-body">
+                <span class="auth-type-title">شرکت طراحی و مونتاژ آسانسور</span>
+                <span class="auth-type-desc">ثبت آسانسور، انجام محاسبات و ارسال به بازرس</span>
+              </span>
+            </label>
+            <label class="auth-type">
+              <input type="radio" name="userType" value="inspector" required>
+              <span class="auth-type-body">
+                <span class="auth-type-title">بازرس استاندارد</span>
+                <span class="auth-type-desc">دریافت و بررسی آسانسورهای ارسالی شرکت‌ها</span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
         <div class="auth-field">
-          <label for="signupPassword">رمز عبور</label>
+          <label for="signupPassword">رمز عبور <span class="required" aria-hidden="true">*</span></label>
           <div class="auth-password">
             <input class="auth-input" type="password" id="signupPassword" name="password" dir="ltr" autocomplete="new-password" minlength="8" required>
             <button type="button" class="auth-eye" data-toggle-password="signupPassword" aria-label="نمایش رمز عبور" aria-pressed="false">
@@ -90,7 +101,7 @@
         </div>
 
         <div class="auth-field">
-          <label for="signupPasswordConfirm">تکرار رمز عبور</label>
+          <label for="signupPasswordConfirm">تکرار رمز عبور <span class="required" aria-hidden="true">*</span></label>
           <input class="auth-input" type="password" id="signupPasswordConfirm" name="passwordConfirm" dir="ltr" autocomplete="new-password" required>
         </div>
 
@@ -102,36 +113,11 @@
         <p class="auth-switch">حساب دارید؟ <button type="button" class="auth-link" data-auth-go="login">وارد شوید</button></p>
       </form>
 
-      <!-- بازیابی رمز عبور -->
-      <form class="auth-form" id="authForgotForm" novalidate hidden>
-        <h1 class="auth-title">بازیابی رمز عبور</h1>
-        <p class="auth-lead">ایمیل حساب خود را وارد کنید تا پیوند تعیین رمز جدید برای شما ارسال شود.</p>
-        <div class="auth-alert" id="forgotAlert" role="alert" hidden></div>
-
-        <div class="auth-field">
-          <label for="forgotEmail">ایمیل</label>
-          <input class="auth-input" type="email" id="forgotEmail" name="email" dir="ltr" autocomplete="email" inputmode="email" spellcheck="false" placeholder="name@example.com" required>
-        </div>
-
-        <button type="submit" class="btn-gold auth-submit" id="forgotSubmit">
-          <span class="ic" data-icon="send" aria-hidden="true"></span>
-          <span>ارسال پیوند بازیابی</span>
-        </button>
-
-        <p class="auth-switch">
-          <button type="button" class="auth-link" data-auth-go="login">
-            <span class="ic" data-icon="arrow-right" aria-hidden="true"></span>
-            <span>بازگشت به ورود</span>
-          </button>
-        </p>
-      </form>
-
-      <!-- پیام ارسال ایمیل تأیید -->
+      <!-- پیام ثبت‌نام موفق -->
       <div class="auth-form auth-sent" id="authSentPanel" role="status" hidden>
-        <span class="auth-sent-icon"><span class="ic" data-icon="mail" aria-hidden="true"></span></span>
-        <h1 class="auth-title">پیوند تأیید ارسال شد</h1>
-        <p class="auth-lead">برای فعال‌سازی حساب، پیوند تأییدی را که به <b id="sentEmail" dir="ltr"></b> فرستاده‌ایم باز کنید. پس از تأیید، به‌صورت خودکار وارد می‌شوید.</p>
-        <p class="auth-hint">ایمیلی دریافت نکردید؟ پوشهٔ هرزنامه (Spam) را هم بررسی کنید و چند دقیقه بعد دوباره امتحان کنید.</p>
+        <span class="auth-sent-icon"><span class="ic" data-icon="shield-check" aria-hidden="true"></span></span>
+        <h1 class="auth-title">ثبت‌نام انجام شد</h1>
+        <p class="auth-lead">حساب شما با شمارهٔ <b id="sentMobile" dir="ltr"></b> ساخته شد و در انتظار تایید مدیر است. پس از تایید، می‌توانید وارد سامانه شوید.</p>
         <button type="button" class="btn-gold auth-submit" data-auth-go="login">
           <span class="ic" data-icon="arrow-right" aria-hidden="true"></span>
           <span>بازگشت به ورود</span>
@@ -144,9 +130,9 @@
         <span class="auth-showcase-tag">استاندارد ملی ۶۳۰۳-۱ : ۱۳۹۳</span>
         <h2 class="auth-showcase-title">محاسبات دقیق آسانسور، در یک حساب شخصی.</h2>
         <ul class="auth-perks">
-          <li><span class="ic" data-icon="shield-check" aria-hidden="true"></span><span>پروفایل مهندسی و اطلاعات تماس شما، یک‌جا و همیشه در دسترس</span></li>
+          <li><span class="ic" data-icon="shield-check" aria-hidden="true"></span><span>ورود امن با شماره موبایل و رمز عبور اختصاصی</span></li>
           <li><span class="ic" data-icon="folders" aria-hidden="true"></span><span>دسترسی به آسانسورها، پروژه‌ها و قراردادهای شما</span></li>
-          <li><span class="ic" data-icon="lock" aria-hidden="true"></span><span>ورود امن با ایمیل و رمز عبور اختصاصی</span></li>
+          <li><span class="ic" data-icon="send" aria-hidden="true"></span><span>ارسال آسانسور از شرکت به بازرس استاندارد</span></li>
         </ul>
       </div>
       <div class="auth-showcase-foot"><b>OWJNAVARD</b><span>·</span><span>ابزار محاسبات مهندسی آسانسور</span></div>
@@ -159,14 +145,12 @@
   const Auth = window.Auth;
   const byId = id => document.getElementById(id);
 
-  if (window.__profileAuthUnsub) { window.__profileAuthUnsub(); window.__profileAuthUnsub = null; }
+  if (window.__loginAuthUnsub) { window.__loginAuthUnsub(); window.__loginAuthUnsub = null; }
 
   const initLogin = () => {
-    const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const panels = {
       login: byId('authLoginForm'),
       signup: byId('authSignupForm'),
-      forgot: byId('authForgotForm'),
       sent: byId('authSentPanel')
     };
     const tabsWrap = byId('authTabs');
@@ -222,7 +206,6 @@
       tabSignup.setAttribute('aria-selected', name === 'signup' ? 'true' : 'false');
       setAlert(byId('loginAlert'), '', '');
       setAlert(byId('signupAlert'), '', '');
-      setAlert(byId('forgotAlert'), '', '');
     };
 
     const unavailableMessage = () => (Auth
@@ -254,20 +237,20 @@
       setAlert(alertEl, '', '');
       if (!Auth || !Auth.client) { setAlert(alertEl, 'error', unavailableMessage()); return; }
 
-      const email = byId('loginEmail').value.trim();
+      const mobile = Auth.normalizeMobile(byId('loginMobile').value);
       const password = byId('loginPassword').value;
-      if (!EMAIL_RE.test(email)) { setAlert(alertEl, 'error', 'آدرس ایمیل را درست وارد کنید.'); byId('loginEmail').focus(); return; }
+      if (!Auth.isValidMobile(mobile)) { setAlert(alertEl, 'error', Auth.translateError({ code: 'invalid_mobile' })); byId('loginMobile').focus(); return; }
       if (!password) { setAlert(alertEl, 'error', 'رمز عبور را وارد کنید.'); byId('loginPassword').focus(); return; }
 
       const btn = byId('loginSubmit');
       setBusy(btn, true, 'در حال ورود…');
-      const result = await Auth.signIn(email, password);
+      const result = await Auth.signIn(mobile, password);
       if (result.error) {
         setBusy(btn, false);
         setAlert(alertEl, 'error', Auth.translateError(result.error));
         return;
       }
-      setAlert(alertEl, 'ok', 'ورود موفق؛ در حال انتقال به پروفایل…');
+      setAlert(alertEl, 'ok', 'ورود موفق؛ در حال ورود به سامانه…');
     });
 
     panels.signup.addEventListener('submit', async (event) => {
@@ -277,69 +260,42 @@
       if (!Auth || !Auth.client) { setAlert(alertEl, 'error', unavailableMessage()); return; }
 
       const firstName = byId('signupFirst').value.trim();
-      const lastName = byId('signupLast').value.trim();
-      const email = byId('signupEmail').value.trim();
+      const mobile = Auth.normalizeMobile(byId('signupMobile').value);
+      const checkedType = panels.signup.querySelector('input[name="userType"]:checked');
+      const userType = checkedType ? checkedType.value : '';
       const password = byId('signupPassword').value;
       const confirm = byId('signupPasswordConfirm').value;
 
       if (!firstName) { setAlert(alertEl, 'error', 'نام خود را وارد کنید.'); byId('signupFirst').focus(); return; }
-      if (!EMAIL_RE.test(email)) { setAlert(alertEl, 'error', 'آدرس ایمیل را درست وارد کنید.'); byId('signupEmail').focus(); return; }
+      if (!Auth.isValidMobile(mobile)) { setAlert(alertEl, 'error', Auth.translateError({ code: 'invalid_mobile' })); byId('signupMobile').focus(); return; }
+      if (!userType) { setAlert(alertEl, 'error', 'نوع کاربری را انتخاب کنید.'); byId('signupFirst').focus(); return; }
       if (password.length < 8) { setAlert(alertEl, 'error', 'رمز عبور باید دست‌کم ۸ کاراکتر باشد.'); byId('signupPassword').focus(); return; }
       if (password !== confirm) { setAlert(alertEl, 'error', 'تکرار رمز عبور با رمز عبور یکسان نیست.'); byId('signupPasswordConfirm').focus(); return; }
 
       const btn = byId('signupSubmit');
       setBusy(btn, true, 'در حال ثبت‌نام…');
-      const result = await Auth.signUp({ email, password, firstName, lastName });
+      const result = await Auth.signUp({ firstName, mobile, userType, password });
+      setBusy(btn, false);
       if (result.error) {
-        setBusy(btn, false);
         setAlert(alertEl, 'error', Auth.translateError(result.error));
         return;
       }
-      if (result.session) {
-        setAlert(alertEl, 'ok', 'حساب ساخته شد؛ در حال انتقال به پروفایل…');
-        return;
-      }
-      setBusy(btn, false);
-      if (result.user && Array.isArray(result.user.identities) && result.user.identities.length === 0) {
-        setAlert(alertEl, 'error', 'این ایمیل قبلاً ثبت شده است؛ از بخش «ورود» وارد شوید.');
-        return;
-      }
       panels.signup.reset();
-      byId('sentEmail').textContent = email;
+      byId('sentMobile').textContent = mobile;
       showView('sent');
     });
 
-    panels.forgot.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const alertEl = byId('forgotAlert');
-      setAlert(alertEl, '', '');
-      if (!Auth || !Auth.client) { setAlert(alertEl, 'error', unavailableMessage()); return; }
-
-      const email = byId('forgotEmail').value.trim();
-      if (!EMAIL_RE.test(email)) { setAlert(alertEl, 'error', 'آدرس ایمیل را درست وارد کنید.'); byId('forgotEmail').focus(); return; }
-
-      const btn = byId('forgotSubmit');
-      setBusy(btn, true, 'در حال ارسال…');
-      const result = await Auth.requestPasswordReset(email);
-      setBusy(btn, false);
-      if (result.error) { setAlert(alertEl, 'error', Auth.translateError(result.error)); return; }
-      setAlert(alertEl, 'ok', 'اگر حسابی با این ایمیل وجود داشته باشد، پیوند تعیین رمز جدید ارسال می‌شود. صندوق ایمیل و پوشهٔ هرزنامه را بررسی کنید.');
-    });
-
     if (Auth) {
-      const unsub = Auth.onChange(({ user }) => {
+      const unsub = Auth.onChange(({ user, profile }) => {
         if (!byId('loginRoot')) { unsub(); return; }
-        if (user) loadPage('profile');
+        // ورود موفق: قفل سامانه در index.html باز می‌شود؛ این‌جا فقط وضعیت دکمه بازگردانده می‌شود.
+        if (user && profile && profile.status !== 'approved') setBusy(byId('loginSubmit'), false);
       });
       window.__loginAuthUnsub = unsub;
     }
   };
 
-  if (Auth && Auth.currentUser) {
-    loadPage('profile');
-  } else {
-    initLogin();
-  }
+  initLogin();
 })();
 </script>
 

@@ -84,6 +84,33 @@
       </div>
     </div>
   </div>
+  <div class="card" id="transferCard" hidden>
+    <h2 class="card-title"><span class="ic" data-icon="send" aria-hidden="true"></span>انتقال آسانسور به بازرس</h2>
+    <p class="form-hint">با تکمیل شناسه ملی و نام بازرس، این آسانسور برای بررسی استاندارد به حساب کاربری بازرس ارسال می‌شود. نام بازرس باید با نام کاربری که در سامانه ثبت‌نام کرده و تایید شده یکسان باشد.</p>
+    <form id="transferForm" novalidate>
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="transferNationalId">شناسه ملی <span class="required">*</span></label>
+          <input type="text" id="transferNationalId" dir="ltr" inputmode="numeric" maxlength="11" placeholder="۱۰ یا ۱۱ رقم" autocomplete="off">
+        </div>
+        <div class="form-field">
+          <label for="transferInspector">نام بازرس <span class="required">*</span></label>
+          <input type="text" id="transferInspector" list="transferInspectorList" maxlength="60" placeholder="نام کامل بازرس" autocomplete="off">
+          <datalist id="transferInspectorList"></datalist>
+        </div>
+      </div>
+      <div class="modal-error" id="transferError" hidden></div>
+      <div class="hub-toolbar" style="margin:12px 0 0;">
+        <div class="actions">
+          <button type="submit" class="btn-gold btn-sm" id="transferSubmit">
+            <span class="ic" data-icon="send" aria-hidden="true"></span>
+            <span>انتقال به بازرس</span>
+          </button>
+        </div>
+        <div class="form-hint" id="transferResult" role="status" aria-live="polite"></div>
+      </div>
+    </form>
+  </div>
   <details class="tech-details" id="techDetails" open>
     <summary>مشخصات فنی تفصیلی (مبنای محاسبات استاندارد)</summary>
     <div class="tech-body">
@@ -2015,12 +2042,127 @@
       panel.classList.toggle('active', panel.dataset.panel === name);
     });
     if (hub.setCalcDraftActive) hub.setCalcDraftActive(name === 'calc');
-    if (name === 'calc') ensureSpecsMounted();
+    if (name === 'calc') { ensureSpecsMounted(); onTransferTabOpen(); }
     else if (name === 'party') { renderProjectTab(); renderContractTab(); }
     else if (name === 'obligations') renderCommitmentsTab();
     else if (name === 'stages') renderStagesTab();
   }
   tabs.forEach(tab => tab.addEventListener('click', () => activateTab(tab.dataset.tab)));
+
+  // ===== انتقال آسانسور به بازرس (تب محاسبات استاندارد) =====
+  const transferCard = document.getElementById('transferCard');
+  const transferForm = document.getElementById('transferForm');
+  const transferError = document.getElementById('transferError');
+  const transferResult = document.getElementById('transferResult');
+  const transferSubmit = document.getElementById('transferSubmit');
+  const transferInspectorList = document.getElementById('transferInspectorList');
+  let transferSuggestionsLoaded = false;
+
+  function canTransferElevator() {
+    const auth = window.Auth;
+    const profile = auth && auth.currentProfile;
+    return Boolean(profile && profile.status === 'approved' && (profile.user_type === 'company' || profile.role === 'admin'));
+  }
+
+  function showTransferError(message) {
+    if (!transferError) return;
+    transferError.textContent = message || '';
+    transferError.hidden = !message;
+  }
+
+  async function loadInspectorSuggestions() {
+    const auth = window.Auth;
+    if (!auth || !transferInspectorList || transferSuggestionsLoaded) return;
+    transferSuggestionsLoaded = true;
+    const result = await auth.listInspectors();
+    if (result && result.error) { transferSuggestionsLoaded = false; return; }
+    transferInspectorList.innerHTML = (result.inspectors || [])
+      .map(item => '<option value="' + esc(item.first_name || '') + '"></option>')
+      .join('');
+  }
+
+  function renderTransferState() {
+    if (!transferResult) return;
+    const transfer = elevator.transfer;
+    transferResult.textContent = transfer && transfer.inspectorName
+      ? 'این آسانسور قبلاً به بازرس «' + transfer.inspectorName + '» منتقل شده است.'
+      : '';
+  }
+
+  function onTransferTabOpen() {
+    if (!transferCard) return;
+    transferCard.hidden = !canTransferElevator();
+    if (transferCard.hidden) return;
+    renderTransferState();
+    loadInspectorSuggestions();
+  }
+
+  if (transferForm) {
+    transferForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      showTransferError('');
+      if (transferResult) transferResult.textContent = '';
+      const auth = window.Auth;
+      if (!auth || !auth.client) {
+        showTransferError('سرویس حساب کاربری در دسترس نیست؛ صفحه را دوباره بارگذاری کنید.');
+        return;
+      }
+      if (!canTransferElevator()) {
+        showTransferError(auth.translateError({ code: 'not_company' }));
+        return;
+      }
+      const nationalIdInput = document.getElementById('transferNationalId');
+      const inspectorInput = document.getElementById('transferInspector');
+      const nationalId = auth.normalizeNationalId(nationalIdInput.value);
+      const inspectorName = inspectorInput.value.trim();
+      if (!/^\d{10,11}$/.test(nationalId)) {
+        showTransferError(auth.translateError({ code: 'invalid_national_id' }));
+        nationalIdInput.focus();
+        return;
+      }
+      if (!inspectorName) {
+        showTransferError(auth.translateError({ code: 'invalid_inspector_name' }));
+        inspectorInput.focus();
+        return;
+      }
+
+      const project = hub.projectOfElevator(elevator.id);
+      const label = transferSubmit ? transferSubmit.querySelector('span:last-child') : null;
+      if (transferSubmit) transferSubmit.disabled = true;
+      if (label) label.textContent = 'در حال انتقال…';
+      const result = await auth.transferElevator({
+        nationalId,
+        inspectorName,
+        elevatorName: elevator.name,
+        elevatorCode: elevator.code || '',
+        projectName: project ? project.name : ''
+      });
+      if (transferSubmit) transferSubmit.disabled = false;
+      if (label) label.textContent = 'انتقال به بازرس';
+      if (result.error) {
+        showTransferError(auth.translateError(result.error));
+        return;
+      }
+      const transfer = result.transfer || {};
+      hub.saveElevatorData(elevator.id, el => {
+        el.transfer = {
+          nationalId,
+          inspectorName: transfer.inspector_name || inspectorName,
+          inspectorId: transfer.inspector_id || null,
+          at: new Date().toISOString()
+        };
+      });
+      elevator.transfer = {
+        nationalId,
+        inspectorName: transfer.inspector_name || inspectorName,
+        inspectorId: transfer.inspector_id || null
+      };
+      transferForm.reset();
+      if (transferResult) {
+        transferResult.textContent = 'آسانسور «' + elevator.name + '» با موفقیت به بازرس «' + (transfer.inspector_name || inspectorName) + '» منتقل شد.';
+      }
+    });
+  }
 
   // ===== اطلاعات آسانسور (ویرایش / کپی) =====
   const modal = document.getElementById('elInfoModal');

@@ -135,6 +135,27 @@
   .main-area { flex: 1; min-width: 0; padding: 22px 26px; overflow-x: auto; }
   .page-container { width: 100%; max-width: 1320px; margin-inline: auto; }
 
+  /* قفل ورود: تا وقتی کاربر تاییدشده وارد نشده، فقط صفحهٔ ورود دیده می‌شود */
+  body.auth-locked .sidebar,
+  body.auth-locked .nav-fab,
+  body.auth-locked .calc-notice { display: none !important; }
+  body.auth-locked .main-area { padding: 0; }
+  body.auth-locked .page-container {
+    max-width: 1080px;
+    min-height: 100vh;
+    padding: 24px 18px 40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .sidebar-item[hidden],
+  .sidebar-admin[hidden] { display: none; }
+  .sidebar-admin {
+    margin-top: 10px;
+    border: 1px solid rgba(246, 181, 30, 0.35);
+    background: rgba(246, 181, 30, 0.08);
+  }
+
   /* دکمهٔ منو فقط در نمای موبایل؛ هدر تکراری بالای صفحه حذف شده و هدر خود هر صفحه نمایش داده می‌شود */
   .nav-fab {
     display: none; position: fixed; top: 10px; inset-inline-start: 10px; z-index: 65;
@@ -240,7 +261,7 @@
 </style>
 </head>
 
-<body>
+<body class="auth-locked">
 
 <div class="app-shell">
 
@@ -388,6 +409,11 @@
     </div>
     </div>
 
+    <div class="sidebar-item sidebar-admin" id="sidebarAdminItem" data-page="admin" hidden>
+      <span class="ic" data-icon="shield-check" aria-hidden="true"></span>
+      <span class="label">مدیریت کاربران</span>
+    </div>
+
     <button type="button" class="sidebar-user" id="sidebarUser" aria-label="ورود به حساب کاربری">
       <span class="sidebar-user-avatar" id="sidebarUserAvatar" aria-hidden="true"><span class="ic" data-icon="user-round"></span></span>
       <span class="sidebar-user-text">
@@ -502,11 +528,12 @@ const PAGE_MAP = {
   'reg-mabhath15':      { file: 'pages/mabhath-15.html',         title: 'مبحث ۱۵ مقررات',        subtitle: 'مبحث پانزدهم مقررات ملی ساختمان — آسانسورها و پله‌های برقی' },
   assistant:            { file: 'pages/regulations.html',        title: 'دستیار هوشمند مقررات',   subtitle: 'پرسش و پاسخ دربارهٔ استاندارد، مبحث ۱۵ و آتش‌نشانی' },
   login:                { file: 'pages/login.html',              title: 'ورود و ثبت‌نام',          subtitle: 'ورود به حساب کاربری یا ساخت حساب جدید' },
-  profile:              { file: 'pages/profile.html',            title: 'پروفایل کاربری',          subtitle: 'مشخصات حساب، اطلاعات تماس و امنیت ورود شما' }
+  profile:              { file: 'pages/profile.html',            title: 'پروفایل کاربری',          subtitle: 'مشخصات حساب، اطلاعات تماس و امنیت ورود شما' },
+  admin:                { file: 'pages/admin.html',              title: 'مدیریت کاربران',          subtitle: 'تایید، رد و ساخت کاربران سامانه' }
 };
 
-// صفحات حساب کاربری (ورود/پروفایل) به هیچ ماژولی تعلق ندارند و وضعیت محاسبات را دست‌نخورده نگه می‌دارند.
-const ACCOUNT_PAGES = ['login', 'profile'];
+// صفحات حساب کاربری (ورود/پروفایل/مدیریت) به هیچ ماژولی تعلق ندارند و وضعیت محاسبات را دست‌نخورده نگه می‌دارند.
+const ACCOUNT_PAGES = ['login', 'profile', 'admin'];
 
 // ============================================
 // ماژول‌ها
@@ -851,6 +878,7 @@ function toggleSubmenu(parentItem) {
 // ============================================
 document.querySelectorAll('.sidebar-item').forEach(el => {
   el.addEventListener('click', () => {
+    if (isAuthLocked()) return;
     const pageId = el.dataset.page;
     const hasSubmenu = el.classList.contains('has-submenu');
     loadPage(pageId);
@@ -861,6 +889,7 @@ document.querySelectorAll('.sidebar-item').forEach(el => {
 
 document.querySelectorAll('.sidebar-subitem').forEach(el => {
   el.addEventListener('click', () => {
+    if (isAuthLocked()) return;
     loadPage(el.dataset.page);
     if (window.innerWidth <= 900) document.getElementById('sidebar').classList.remove('open');
   });
@@ -869,6 +898,7 @@ document.querySelectorAll('.sidebar-subitem').forEach(el => {
 const sidebarUserButton = document.getElementById('sidebarUser');
 if (sidebarUserButton) {
   sidebarUserButton.addEventListener('click', () => {
+    if (isAuthLocked()) return;
     const signedIn = Boolean(window.Auth && window.Auth.currentUser);
     loadPage(signedIn ? 'profile' : 'login');
     if (window.innerWidth <= 900) document.getElementById('sidebar').classList.remove('open');
@@ -884,6 +914,7 @@ function toggleSidebar() {
 // ============================================
 document.querySelectorAll('.module-btn').forEach(btn => {
   btn.addEventListener('click', () => {
+    if (isAuthLocked()) return;
     if (btn.dataset.module === currentModule && currentPage && !ACCOUNT_PAGES.includes(currentPage)) return;
     switchModule(btn.dataset.module);
     if (window.innerWidth <= 900) document.getElementById('sidebar').classList.remove('open');
@@ -983,6 +1014,72 @@ if (window.ProjectHub) {
 }
 
 // ============================================
+// قفل ورود: تا وقتی کاربر تاییدشده وارد نشده، سایت نمایش داده نمی‌شود
+// ============================================
+let authLocked = true;
+let appEntered = false;
+let gateReady = false;
+
+function isAuthLocked() {
+  return authLocked;
+}
+
+function syncAdminNav() {
+  const adminItem = document.getElementById('sidebarAdminItem');
+  if (!adminItem) return;
+  const admin = Boolean(window.Auth && window.Auth.isAdmin && window.Auth.isAdmin());
+  adminItem.hidden = !admin || authLocked;
+}
+
+function setAuthLocked(locked) {
+  authLocked = locked;
+  document.body.classList.toggle('auth-locked', locked);
+  syncAdminNav();
+}
+
+function requestedStartPage() {
+  const requestedPage = new URLSearchParams(window.location.search).get('page');
+  if (requestedPage === 'login') return 'projects-home';
+  return requestedPage && PAGE_MAP[requestedPage] ? requestedPage : 'projects-home';
+}
+
+function enterApp() {
+  if (appEntered) return;
+  appEntered = true;
+  setAuthLocked(false);
+  loadPage(requestedStartPage());
+}
+
+function lockToLogin() {
+  appEntered = false;
+  setAuthLocked(true);
+  if (currentPage !== 'login') loadPage('login');
+}
+
+function applyAuthGate() {
+  const Auth = window.Auth;
+  if (Auth && Auth.currentUser && Auth.isApproved && Auth.isApproved()) {
+    enterApp();
+  } else {
+    lockToLogin();
+  }
+}
+
+if (window.Auth) {
+  window.Auth.onChange(({ user, profile }) => {
+    if (!gateReady) return;
+    if (user && profile && profile.status === 'approved') {
+      enterApp();
+      return;
+    }
+    if (!user) {
+      syncAdminNav();
+      if (appEntered) lockToLogin();
+    }
+  });
+}
+
+// ============================================
 // بارگذاری اولیه
 // ============================================
 document.addEventListener('DOMContentLoaded', () => {
@@ -992,9 +1089,14 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   updateActiveElevatorChip();
   updateCalcNotice();
-  // پیوندهای بازگشت از ایمیل (تأیید حساب / بازیابی رمز) با ?page=profile وارد می‌شوند.
-  const requestedPage = new URLSearchParams(window.location.search).get('page');
-  loadPage(requestedPage && PAGE_MAP[requestedPage] ? requestedPage : 'projects-home');
+
+  const Auth = window.Auth;
+  const start = () => {
+    gateReady = true;
+    applyAuthGate();
+  };
+  if (Auth && Auth.ready) Auth.ready.then(start, start);
+  else start();
 });
 </script>
 
