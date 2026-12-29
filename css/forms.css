@@ -195,10 +195,45 @@ textarea.fv-input { resize: vertical; line-height: 1.9; min-height: 68px; }
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
-.fv-row-text { font-size: 12px; color: var(--navy); line-height: 1.95; }
+.fv-row-text { font-size: 12.5px; color: var(--navy); line-height: 1.95; }
+.fv-row-q { display: block; font-size: 12.5px; font-weight: 600; color: var(--navy); }
+.fv-row-hint {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ink-soft);
+  line-height: 1.95;
+}
 .fv-row-opts { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; }
 .fv-row-check { display: inline-flex; align-items: center; cursor: pointer; }
 .fv-row-check input { width: 17px; height: 17px; accent-color: var(--gold-dark); cursor: pointer; }
+
+.fv-figure {
+  margin: 6px 0 14px;
+  padding: 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  background: #FBFCFE;
+  text-align: center;
+}
+.fv-figure img,
+.fv-figure svg {
+  display: block;
+  width: 100%;
+  max-width: 660px;
+  height: auto;
+  margin: 0 auto;
+}
+.fv-figure svg text { font-family: inherit; }
+.fv-figure figcaption {
+  margin-top: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  line-height: 1.9;
+}
+.fv-figures-cap { margin: 0 0 8px; font-size: 11.5px; font-weight: 700; color: var(--navy); }
 
 .fv-foot {
   display: flex;

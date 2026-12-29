@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 470" width="680" height="470" role="img" aria-label="نقشه راهنمای جهت ورودی و فواصل یافته‌های بازرسی">
+  <defs>
+    <marker id="fplan-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#0E2138"/>
+    </marker>
+    <style>
+      .fplan-t { fill: #0E2138; }
+      .fplan-sm { font-size: 11px; }
+      .fplan-md { font-size: 12px; font-weight: 600; }
+      .fplan-dim { stroke: #2B4C74; stroke-width: 1.2; }
+      .fplan-wall { stroke: #0E2138; stroke-width: 2.4; fill: #F7F9FC; }
+      .fplan-rail { stroke: #0E2138; stroke-width: 4; }
+      .fplan-car { stroke: #0E2138; stroke-width: 1.8; fill: #FFF8E6; }
+      .fplan-cwt { fill: #EEF4FB; stroke: #2B4C74; stroke-width: 1.6; }
+    </style>
+  </defs>
+
+  <rect width="680" height="470" fill="#FFFFFF"/>
+
+  <text class="fplan-t fplan-md" x="340" y="20" text-anchor="middle">(تکمیل شود)</text>
+
+  <!-- dimension: shaft width -->
+  <line class="fplan-dim" x1="190" y1="56" x2="510" y2="56" marker-start="url(#fplan-arr)" marker-end="url(#fplan-arr)"/>
+  <text class="fplan-t fplan-sm" x="350" y="46" text-anchor="middle">عرض چاه (cm)</text>
+
+  <!-- dimension: shaft depth -->
+  <line class="fplan-dim" x1="160" y1="76" x2="160" y2="386" marker-start="url(#fplan-arr)" marker-end="url(#fplan-arr)"/>
+  <text class="fplan-t fplan-sm" x="146" y="231" text-anchor="end">عمق چاه (cm)</text>
+
+  <!-- shaft -->
+  <rect class="fplan-wall" x="190" y="76" width="320" height="310"/>
+  <text class="fplan-t fplan-sm" x="206" y="94">چاه</text>
+
+  <!-- governor -->
+  <circle cx="222" cy="104" r="11" fill="#FFF6DE" stroke="#C88B07" stroke-width="1.8"/>
+  <line x1="233" y1="100" x2="300" y2="86" stroke="#C88B07" stroke-width="1.2"/>
+  <text class="fplan-t fplan-sm" x="304" y="84">محل گاورنر</text>
+
+  <!-- car guide rails -->
+  <line class="fplan-rail" x1="240" y1="96" x2="240" y2="392"/>
+  <line class="fplan-rail" x1="410" y1="96" x2="410" y2="392"/>
+
+  <!-- cwt guide rails -->
+  <line class="fplan-rail" x1="458" y1="120" x2="458" y2="340" stroke-width="3"/>
+  <line class="fplan-rail" x1="488" y1="120" x2="488" y2="340" stroke-width="3"/>
+
+  <!-- car -->
+  <rect class="fplan-car" x="252" y="128" width="146" height="196"/>
+  <text class="fplan-t fplan-md" x="325" y="228" text-anchor="middle">کابین</text>
+  <text class="fplan-t fplan-sm" x="325" y="246" text-anchor="middle">عرض × عمق کابین</text>
+
+  <!-- counterweight -->
+  <rect class="fplan-cwt" x="456" y="152" width="36" height="140"/>
+  <text class="fplan-t fplan-sm" x="505" y="200" text-anchor="middle" transform="rotate(90 505 200)">قاب وزنه</text>
+
+  <!-- rail opening dims -->
+  <line class="fplan-dim" x1="240" y1="134" x2="410" y2="134" marker-start="url(#fplan-arr)" marker-end="url(#fplan-arr)"/>
+  <text class="fplan-t fplan-sm" x="325" y="122" text-anchor="middle">دهنه ریل کابین (cm)</text>
+  <line class="fplan-dim" x1="458" y1="126" x2="488" y2="126" marker-start="url(#fplan-arr)" marker-end="url(#fplan-arr)"/>
+  <text class="fplan-t fplan-sm" x="473" y="356" text-anchor="middle">دهنه ریل قاب وزنه (cm)</text>
+
+  <!-- H dimension -->
+  <line class="fplan-dim" x1="410" y1="258" x2="458" y2="258" marker-start="url(#fplan-arr)" marker-end="url(#fplan-arr)"/>
+  <text class="fplan-t fplan-md" x="434" y="250" text-anchor="middle">H</text>
+  <text class="fplan-t fplan-sm" x="434" y="274" text-anchor="middle">(cm)</text>
+
+  <!-- V dimension -->
+  <line class="fplan-dim" x1="528" y1="76" x2="528" y2="128" marker-start="url(#fplan-arr)" marker-end="url(#fplan-arr)"/>
+  <text class="fplan-t fplan-md" x="540" y="106" text-anchor="start">V</text>
+  <line x1="410" y1="128" x2="528" y2="128" stroke="#2B4C74" stroke-width="0.9" stroke-dasharray="4 4"/>
+
+  <!-- entrance at bottom -->
+  <rect x="268" y="380" width="112" height="12" fill="#FFFFFF"/>
+  <rect x="268" y="380" width="112" height="8" fill="none" stroke="#0E2138" stroke-width="1.2" stroke-dasharray="5 3"/>
+  <line class="fplan-dim" x1="341" y1="410" x2="341" y2="394" marker-end="url(#fplan-arr)"/>
+  <text class="fplan-t fplan-md" x="341" y="426" text-anchor="middle">جهت ورودی (درب طبقه)</text>
+  <text class="fplan-t fplan-sm" x="341" y="442" text-anchor="middle">عرض درب طبقه × ارتفاع درب طبقه</text>
+
+  <!-- side markers -->
+  <text class="fplan-t fplan-sm" x="190" y="404" text-anchor="middle">راست</text>
+  <text class="fplan-t fplan-sm" x="510" y="404" text-anchor="middle">چپ</text>
+  <text class="fplan-t fplan-sm" x="341" y="70" text-anchor="middle">پشت</text>
+</svg>
