@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>آسانسورها</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../css/shared.css">
+<link rel="stylesheet" href="../css/hub.css">
+<script src="../js/icons.js"></script>
+<!-- Vercel Web Analytics -->
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<style>
+  .insp-spinner {
+    width: 26px;
+    height: 26px;
+    margin: 0 auto 8px;
+    border-radius: 50%;
+    border: 3px solid rgba(14, 33, 56, 0.12);
+    border-top-color: var(--gold);
+    animation: insp-spin 0.8s linear infinite;
+  }
+  @keyframes insp-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .insp-spinner { animation: none; }
+  }
+</style>
+</head>
+<body style="padding:0;">
+
+<div class="page-header">
+  <div>
+    <h2><span class="ic" data-icon="building-2" aria-hidden="true"></span>آسانسورها</h2>
+    <div class="subtitle">آسانسورهای ارسال‌شده از سوی شرکت‌های مجری</div>
+  </div>
+  <span class="badge">OWJNAVARD</span>
+</div>
+
+<div class="hub-toolbar">
+  <div class="actions"></div>
+  <span class="chip muted" id="inspCount"></span>
+</div>
+
+<div class="hub-filter-bar" id="inspFilterBar">
+  <div class="form-field">
+    <label for="inspSearch">جستجو</label>
+    <input type="text" id="inspSearch" placeholder="نام آسانسور، کد، شرکت یا پروژه…" autocomplete="off" maxlength="80">
+  </div>
+  <div class="form-field">
+    <label for="inspCompanyFilter">شرکت مجری</label>
+    <select id="inspCompanyFilter"></select>
+  </div>
+  <div class="form-field">
+    <label for="inspProjectFilter">نام پروژه</label>
+    <select id="inspProjectFilter"></select>
+  </div>
+  <div class="form-field">
+    <label for="inspNationalId">شناسه ملی</label>
+    <input type="text" id="inspNationalId" dir="ltr" inputmode="numeric" maxlength="11" placeholder="مثلاً 10101234567" autocomplete="off">
+  </div>
+</div>
+
+<p class="form-hint" id="inspMsg" aria-live="polite" hidden style="margin:-4px 0 12px;"></p>
+
+<div class="hub-card-grid" id="inspGrid"></div>
+
+<script>
+(function () {
+  const hub = window.ProjectHub;
+  if (!hub) return;
+  const Auth = window.Auth;
+  const esc = hub.escapeHtml;
+
+  const grid = document.getElementById('inspGrid');
+  const countEl = document.getElementById('inspCount');
+  const searchEl = document.getElementById('inspSearch');
+  const companyFilter = document.getElementById('inspCompanyFilter');
+  const projectFilter = document.getElementById('inspProjectFilter');
+  const nationalFilter = document.getElementById('inspNationalId');
+  const msgEl = document.getElementById('inspMsg');
+
+  const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+  const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+  const faNum = n => Number(n || 0).toLocaleString('fa-IR');
+  const toLatinDigits = value => String(value || '')
+    .replace(/[۰-۹]/g, d => String(PERSIAN_DIGITS.indexOf(d)))
+    .replace(/[٠-٩]/g, d => String(ARABIC_DIGITS.indexOf(d)));
+  const normalizeText = value => String(value || '')
+    .replace(/[يىئ]/g, 'ی').replace(/ك/g, 'ک').replace(/\u200c/g, ' ')
+    .replace(/\s+/g, ' ').trim().toLowerCase();
+  const formatDate = value => {
+    if (!value) return '';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    try {
+      return new Intl.DateTimeFormat('fa-IR', { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
+    } catch (err) {
+      return '';
+    }
+  };
+
+  let transfers = [];
+  let loading = true;
+  let loadFailed = false;
+
+  function currentFilters() {
+    return {
+      q: searchEl ? searchEl.value : '',
+      company: companyFilter ? companyFilter.value : 'all',
+      project: projectFilter ? projectFilter.value : 'all',
+      nationalId: nationalFilter ? nationalFilter.value : ''
+    };
+  }
+
+  function filtersActive(filters) {
+    return Boolean(filters.q.trim()) || Boolean(filters.nationalId.trim())
+      || filters.company !== 'all' || filters.project !== 'all';
+  }
+
+  function optionValues(key) {
+    const seen = new Map();
+    transfers.forEach(item => {
+      const raw = String(item[key] || '').trim();
+      if (!raw) return;
+      const norm = normalizeText(raw);
+      if (!seen.has(norm)) seen.set(norm, raw);
+    });
+    return Array.from(seen.entries()).map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'fa'));
+  }
+
+  function buildFilterOptions() {
+    if (!companyFilter || !projectFilter) return;
+    const current = currentFilters();
+    companyFilter.innerHTML = ['<option value="all">همه شرکت‌ها</option>', '<option value="__none__">بدون شرکت</option>']
+      .concat(optionValues('company_name').map(item => '<option value="' + esc(item.value) + '">' + esc(item.label) + '</option>'))
+      .join('');
+    projectFilter.innerHTML = ['<option value="all">همه پروژه‌ها</option>', '<option value="__none__">بدون پروژه</option>']
+      .concat(optionValues('project_name').map(item => '<option value="' + esc(item.value) + '">' + esc(item.label) + '</option>'))
+      .join('');
+    const keepCompany = companyFilter.value;
+    if (Array.from(companyFilter.options).some(opt => opt.value === current.company)) companyFilter.value = current.company;
+    else if (Array.from(companyFilter.options).some(opt => opt.value === keepCompany)) companyFilter.value = keepCompany;
+    if (Array.from(projectFilter.options).some(opt => opt.value === current.project)) projectFilter.value = current.project;
+  }
+
+  function matchesFilters(item, filters) {
+    const q = normalizeText(filters.q);
+    if (q) {
+      const haystack = normalizeText([
+        item.elevator_name, item.elevator_code, item.company_name, item.project_name, item.national_id
+      ].join(' '));
+      if (!haystack.includes(q)) return false;
+    }
+    const company = normalizeText(item.company_name);
+    if (filters.company === '__none__') { if (company) return false; }
+    else if (filters.company !== 'all' && company !== filters.company) return false;
+
+    const project = normalizeText(item.project_name);
+    if (filters.project === '__none__') { if (project) return false; }
+    else if (filters.project !== 'all' && project !== filters.project) return false;
+
+    const nationalId = toLatinDigits(filters.nationalId).replace(/[^0-9]/g, '');
+    if (nationalId) {
+      const value = toLatinDigits(item.national_id || '').replace(/[^0-9]/g, '');
+      if (!value.includes(nationalId)) return false;
+    }
+    return true;
+  }
+
+  function setMessage(text, isError) {
+    if (!msgEl) return;
+    msgEl.hidden = !text;
+    msgEl.textContent = text || '';
+    msgEl.style.color = isError ? 'var(--error-text)' : '';
+  }
+
+  function cardHtml(item) {
+    const chips = [
+      item.company_name
+        ? '<span class="chip gold"><span class="ic" data-icon="briefcase" aria-hidden="true"></span>شرکت مجری: ' + esc(item.company_name) + '</span>'
+        : '<span class="chip muted">بدون شرکت مجری</span>',
+      item.project_name
+        ? '<span class="chip"><span class="ic" data-icon="folders" aria-hidden="true"></span>پروژه: ' + esc(item.project_name) + '</span>'
+        : '',
+      item.national_id
+        ? '<span class="chip"><span class="ic" data-icon="file-text" aria-hidden="true"></span>شناسه ملی: <span dir="ltr">' + esc(item.national_id) + '</span></span>'
+        : ''
+    ].filter(Boolean).join('');
+    const sentAt = formatDate(item.created_at);
+    return `
+      <article class="hub-card" data-id="${esc(item.id)}" data-clickable>
+        <h3>
+          <span class="ic" data-icon="building-2" aria-hidden="true"></span>
+          <span>${esc(item.elevator_name || 'آسانسور بدون نام')}</span>
+          ${item.elevator_code ? `<span class="card-id">${esc(item.elevator_code)}</span>` : ''}
+        </h3>
+        <div class="meta">${chips || '<span class="chip muted">اطلاعات ارسال ثبت نشده</span>'}</div>
+        ${sentAt ? `<p class="desc">تاریخ ارسال: ${esc(sentAt)}</p>` : ''}
+        <div class="hub-card-actions">
+          <button type="button" class="btn-gold btn-sm" data-act="open">
+            <span class="ic" data-icon="calculator" aria-hidden="true"></span>محاسبات استاندارد
+          </button>
+        </div>
+      </article>`;
+  }
+
+  function render() {
+    if (!grid) return;
+    if (loading) {
+      grid.innerHTML = `
+        <div class="hub-empty" style="grid-column:1/-1;">
+          <div class="insp-spinner" aria-hidden="true"></div>
+          در حال بارگذاری آسانسورهای ارسالی…
+        </div>`;
+      return;
+    }
+    if (loadFailed) {
+      grid.innerHTML = `
+        <div class="hub-empty" style="grid-column:1/-1;">
+          <span class="ic" data-icon="circle-alert" aria-hidden="true"></span>
+          بارگذاری فهرست آسانسورها ممکن نشد. اتصال خود را بررسی کنید و دوباره تلاش کنید.
+          <div style="margin-top:12px;">
+            <button type="button" class="btn-ghost btn-sm" id="retryInspTransfers">
+              <span class="ic" data-icon="arrow-right" aria-hidden="true"></span>تلاش دوباره
+            </button>
+          </div>
+        </div>`;
+      return;
+    }
+    buildFilterOptions();
+    const filters = currentFilters();
+    const active = filtersActive(filters);
+    const visible = active ? transfers.filter(item => matchesFilters(item, filters)) : transfers;
+
+    if (countEl) {
+      countEl.textContent = !transfers.length
+        ? 'بدون آسانسور'
+        : (active ? faNum(visible.length) + ' از ' + faNum(transfers.length) + ' آسانسور' : faNum(transfers.length) + ' آسانسور');
+    }
+    if (!transfers.length) {
+      grid.innerHTML = `
+        <div class="hub-empty" style="grid-column:1/-1;">
+          <span class="ic" data-icon="building-2" aria-hidden="true"></span>
+          هنوز آسانسوری از سوی شرکت‌ها برای شما ارسال نشده است. پس از انتقال آسانسور به حساب شما، در این فهرست نمایش داده می‌شود.
+        </div>`;
+      return;
+    }
+    if (!visible.length) {
+      grid.innerHTML = `
+        <div class="hub-empty" style="grid-column:1/-1;">
+          <span class="ic" data-icon="search" aria-hidden="true"></span>
+          آسانسوری با فیلترهای فعلی پیدا نشد.
+          <div style="margin-top:12px;">
+            <button type="button" class="btn-ghost btn-sm" id="clearInspFilters">
+              <span class="ic" data-icon="x" aria-hidden="true"></span>پاک کردن فیلترها
+            </button>
+          </div>
+        </div>`;
+      return;
+    }
+    grid.innerHTML = visible.map(cardHtml).join('');
+  }
+
+  function clearFilters() {
+    if (searchEl) searchEl.value = '';
+    if (companyFilter) companyFilter.value = 'all';
+    if (projectFilter) projectFilter.value = 'all';
+    if (nationalFilter) nationalFilter.value = '';
+    setMessage('', false);
+    render();
+  }
+
+  async function loadTransfers() {
+    loading = true;
+    loadFailed = false;
+    render();
+    if (!Auth || !Auth.client || !Auth.currentProfile) {
+      loading = false;
+      loadFailed = true;
+      render();
+      return;
+    }
+    const result = await Auth.listTransfers();
+    if (!grid || !document.contains(grid)) return;
+    loading = false;
+    if (result.error) {
+      loadFailed = true;
+      render();
+      return;
+    }
+    const profileId = Auth.currentProfile.id;
+    transfers = (result.transfers || []).filter(item => item.inspector_id === profileId);
+    render();
+  }
+
+  function inspectionCompanyFor(transfer) {
+    const profile = (Auth && Auth.currentProfile) || {};
+    const ownCompany = String(profile.company || '').trim();
+    return ownCompany || String(transfer.company_name || '').trim();
+  }
+
+  // آسانسور ارسالی در حافظهٔ محلی همین مرورگر ساخته/به‌روز می‌شود تا تب «محاسبات استاندارد» باز شود.
+  function openTransfer(transferId) {
+    const transfer = transfers.find(item => item.id === transferId);
+    if (!transfer) return;
+    const info = {
+      id: transfer.id,
+      companyId: transfer.company_id || '',
+      companyName: transfer.company_name || '',
+      projectName: transfer.project_name || '',
+      nationalId: transfer.national_id || '',
+      inspectionCompany: inspectionCompanyFor(transfer),
+      createdAt: transfer.created_at || null
+    };
+    let elevator = (hub.data.elevators || []).find(el => el.inspectorTransfer && el.inspectorTransfer.id === transfer.id);
+    let elevatorId;
+    if (elevator) {
+      elevatorId = elevator.id;
+      hub.saveElevatorData(elevatorId, el => {
+        el.inspectorTransfer = info;
+        if (transfer.elevator_name) el.name = transfer.elevator_name;
+        el.code = transfer.elevator_code || '';
+        el.location = transfer.project_name || '';
+      });
+    } else {
+      elevatorId = hub.createElevator({
+        name: transfer.elevator_name || 'آسانسور',
+        code: transfer.elevator_code || '',
+        location: transfer.project_name || '',
+        note: ''
+      });
+      hub.saveElevatorData(elevatorId, el => { el.inspectorTransfer = info; });
+    }
+    if (typeof hub.openElevator === 'function') hub.openElevator(elevatorId);
+  }
+
+  if (grid) {
+    grid.addEventListener('click', event => {
+      if (event.target.closest('#clearInspFilters')) { clearFilters(); return; }
+      if (event.target.closest('#retryInspTransfers')) { loadTransfers(); return; }
+      const card = event.target.closest('.hub-card');
+      if (card && card.dataset.id) openTransfer(card.dataset.id);
+    });
+  }
+  if (searchEl) searchEl.addEventListener('input', () => { setMessage('', false); render(); });
+  if (nationalFilter) nationalFilter.addEventListener('input', () => { setMessage('', false); render(); });
+  if (companyFilter) companyFilter.addEventListener('change', render);
+  if (projectFilter) projectFilter.addEventListener('change', render);
+
+  loadTransfers();
+})();
+</script>
+
+</body>
+</html>

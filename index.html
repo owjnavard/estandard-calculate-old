@@ -289,7 +289,7 @@
       </button>
     </div>
 
-    <div class="module-nav" data-module="projects" hidden>
+    <div class="module-nav" data-module="projects" id="projectsNav" hidden>
       <div class="sidebar-section-label">پروژه‌های من</div>
       <div class="sidebar-item" data-page="projects-home">
         <span class="ic" data-icon="folder-kanban" aria-hidden="true"></span>
@@ -306,6 +306,15 @@
       <div class="sidebar-item" data-page="projects-contracts">
         <span class="ic" data-icon="scroll-text" aria-hidden="true"></span>
         <span class="label">قراردادها</span>
+      </div>
+    </div>
+
+    <!-- پنل بازرس: بدون پروژه و قرارداد؛ فقط آسانسورهای ارجاع‌شده -->
+    <div class="module-nav" data-module="projects" id="inspectorNav" hidden>
+      <div class="sidebar-section-label">آسانسورها</div>
+      <div class="sidebar-item" data-page="inspector-elevators">
+        <span class="ic" data-icon="building-2" aria-hidden="true"></span>
+        <span class="label">آسانسورهای ارجاع‌شده</span>
       </div>
     </div>
 
@@ -519,6 +528,7 @@ const PAGE_MAP = {
   'rope-table':   { file: 'pages/rope-table.html',   title: 'جدول سیم بکسل‌ها',              subtitle: 'حداقل بار گسیختگی و جرم واحد طول' },
   'rail-table':   { file: 'pages/rail-table.html',   title: 'جدول ریل‌های راهنما',           subtitle: 'مشخصات فنی ریل' },
   'omega-table':  { file: 'pages/omega-table.html',  title: 'جدول Omega (ω)',               subtitle: 'ضریب کمانش بر اساس لاغری λ' },
+  'inspector-elevators': { file: 'pages/inspector-elevators.html', title: 'آسانسورها',         subtitle: 'آسانسورهای ارسال‌شده از سوی شرکت‌های مجری' },
   'projects-home':      { file: 'pages/projects-home.html',      title: 'پروژه‌های من',           subtitle: 'مدیریت آسانسورها، پروژه‌ها و قراردادها' },
   'projects-elevators': { file: 'pages/projects-elevators.html', title: 'آسانسورها',             subtitle: 'فهرست آسانسورها و افزودن آسانسور جدید' },
   'projects-projects':  { file: 'pages/projects-projects.html',  title: 'پروژه‌ها',              subtitle: 'ساخت پروژه از یک یا چند آسانسور' },
@@ -539,17 +549,32 @@ const ACCOUNT_PAGES = ['login', 'profile', 'admin'];
 // ماژول‌ها
 // ============================================
 const MODULE_PAGES = {
-  projects: ['projects-home', 'projects-elevators', 'projects-projects', 'projects-contracts', 'elevator-detail'],
+  projects: ['inspector-elevators', 'projects-home', 'projects-elevators', 'projects-projects', 'projects-contracts', 'elevator-detail'],
   regs: ['reg-standard', 'reg-mabhath15', 'assistant']
 };
 const MODULE_DEFAULT_PAGE = { projects: 'projects-home', calc: 'project', regs: 'reg-standard' };
 const moduleLastPage = {};
 let currentModule = 'calc';
+let inspectorMode = false;
+
+// صفحاتی که فقط کاربر شرکت/مدیر باید ببیند و صفحاتی که مخصوص بازرس‌اند.
+const INSPECTOR_BLOCKED_PAGES = ['projects-home', 'projects-elevators', 'projects-projects', 'projects-contracts'];
+
+function pageForRole(pageId) {
+  if (inspectorMode && INSPECTOR_BLOCKED_PAGES.includes(pageId)) return 'inspector-elevators';
+  if (!inspectorMode && pageId === 'inspector-elevators') return 'projects-home';
+  return pageId;
+}
 
 function moduleOfPage(pageId) {
   if (MODULE_PAGES.projects.includes(pageId)) return 'projects';
   if (MODULE_PAGES.regs.includes(pageId)) return 'regs';
   return 'calc';
+}
+
+function moduleHomePage(moduleId) {
+  if (moduleId === 'projects' && inspectorMode) return 'inspector-elevators';
+  return MODULE_DEFAULT_PAGE[moduleId] || 'project';
 }
 
 function activateModuleUI(moduleId) {
@@ -560,7 +585,11 @@ function activateModuleUI(moduleId) {
     btn.setAttribute('aria-selected', on ? 'true' : 'false');
   });
   document.querySelectorAll('.module-nav').forEach(nav => {
-    nav.hidden = nav.dataset.module !== moduleId;
+    let show = nav.dataset.module === moduleId;
+    if (show && nav.dataset.module === 'projects') {
+      show = nav.id === 'inspectorNav' ? inspectorMode : !inspectorMode;
+    }
+    nav.hidden = !show;
   });
 }
 
@@ -575,7 +604,7 @@ function syncModuleForPage(pageId) {
 }
 
 function switchModule(moduleId, options) {
-  const page = (options && options.page) || moduleLastPage[moduleId] || MODULE_DEFAULT_PAGE[moduleId] || 'project';
+  const page = (options && options.page) || moduleLastPage[moduleId] || moduleHomePage(moduleId);
   loadPage(page);
 }
 
@@ -764,6 +793,7 @@ async function mountFragment(container, filePath, isStale) {
 }
 
 async function loadPage(pageId, options) {
+  pageId = pageForRole(pageId);
   const loadSequence = ++pageLoadSequence;
   if (!PAGE_MAP[pageId]) { console.error('صفحه یافت نشد:', pageId); return; }
   currentPage = pageId;
@@ -1037,22 +1067,54 @@ function setAuthLocked(locked) {
   syncAdminNav();
 }
 
+function setModuleIcon(el, name) {
+  if (!el) return;
+  el.removeAttribute('data-icon-ready');
+  el.innerHTML = '';
+  el.setAttribute('data-icon', name);
+  if (window.Icons && window.Icons.render) window.Icons.render(el);
+}
+
+// پنل بازرس: «پروژه‌های من» به «آسانسورها» تغییر نام می‌دهد و پروژه/قرارداد نمایش داده نمی‌شود.
+function applyRoleUI() {
+  const Auth = window.Auth;
+  const profile = Auth && Auth.currentProfile;
+  const inspector = Boolean(!authLocked && profile && profile.status === 'approved' && profile.user_type === 'inspector');
+  inspectorMode = inspector;
+  document.body.classList.toggle('inspector-mode', inspector);
+
+  const projectsBtn = document.querySelector('.module-btn[data-module="projects"]');
+  if (projectsBtn) {
+    const label = projectsBtn.querySelector('span:last-child');
+    if (label) label.textContent = inspector ? 'آسانسورها' : 'پروژه‌های من';
+    setModuleIcon(projectsBtn.querySelector('.ic'), inspector ? 'building-2' : 'folder-kanban');
+  }
+  activateModuleUI(currentModule);
+}
+
+function defaultHomePage() {
+  return inspectorMode ? 'inspector-elevators' : 'projects-home';
+}
+
 function requestedStartPage() {
   const requestedPage = new URLSearchParams(window.location.search).get('page');
-  if (requestedPage === 'login') return 'projects-home';
-  return requestedPage && PAGE_MAP[requestedPage] ? requestedPage : 'projects-home';
+  if (!requestedPage || requestedPage === 'login') return defaultHomePage();
+  if (!PAGE_MAP[requestedPage]) return defaultHomePage();
+  return pageForRole(requestedPage);
 }
 
 function enterApp() {
   if (appEntered) return;
   appEntered = true;
   setAuthLocked(false);
+  applyRoleUI();
   loadPage(requestedStartPage());
 }
 
 function lockToLogin() {
   appEntered = false;
   setAuthLocked(true);
+  applyRoleUI();
   if (currentPage !== 'login') loadPage('login');
 }
 

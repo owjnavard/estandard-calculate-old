@@ -240,7 +240,11 @@
   const OPT = hub.options;
   const elevator = hub.activeElevatorId ? hub.getElevator(hub.activeElevatorId) : null;
 
-  document.getElementById('elBackBtn').addEventListener('click', () => hub.go('projects-elevators'));
+  // پنل بازرس: فقط تب «محاسبات استاندارد» نمایش داده می‌شود و فهرست آسانسورها مقصد بازگشت است.
+  const authProfile = (window.Auth && window.Auth.currentProfile) || null;
+  const inspectorMode = Boolean(authProfile && authProfile.user_type === 'inspector');
+
+  document.getElementById('elBackBtn').addEventListener('click', () => hub.go(inspectorMode ? 'inspector-elevators' : 'projects-elevators'));
 
   if (!elevator) {
     document.getElementById('elTopActions').hidden = true;
@@ -256,8 +260,22 @@
           </button>
         </div>
       </div>`;
-    document.getElementById('elGoList').addEventListener('click', () => hub.go('projects-elevators'));
+    document.getElementById('elGoList').addEventListener('click', () => hub.go(inspectorMode ? 'inspector-elevators' : 'projects-elevators'));
     return;
+  }
+
+  if (inspectorMode) {
+    document.body.classList.add('inspector-mode');
+    document.querySelectorAll('.el-tab').forEach(tab => {
+      if (tab.dataset.tab !== 'calc') tab.hidden = true;
+    });
+    document.querySelectorAll('.el-panel').forEach(panel => {
+      if (panel.dataset.panel !== 'calc') panel.hidden = true;
+    });
+    const copyBtn = document.getElementById('elCopyBtn');
+    if (copyBtn) copyBtn.hidden = true;
+    const editBtn = document.getElementById('elEditBtn');
+    if (editBtn) editBtn.hidden = true;
   }
 
   if (!elevator.inquiry) {
@@ -436,11 +454,20 @@
   function renderHeader() {
     const project = hub.projectOfElevator(elevator.id);
     const contract = project ? hub.contractOfProject(project.id) : null;
-    const chips = [
-      elevator.code ? `<span class="chip"><span class="ic" data-icon="file-text" aria-hidden="true"></span>${esc(elevator.code)}</span>` : '',
-      elevator.location ? `<span class="chip"><span class="ic" data-icon="building-2" aria-hidden="true"></span>${esc(elevator.location)}</span>` : '',
-      project ? `<span class="chip gold"><span class="ic" data-icon="folders" aria-hidden="true"></span>پروژه: ${esc(project.name)}</span>` : '<span class="chip muted">بدون پروژه</span>',
-      contract ? `<span class="chip gold"><span class="ic" data-icon="scroll-text" aria-hidden="true"></span>قرارداد: ${esc(contract.number || contract.title)}</span>` : '',
+    const transfer = elevator.inspectorTransfer || null;
+    const leadChips = inspectorMode && transfer
+      ? [
+          transfer.companyName ? `<span class="chip gold"><span class="ic" data-icon="briefcase" aria-hidden="true"></span>شرکت مجری: ${esc(transfer.companyName)}</span>` : '',
+          transfer.projectName ? `<span class="chip"><span class="ic" data-icon="folders" aria-hidden="true"></span>پروژه: ${esc(transfer.projectName)}</span>` : '',
+          transfer.nationalId ? `<span class="chip"><span class="ic" data-icon="file-text" aria-hidden="true"></span>شناسه ملی: <span dir="ltr">${esc(transfer.nationalId)}</span></span>` : ''
+        ]
+      : [
+          elevator.code ? `<span class="chip"><span class="ic" data-icon="file-text" aria-hidden="true"></span>${esc(elevator.code)}</span>` : '',
+          elevator.location ? `<span class="chip"><span class="ic" data-icon="building-2" aria-hidden="true"></span>${esc(elevator.location)}</span>` : '',
+          project ? `<span class="chip gold"><span class="ic" data-icon="folders" aria-hidden="true"></span>پروژه: ${esc(project.name)}</span>` : '<span class="chip muted">بدون پروژه</span>',
+          contract ? `<span class="chip gold"><span class="ic" data-icon="scroll-text" aria-hidden="true"></span>قرارداد: ${esc(contract.number || contract.title)}</span>` : ''
+        ];
+    const chips = leadChips.concat([
       `<span class="chip">${fa(iq.stops)} ایستگاه</span>`,
       `<span class="chip">${esc(iq.liftType)}</span>`,
       `<span class="chip">${fa(iq.persons)} نفر / ${fa(Number(iq.q) || Number(iq.persons) * 75)} kg</span>`,
@@ -448,7 +475,7 @@
       `<span class="chip">${esc(hub.labelOf(OPT.SYSTEM_TYPES, iq.systemType))}</span>`,
       `<span class="chip">${iq.machineRoom ? 'MR — موتورخانه دار' : 'MRL — بدون موتورخانه'}</span>`,
       `<span class="chip muted">آخرین ویرایش: ${hub.formatDate(elevator.updatedAt)}</span>`
-    ].join('');
+    ]).filter(Boolean).join('');
     document.getElementById('elHeader').innerHTML = `
       <div class="page-header">
         <div>
@@ -2013,12 +2040,39 @@
   }
 
   // ===== فرم فنی تفصیلی (مبنای محاسبات) =====
+  // در پنل بازرس، «شناسه ملی آسانسور» و «نام شرکت بازرسی» از اطلاعات انتقال به‌صورت خودکار پر می‌شوند.
+  function applyInspectorProjectDefaults() {
+    if (!inspectorMode) return;
+    if (typeof AppState === 'undefined' || !AppState.set) return;
+    const transfer = elevator.inspectorTransfer || {};
+    const project = AppState.project || {};
+    let changed = false;
+    if (!String(project.nationalId || '').trim() && transfer.nationalId) {
+      AppState.set('project.nationalId', String(transfer.nationalId).trim());
+      changed = true;
+    }
+    if (!String(project.inspectionCompany || '').trim()) {
+      const company = String(
+        transfer.inspectionCompany || (authProfile && authProfile.company) || transfer.companyName || ''
+      ).trim();
+      if (company) {
+        AppState.set('project.inspectionCompany', company);
+        changed = true;
+      }
+    }
+    if (changed && typeof AppState.snapshot === 'function') {
+      hub.saveElevatorData(elevator.id, el => { el.specs = AppState.snapshot(); });
+      if (typeof hub.syncCalcBaseline === 'function') hub.syncCalcBaseline();
+    }
+  }
+
   async function ensureSpecsMounted() {
     if (specsMounted) return;
     const details = document.getElementById('techDetails');
     if (details && !details.open) return;
     const mount = document.getElementById('elSpecsMount');
     hub.runSilently(() => syncInquiryToSpecs());
+    applyInspectorProjectDefaults();
     mount.innerHTML = '<div class="loader"><div class="spinner"></div><div style="font-size:13px; color:#6B7280;">در حال بارگذاری فرم مشخصات فنی...</div></div>';
     try {
       const ok = await hub.runSilentlyAsync(() => window.mountFragment(mount, 'pages/project-specs.html'));
@@ -2442,7 +2496,8 @@
   renderInquiryForm();
   renderExtrasPanel();
   renderGoodsPanel();
-  activateTab('specs');
+  if (inspectorMode) applyInspectorProjectDefaults();
+  activateTab(inspectorMode ? 'calc' : 'specs');
   focusCalcReturnTarget();
 </script>
 
