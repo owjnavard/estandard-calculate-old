@@ -29,7 +29,8 @@
           <div class="profile-avatar" id="profileAvatar" aria-hidden="true"></div>
           <div class="profile-identity-text">
             <div class="profile-name" id="profileName"></div>
-            <div class="profile-email" id="profileEmail" dir="ltr"></div>
+            <div class="profile-email" id="profileMobile" dir="ltr"></div>
+            <div class="profile-email" id="profileType"></div>
           </div>
           <div class="profile-member">
             <span class="ic" data-icon="calendar" aria-hidden="true"></span>
@@ -45,8 +46,12 @@
               <input class="auth-input" type="text" id="pfFirstName" name="first_name" maxlength="60" autocomplete="given-name">
             </div>
             <div class="auth-field">
-              <label for="pfLastName">نام خانوادگی</label>
-              <input class="auth-input" type="text" id="pfLastName" name="last_name" maxlength="60" autocomplete="family-name">
+              <label for="pfNationalId">شناسه ملی</label>
+              <input class="auth-input" type="text" id="pfNationalId" name="national_id" dir="ltr" inputmode="numeric" maxlength="11" placeholder="۱۰ یا ۱۱ رقم">
+            </div>
+            <div class="auth-field">
+              <label for="pfPhone">شماره تماس</label>
+              <input class="auth-input" type="tel" id="pfPhone" name="phone" dir="ltr" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="09123456789">
             </div>
             <div class="auth-field">
               <label for="pfJobTitle">سمت شغلی</label>
@@ -57,12 +62,8 @@
               <input class="auth-input" type="text" id="pfCompany" name="company" maxlength="100" autocomplete="organization" placeholder="نام شرکت یا مجموعه">
             </div>
             <div class="auth-field">
-              <label for="pfPhone">شماره تماس</label>
-              <input class="auth-input" type="tel" id="pfPhone" name="phone" dir="ltr" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="09123456789">
-            </div>
-            <div class="auth-field">
-              <label for="pfEmail">ایمیل حساب</label>
-              <input class="auth-input" type="email" id="pfEmail" dir="ltr" disabled>
+              <label for="pfMobile">شماره موبایل (نام کاربری)</label>
+              <input class="auth-input" type="tel" id="pfMobile" dir="ltr" disabled>
             </div>
           </div>
           <div class="profile-actions">
@@ -77,13 +78,9 @@
 
       <section class="card profile-card" id="passwordCard" aria-labelledby="passwordTitle">
         <h3 class="card-title"><span class="ic" data-icon="key-round" aria-hidden="true"></span><span id="passwordTitle">تغییر رمز عبور</span></h3>
-        <div class="profile-note" id="recoveryNote" hidden>
-          <span class="ic" data-icon="info" aria-hidden="true"></span>
-          <span>از طریق پیوند بازیابی وارد شده‌اید؛ رمز عبور جدید خود را انتخاب و ذخیره کنید.</span>
-        </div>
         <form id="passwordForm" novalidate>
           <div class="profile-password-grid">
-            <div class="auth-field" id="currentPasswordField">
+            <div class="auth-field">
               <label for="pwCurrent">رمز عبور فعلی</label>
               <input class="auth-input" type="password" id="pwCurrent" dir="ltr" autocomplete="current-password">
             </div>
@@ -130,6 +127,11 @@
         </button>
       </section>
 
+      <section class="card profile-card" id="transfersCard" aria-labelledby="transfersTitle" hidden>
+        <h3 class="card-title" id="transfersTitle"><span class="ic" data-icon="send" aria-hidden="true"></span>انتقال آسانسور به بازرس</h3>
+        <div class="transfer-list" id="transfersList"></div>
+      </section>
+
       <section class="card profile-card" aria-labelledby="sessionTitle">
         <h3 class="card-title" id="sessionTitle"><span class="ic" data-icon="lock" aria-hidden="true"></span>نشست کاربری</h3>
         <p class="profile-session-text">با خروج از حساب، نشست این مرورگر پایان می‌یابد و برای ادامه باید دوباره وارد شوید.</p>
@@ -147,12 +149,13 @@
 (function () {
   const Auth = window.Auth;
   const byId = id => document.getElementById(id);
+  const esc = value => String(value == null ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 
-  if (window.__loginAuthUnsub) { window.__loginAuthUnsub(); window.__loginAuthUnsub = null; }
+  if (window.__profileAuthUnsub) { window.__profileAuthUnsub(); window.__profileAuthUnsub = null; }
 
   const initProfile = () => {
-    let recoveryMode = new URLSearchParams(window.location.search).get('recovery') === '1';
-
     const setStatus = (el, type, message) => {
       if (!el) return;
       el.textContent = message || '';
@@ -184,17 +187,14 @@
     };
 
     const renderIdentity = (user, profile) => {
-      const meta = user.user_metadata || {};
-      const merged = Object.assign({}, profile || {}, {
-        first_name: (profile && profile.first_name) || meta.first_name || '',
-        last_name: (profile && profile.last_name) || meta.last_name || ''
-      });
       const avatar = byId('profileAvatar');
-      if (avatar) avatar.textContent = Auth.initialsOf(user, merged) || '؟';
+      if (avatar) avatar.textContent = Auth.initialsOf(user, profile) || '؟';
       const nameEl = byId('profileName');
-      if (nameEl) nameEl.textContent = Auth.displayNameOf(user, merged);
-      const emailEl = byId('profileEmail');
-      if (emailEl) emailEl.textContent = user.email || '';
+      if (nameEl) nameEl.textContent = Auth.displayNameOf(user, profile);
+      const mobileEl = byId('profileMobile');
+      if (mobileEl) mobileEl.textContent = (profile && profile.mobile) || '';
+      const typeEl = byId('profileType');
+      if (typeEl) typeEl.textContent = Auth.userTypeLabel(profile);
       const joinedEl = byId('profileJoined');
       if (joinedEl) {
         const joined = formatDate(user.created_at || (profile && profile.created_at));
@@ -203,18 +203,17 @@
     };
 
     const renderForm = (user, profile) => {
-      const meta = user.user_metadata || {};
       const form = byId('profileForm');
       const active = document.activeElement;
       const typing = Boolean(form && active && form.contains(active) && active.tagName === 'INPUT');
       if (!typing) {
-        setVal('pfFirstName', (profile && profile.first_name) || meta.first_name || '');
-        setVal('pfLastName', (profile && profile.last_name) || meta.last_name || '');
-        setVal('pfJobTitle', (profile && profile.job_title) || '');
-        setVal('pfCompany', (profile && profile.company) || '');
-        setVal('pfPhone', (profile && profile.phone) || '');
+        setVal('pfFirstName', profile && profile.first_name);
+        setVal('pfNationalId', profile && profile.national_id);
+        setVal('pfPhone', profile && profile.phone);
+        setVal('pfJobTitle', profile && profile.job_title);
+        setVal('pfCompany', profile && profile.company);
       }
-      setVal('pfEmail', user.email || '');
+      setVal('pfMobile', profile && profile.mobile);
     };
 
     const renderStats = () => {
@@ -227,15 +226,47 @@
       put('statContracts', count(data.contracts));
     };
 
-    const applyRecoveryUI = () => {
-      const currentField = byId('currentPasswordField');
-      if (currentField) currentField.hidden = recoveryMode;
-      const title = byId('passwordTitle');
-      if (title) title.textContent = recoveryMode ? 'تعیین رمز عبور جدید' : 'تغییر رمز عبور';
-      const btnLabel = byId('passwordBtnLabel');
-      if (btnLabel) btnLabel.textContent = recoveryMode ? 'ذخیره رمز عبور جدید' : 'تغییر رمز عبور';
-      const note = byId('recoveryNote');
-      if (note) note.hidden = !recoveryMode;
+    const renderTransfers = async (profile) => {
+      const card = byId('transfersCard');
+      const list = byId('transfersList');
+      const title = byId('transfersTitle');
+      if (!card || !list || !profile) return;
+      if (!['company', 'inspector'].includes(profile.user_type) && profile.role !== 'admin') return;
+
+      const isInspector = profile.user_type === 'inspector';
+      if (title) title.textContent = isInspector ? 'آسانسورهای ارسالی به من' : 'آسانسورهای ارسال‌شده';
+      card.hidden = false;
+      list.innerHTML = '<div class="empty-note">در حال بارگذاری…</div>';
+
+      const result = await Auth.listTransfers();
+      if (!list.isConnected) return;
+      if (result.error) {
+        list.innerHTML = '<div class="empty-note">بارگذاری فهرست انتقال‌ها ممکن نشد.</div>';
+        return;
+      }
+      const transfers = result.transfers || [];
+      if (!transfers.length) {
+        list.innerHTML = '<div class="empty-note">'
+          + (isInspector
+            ? 'هنوز آسانسوری از سوی شرکت‌ها برای شما ارسال نشده است.'
+            : 'هنوز آسانسوری به بازرس منتقل نکرده‌اید؛ از تب «محاسبات استاندارد» آسانسور این کار را انجام دهید.')
+          + '</div>';
+        return;
+      }
+      list.innerHTML = transfers.map(item => {
+        const date = formatDate(item.created_at);
+        return '<div class="transfer-item">'
+          + '<div class="transfer-item-title">' + esc(item.elevator_name) + (item.elevator_code ? ' · ' + esc(item.elevator_code) : '') + '</div>'
+          + '<div class="transfer-item-meta">'
+          + (item.project_name ? 'پروژه: ' + esc(item.project_name) + ' · ' : '')
+          + 'شناسه ملی: <span class="num">' + esc(item.national_id) + '</span>'
+          + '</div>'
+          + '<div class="transfer-item-meta">'
+          + (isInspector ? 'ارسال‌کننده: ' + esc(item.company_name || '—') : 'بازرس: ' + esc(item.inspector_name || '—'))
+          + (date ? ' · ' + esc(date) : '')
+          + '</div>'
+          + '</div>';
+      }).join('');
     };
 
     const render = (user, profile) => {
@@ -246,9 +277,8 @@
       renderIdentity(user, profile);
       renderForm(user, profile);
       renderStats();
+      renderTransfers(profile);
     };
-
-    applyRecoveryUI();
 
     const profileForm = byId('profileForm');
     if (profileForm) {
@@ -259,24 +289,27 @@
         const btn = byId('profileSave');
         const payload = {
           first_name: byId('pfFirstName').value,
-          last_name: byId('pfLastName').value,
+          national_id: byId('pfNationalId').value,
+          phone: byId('pfPhone').value,
           job_title: byId('pfJobTitle').value,
-          company: byId('pfCompany').value,
-          phone: byId('pfPhone').value
+          company: byId('pfCompany').value
         };
         if (!payload.first_name.trim()) {
           setStatus(status, 'error', 'نام نمی‌تواند خالی باشد.');
           byId('pfFirstName').focus();
           return;
         }
+        const nationalId = Auth.normalizeNationalId(payload.national_id);
+        if (nationalId && !/^\d{10,11}$/.test(nationalId)) {
+          setStatus(status, 'error', Auth.translateError({ code: 'profile_invalid_national_id' }));
+          byId('pfNationalId').focus();
+          return;
+        }
         setBtnBusy(btn, true, 'در حال ذخیره…');
         const result = await Auth.updateProfile(payload);
         setBtnBusy(btn, false);
         if (result.error) {
-          const message = result.error.code === 'profile_invalid_phone'
-            ? 'شماره تماس فقط می‌تواند شامل رقم، +، خط تیره و پرانتز باشد.'
-            : Auth.translateError(result.error);
-          setStatus(status, 'error', message);
+          setStatus(status, 'error', Auth.translateError(result.error));
           return;
         }
         setStatus(status, 'ok', 'اطلاعات پروفایل ذخیره شد.');
@@ -294,7 +327,7 @@
         const next = byId('pwNew').value;
         const confirm = byId('pwConfirm').value;
 
-        if (!recoveryMode && !current) {
+        if (!current) {
           setStatus(status, 'error', 'رمز عبور فعلی را وارد کنید.');
           byId('pwCurrent').focus();
           return;
@@ -304,7 +337,7 @@
           byId('pwNew').focus();
           return;
         }
-        if (!recoveryMode && next === current) {
+        if (next === current) {
           setStatus(status, 'error', 'رمز عبور جدید باید با رمز فعلی متفاوت باشد.');
           byId('pwNew').focus();
           return;
@@ -316,9 +349,7 @@
         }
 
         setBtnBusy(btn, true, 'در حال ذخیره…');
-        const result = recoveryMode
-          ? await Auth.setNewPassword(next)
-          : await Auth.changePassword(current, next);
+        const result = await Auth.changePassword(current, next);
         setBtnBusy(btn, false);
 
         if (result.error) {
@@ -332,17 +363,7 @@
         byId('pwCurrent').value = '';
         byId('pwNew').value = '';
         byId('pwConfirm').value = '';
-
-        if (recoveryMode) {
-          recoveryMode = false;
-          applyRecoveryUI();
-          const url = new URL(window.location.href);
-          url.searchParams.delete('recovery');
-          window.history.replaceState(null, '', url.pathname + url.search + url.hash);
-          setStatus(status, 'ok', 'رمز عبور جدید ذخیره شد؛ از این پس با رمز جدید وارد شوید.');
-        } else {
-          setStatus(status, 'ok', 'رمز عبور با موفقیت تغییر کرد.');
-        }
+        setStatus(status, 'ok', 'رمز عبور با موفقیت تغییر کرد.');
       });
     }
 
@@ -365,10 +386,7 @@
 
     const unsub = Auth.onChange(({ user, profile }) => {
       if (!byId('profileRoot')) { unsub(); return; }
-      if (!user) {
-        if (!window.ProjectHub || window.ProjectHub.currentPageId !== 'login') loadPage('login');
-        return;
-      }
+      if (!user) return;
       render(user, profile);
     });
     window.__profileAuthUnsub = unsub;
@@ -379,16 +397,8 @@
       // اگر وضعیت ورود پیش از سوارشدن این صفحه مشخص شده باشد، listener دیگر اجرا نمی‌شود.
       Auth.ready.then(() => {
         if (!byId('profileRoot')) return;
-        if (Auth.currentUser) { render(Auth.currentUser, Auth.currentProfile); return; }
-        if (!window.ProjectHub || window.ProjectHub.currentPageId !== 'login') loadPage('login');
+        if (Auth.currentUser) render(Auth.currentUser, Auth.currentProfile);
       });
-    }
-
-    if (recoveryMode) {
-      setTimeout(() => {
-        const card = byId('passwordCard');
-        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 250);
     }
   };
 

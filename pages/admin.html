@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مدیریت کاربران | OWJNAVARD</title>
+<link rel="stylesheet" href="../css/account.css">
+</head>
+<body>
+
+<div id="adminRoot">
+  <div class="page-header">
+    <div>
+      <h2><span class="ic" data-icon="shield-check" aria-hidden="true"></span>مدیریت کاربران</h2>
+      <div class="subtitle">تایید یا رد کاربران ثبت‌نام‌شده و ساخت کاربر جدید</div>
+    </div>
+    <span class="badge">OWJNAVARD</span>
+  </div>
+
+  <div class="profile-loader" id="adminLoader">
+    <span class="acct-spinner" aria-hidden="true"></span>
+    <span id="adminLoaderText">در حال بارگذاری کاربران…</span>
+  </div>
+
+  <div class="empty-note" id="adminDenied" hidden>
+    این بخش فقط برای مدیر سامانه در دسترس است.
+  </div>
+
+  <div class="admin-grid" id="adminGrid" hidden>
+    <div class="admin-col">
+      <section class="card profile-card" aria-labelledby="pendingTitle">
+        <h3 class="card-title" id="pendingTitle">
+          <span class="ic" data-icon="user-round" aria-hidden="true"></span>
+          <span>در انتظار تایید</span>
+          <span class="admin-count" id="pendingCount">۰</span>
+        </h3>
+        <div class="admin-list" id="pendingList"></div>
+      </section>
+
+      <section class="card profile-card" aria-labelledby="allUsersTitle">
+        <h3 class="card-title" id="allUsersTitle">
+          <span class="ic" data-icon="clipboard-list" aria-hidden="true"></span>
+          <span>همهٔ کاربران</span>
+          <span class="admin-count" id="allCount">۰</span>
+        </h3>
+        <div class="admin-list" id="allUsersList"></div>
+      </section>
+    </div>
+
+    <aside class="admin-col">
+      <section class="card profile-card" aria-labelledby="createUserTitle">
+        <h3 class="card-title" id="createUserTitle">
+          <span class="ic" data-icon="user-plus" aria-hidden="true"></span>
+          <span>ساخت کاربر جدید</span>
+        </h3>
+        <p class="form-hint" style="margin-bottom:12px;">کاربر ساخته‌شده مستقیماً تایید می‌شود و می‌تواند با همین موبایل و رمز وارد شود.</p>
+        <form id="createUserForm" novalidate>
+          <div class="auth-field" style="margin-bottom:10px;">
+            <label for="createName">نام <span class="required" aria-hidden="true">*</span></label>
+            <input class="auth-input" type="text" id="createName" name="firstName" maxlength="60" autocomplete="off" required>
+          </div>
+          <div class="auth-field" style="margin-bottom:10px;">
+            <label for="createMobile">شماره موبایل <span class="required" aria-hidden="true">*</span></label>
+            <input class="auth-input" type="tel" id="createMobile" name="mobile" dir="ltr" inputmode="numeric" maxlength="13" placeholder="09123456789" autocomplete="off" required>
+          </div>
+          <div class="auth-field" style="margin-bottom:10px;">
+            <label for="createType">نوع کاربری <span class="required" aria-hidden="true">*</span></label>
+            <select class="auth-input" id="createType" name="userType" required>
+              <option value="company">شرکت طراحی و مونتاژ آسانسور</option>
+              <option value="inspector">بازرس استاندارد</option>
+            </select>
+          </div>
+          <div class="auth-field" style="margin-bottom:10px;">
+            <label for="createPassword">رمز عبور <span class="required" aria-hidden="true">*</span></label>
+            <input class="auth-input" type="password" id="createPassword" name="password" dir="ltr" autocomplete="new-password" minlength="8" required>
+            <p class="auth-hint">حداقل ۸ کاراکتر.</p>
+          </div>
+          <div class="auth-field" style="margin-bottom:10px;">
+            <label for="createPasswordConfirm">تکرار رمز عبور <span class="required" aria-hidden="true">*</span></label>
+            <input class="auth-input" type="password" id="createPasswordConfirm" name="passwordConfirm" dir="ltr" autocomplete="new-password" required>
+          </div>
+          <div class="profile-actions">
+            <button type="submit" class="btn-gold btn-sm" id="createUserSubmit">
+              <span class="ic" data-icon="user-plus" aria-hidden="true"></span>
+              <span>ساخت کاربر</span>
+            </button>
+            <div class="profile-status" id="createUserStatus" role="status" aria-live="polite"></div>
+          </div>
+        </form>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function () {
+  const Auth = window.Auth;
+  const byId = id => document.getElementById(id);
+  const esc = value => String(value == null ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+
+  if (window.__adminAuthUnsub) { window.__adminAuthUnsub(); window.__adminAuthUnsub = null; }
+
+  const fa = value => Number(value || 0).toLocaleString('fa-IR');
+  const formatDate = value => {
+    if (!value) return '';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    try { return new Intl.DateTimeFormat('fa-IR', { year: 'numeric', month: 'long', day: 'numeric' }).format(date); }
+    catch (err) { return ''; }
+  };
+
+  const setStatus = (el, type, message) => {
+    if (!el) return;
+    el.textContent = message || '';
+    el.className = 'profile-status' + (type ? ' ' + type : '');
+  };
+
+  const initAdmin = () => {
+    const loader = byId('adminLoader');
+    const grid = byId('adminGrid');
+    const denied = byId('adminDenied');
+
+    if (!Auth || !Auth.isAdmin()) {
+      if (loader) loader.hidden = true;
+      if (denied) denied.hidden = false;
+      return;
+    }
+
+    let busy = false;
+
+    const statusPill = status => {
+      const cls = ['pending', 'approved', 'rejected'].includes(status) ? status : 'pending';
+      return '<span class="status-pill ' + cls + '">' + esc(Auth.ACCOUNT_STATUS[status] || status) + '</span>';
+    };
+    const typePill = user => {
+      const label = user.user_type === 'admin' ? Auth.USER_TYPES.admin : Auth.USER_TYPES[user.user_type];
+      return label ? '<span class="status-pill type">' + esc(label) + '</span>' : '';
+    };
+
+    const rowHtml = (user, withActions) => {
+      const actions = withActions && user.user_type !== 'admin'
+        ? '<div class="admin-actions">'
+          + (user.status !== 'approved'
+            ? '<button type="button" class="btn-gold btn-sm" data-action="approved" data-id="' + esc(user.id) + '"><span class="ic" data-icon="check" aria-hidden="true"></span>تایید</button>'
+            : '')
+          + (user.status !== 'rejected'
+            ? '<button type="button" class="btn-danger-ghost" data-action="rejected" data-id="' + esc(user.id) + '"><span class="ic" data-icon="x" aria-hidden="true"></span>رد</button>'
+            : '')
+          + '</div>'
+        : '';
+      const joined = formatDate(user.created_at);
+      return '<div class="admin-row">'
+        + '<div class="admin-row-main">'
+        + '<div class="admin-row-name">' + esc(user.first_name || '—') + '</div>'
+        + '<div class="admin-row-meta">'
+        + '<span class="mobile" dir="ltr">' + esc(user.mobile || '') + '</span>'
+        + '<span class="dot">·</span>'
+        + typePill(user)
+        + ' ' + statusPill(user.status)
+        + (joined ? '<span class="dot">·</span><span>ثبت‌نام: ' + esc(joined) + '</span>' : '')
+        + '</div>'
+        + '</div>'
+        + actions
+        + '</div>';
+    };
+
+    const render = users => {
+      const pending = users.filter(user => user.status === 'pending' && user.user_type !== 'admin');
+      if (byId('pendingCount')) byId('pendingCount').textContent = fa(pending.length);
+      if (byId('allCount')) byId('allCount').textContent = fa(users.length);
+      if (byId('pendingList')) {
+        byId('pendingList').innerHTML = pending.length
+          ? pending.map(user => rowHtml(user, true)).join('')
+          : '<div class="empty-note">کاربری در انتظار تایید نیست.</div>';
+      }
+      if (byId('allUsersList')) {
+        byId('allUsersList').innerHTML = users.length
+          ? users.map(user => rowHtml(user, true)).join('')
+          : '<div class="empty-note">هنوز کاربری ثبت نشده است.</div>';
+      }
+      if (window.Icons && window.Icons.render) window.Icons.render(byId('adminGrid'));
+    };
+
+    const loadUsers = async () => {
+      if (loader) loader.hidden = false;
+      if (grid) grid.hidden = true;
+      const result = await Auth.listUsers();
+      if (loader) loader.hidden = true;
+      if (!byId('adminRoot')) return;
+      if (result.error) {
+        if (denied) {
+          denied.hidden = false;
+          denied.textContent = 'بارگذاری فهرست کاربران ممکن نشد؛ صفحه را دوباره بارگذاری کنید.';
+        }
+        return;
+      }
+      if (denied) denied.hidden = true;
+      if (grid) grid.hidden = false;
+      render(result.users || []);
+    };
+
+    const onListClick = async (event) => {
+      const btn = event.target.closest('button[data-action]');
+      if (!btn || busy) return;
+      const userId = btn.dataset.id;
+      const status = btn.dataset.action;
+      busy = true;
+      btn.disabled = true;
+      const result = await Auth.setUserStatus(userId, status);
+      busy = false;
+      btn.disabled = false;
+      if (result.error) {
+        window.alert(Auth.translateError(result.error));
+        return;
+      }
+      await loadUsers();
+    };
+    if (byId('adminGrid')) byId('adminGrid').addEventListener('click', onListClick);
+
+    const form = byId('createUserForm');
+    if (form) {
+      const status = byId('createUserStatus');
+      form.addEventListener('input', () => setStatus(status, '', ''));
+      const btn = byId('createUserSubmit');
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        setStatus(status, '', '');
+        const firstName = byId('createName').value.trim();
+        const mobile = Auth.normalizeMobile(byId('createMobile').value);
+        const userType = byId('createType').value;
+        const password = byId('createPassword').value;
+        const confirm = byId('createPasswordConfirm').value;
+
+        if (!firstName) { setStatus(status, 'error', 'نام را وارد کنید.'); byId('createName').focus(); return; }
+        if (!Auth.isValidMobile(mobile)) { setStatus(status, 'error', Auth.translateError({ code: 'invalid_mobile' })); byId('createMobile').focus(); return; }
+        if (!['company', 'inspector'].includes(userType)) { setStatus(status, 'error', 'نوع کاربری را انتخاب کنید.'); byId('createType').focus(); return; }
+        if (password.length < 8) { setStatus(status, 'error', 'رمز عبور باید دست‌کم ۸ کاراکتر باشد.'); byId('createPassword').focus(); return; }
+        if (password !== confirm) { setStatus(status, 'error', 'تکرار رمز عبور با رمز عبور یکسان نیست.'); byId('createPasswordConfirm').focus(); return; }
+
+        const label = btn.querySelector('span:last-child');
+        btn.disabled = true;
+        if (label) label.textContent = 'در حال ساخت…';
+        const result = await Auth.createUser({ firstName, mobile, userType, password });
+        btn.disabled = false;
+        if (label) label.textContent = 'ساخت کاربر';
+        if (result.error) {
+          setStatus(status, 'error', Auth.translateError(result.error));
+          return;
+        }
+        form.reset();
+        setStatus(status, 'ok', 'کاربر «' + firstName + '» ساخته و تایید شد.');
+        await loadUsers();
+      });
+    }
+
+    const unsub = Auth.onChange(({ user, profile }) => {
+      if (!byId('adminRoot')) { unsub(); return; }
+      if (user && profile && profile.status === 'approved' && Auth.isAdmin()) loadUsers();
+    });
+    window.__adminAuthUnsub = unsub;
+
+    loadUsers();
+  };
+
+  if (!Auth || !Auth.client) {
+    const loaderText = byId('adminLoaderText');
+    if (loaderText) loaderText.textContent = 'سرویس حساب کاربری در دسترس نیست؛ صفحه را دوباره بارگذاری کنید.';
+  } else {
+    initAdmin();
+  }
+})();
+</script>
+
+</body>
+</html>
