@@ -1,0 +1,307 @@
+// ============================================
+// نمایش و مدیریت فرم‌های بازرسی و استاندارد
+// رندر بر اساس رجیستری، ذخیرهٔ خودکار در مرورگر، چاپ و پیش‌پرکردن از پروفایل/آسانسور فعال
+// ============================================
+(function () {
+  const esc = value => String(value == null ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+
+  const STORAGE_PREFIX = 'owj.forms.v1.';
+  const RESULT_OPTIONS = ['بلی', 'خیر', 'N/A'];
+
+  const faDate = () => {
+    try {
+      return new Intl.DateTimeFormat('fa-IR', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    } catch (err) {
+      return '';
+    }
+  };
+
+  function fillValue(token) {
+    if (!token) return '';
+    if (token === 'today') return faDate();
+    const auth = window.Auth;
+    const profile = (auth && auth.currentProfile) || null;
+    const hub = window.ProjectHub;
+    const elevator = hub && hub.activeElevatorId ? hub.getElevator(hub.activeElevatorId) : null;
+    const specs = (elevator && elevator.specs) || {};
+    const lift = specs.lift || {};
+    const project = specs.project || {};
+    const transfer = (elevator && elevator.inspectorTransfer) || {};
+    if (token === 'profile.name') return profile ? (profile.first_name || '') : '';
+    if (token === 'profile.company') return profile ? (profile.company || '') : '';
+    if (token === 'profile.mobile') return profile ? (profile.mobile || '') : '';
+    if (!elevator) return '';
+    if (token === 'elevator.name') return elevator.name || '';
+    if (token === 'elevator.companyName') return transfer.companyName || '';
+    if (token === 'elevator.fileNo') return project.fileNo || '';
+    if (token === 'elevator.nationalId') return project.nationalId || transfer.nationalId || '';
+    if (token === 'elevator.company') return project.inspectionCompany || transfer.inspectionCompany || transfer.companyName || '';
+    if (token === 'elevator.address') return project.address || transfer.projectName || '';
+    if (token === 'elevator.capacity') return lift.q != null ? String(lift.q) : '';
+    if (token === 'elevator.persons') return lift.persons != null ? String(lift.persons) : '';
+    if (token === 'elevator.stops') return lift.stops != null ? String(lift.stops) : '';
+    if (token === 'elevator.speed') return lift.vcar != null ? String(lift.vcar) : '';
+    if (token === 'elevator.travel') return lift.height != null ? String(lift.height) : '';
+    return '';
+  }
+
+  function storageKey(formId) {
+    const auth = window.Auth;
+    const uid = (auth && auth.currentUser && auth.currentUser.id) || 'guest';
+    return STORAGE_PREFIX + uid + '.' + formId;
+  }
+
+  function loadData(formId) {
+    try {
+      const raw = window.localStorage.getItem(storageKey(formId));
+      const parsed = raw ? JSON.parse(raw) : null;
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (err) {
+      return {};
+    }
+  }
+
+  function saveData(formId, data) {
+    try {
+      window.localStorage.setItem(storageKey(formId), JSON.stringify(data));
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  // ===== رندر فیلدها =====
+  function fieldHtml(field, value) {
+    const type = field[0];
+    const key = field[1];
+    const label = field[2] || '';
+    const opts = field[3] || {};
+    const id = 'fv_' + key;
+    const dirAttr = opts.dir ? ` dir="${opts.dir}"` : '';
+    const val = value == null ? '' : String(value);
+
+    if (type === 'note') return '';
+
+    if (type === 'k') {
+      return `<label class="fv-check" for="${id}">
+        <input type="checkbox" id="${id}" data-key="${esc(key)}" data-kind="check" ${val === '1' ? 'checked' : ''}>
+        <span>${esc(label)}</span>
+      </label>`;
+    }
+    if (type === 'c') {
+      const options = opts.options || [];
+      const items = options.map((opt, i) => `
+        <label class="fv-opt">
+          <input type="radio" name="${esc(key)}" value="${esc(opt)}" data-key="${esc(key)}" data-kind="radio" ${val === opt ? 'checked' : ''}>
+          <span>${esc(opt)}</span>
+        </label>`).join('');
+      return `<div class="fv-field fv-field-wide fv-choice">
+        <span class="fv-label">${esc(label)}</span>
+        <div class="fv-options">${items}</div>
+      </div>`;
+    }
+    if (type === 's') {
+      const options = (opts.options || []).map(opt => `<option value="${esc(opt)}" ${val === opt ? 'selected' : ''}>${esc(opt)}</option>`).join('');
+      return `<div class="fv-field">
+        <label class="fv-label" for="${id}">${esc(label)}</label>
+        <select class="fv-input" id="${id}" data-key="${esc(key)}" data-kind="select"><option value="">— انتخاب کنید —</option>${options}</select>
+      </div>`;
+    }
+    if (type === 'a') {
+      return `<div class="fv-field fv-field-wide">
+        <label class="fv-label" for="${id}">${esc(label)}</label>
+        <textarea class="fv-input" id="${id}" rows="3" data-key="${esc(key)}" data-kind="text">${esc(val)}</textarea>
+      </div>`;
+    }
+    const inputType = type === 'n' ? 'number' : 'text';
+    const mode = type === 'n' ? ' inputmode="decimal" step="any"' : '';
+    return `<div class="fv-field">
+      <label class="fv-label" for="${id}">${esc(label)}</label>
+      <input class="fv-input" type="${inputType}" id="${id}"${mode}${dirAttr} data-key="${esc(key)}" data-kind="text" value="${esc(val)}" autocomplete="off">
+    </div>`;
+  }
+
+  function rowsHtml(section, data) {
+    const options = section.rowOptions === undefined ? RESULT_OPTIONS : section.rowOptions;
+    return section.rows.map((row, index) => {
+      const key = row[0];
+      const text = row[1] || '';
+      const value = data[key];
+      let controls;
+      if (options === null) {
+        controls = `<label class="fv-row-check"><input type="checkbox" data-key="${esc(key)}" data-kind="rowcheck" ${value === '1' ? 'checked' : ''}><span class="sr-only">${esc(text)}</span></label>`;
+      } else {
+        controls = options.map(opt => `<label class="fv-opt fv-opt-sm">
+            <input type="radio" name="${esc(key)}" value="${esc(opt)}" data-key="${esc(key)}" data-kind="radio" ${value === opt ? 'checked' : ''}>
+            <span>${esc(opt)}</span>
+          </label>`).join('');
+      }
+      return `<div class="fv-row">
+        <span class="fv-row-no">${esc((index + 1).toLocaleString('fa-IR'))}</span>
+        <span class="fv-row-text">${esc(text)}</span>
+        <span class="fv-row-opts">${controls}</span>
+      </div>`;
+    }).join('');
+  }
+
+  function sectionHtml(section, data) {
+    const parts = [];
+    if (section.title) parts.push(`<h2 class="fv-section-title">${esc(section.title)}</h2>`);
+    if (section.note) parts.push(`<p class="fv-note">${esc(section.note)}</p>`);
+    if (Array.isArray(section.fields) && section.fields.length) {
+      const visible = section.fields.filter(f => f[0] !== 'note');
+      parts.push(`<div class="fv-grid">${visible.map(f => fieldHtml(f, data[f[1]])).join('')}</div>`);
+    }
+    if (Array.isArray(section.rows) && section.rows.length) {
+      parts.push(`<div class="fv-rows">${rowsHtml(section, data)}</div>`);
+    }
+    return `<section class="fv-section">${parts.join('')}</section>`;
+  }
+
+  // ===== پیش‌پرکردن خودکار از پروفایل/آسانسور فعال =====
+  function autoDefaults(form, data) {
+    form.sections.forEach(section => {
+      (section.fields || []).forEach(field => {
+        const opts = field[3] || {};
+        if (!opts.fill) return;
+        const key = field[1];
+        if (data[key] != null && String(data[key]).trim() !== '') return;
+        const val = fillValue(opts.fill);
+        if (val !== '' && val != null) data[key] = val;
+      });
+    });
+    return data;
+  }
+
+  function renderIndex(root) {
+    const forms = window.FORMS_REGISTRY || [];
+    root.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h2><span class="ic" data-icon="clipboard-check" aria-hidden="true"></span>فرم‌های بازرسی و استاندارد</h2>
+          <div class="subtitle">فرم‌های بازرسی، کنترل پرونده، مشخصات فنی و خوداظهاری آسانسورهای برقی</div>
+        </div>
+        <span class="badge">OWJNAVARD</span>
+      </div>
+      <div class="fv-home-note">
+        <span class="ic" data-icon="info" aria-hidden="true"></span>
+        <span>فرم‌ها قابل تکمیل، ذخیره و چاپ هستند؛ اطلاعات پروفایل و آسانسور فعال به‌صورت خودکار در فیلدهای مرتبط قرار می‌گیرد.</span>
+      </div>
+      <div class="fv-cards">
+        ${forms.map(form => `
+          <article class="fv-card" data-form="${esc(form.id)}">
+            <div class="fv-card-head">
+              <span class="ic" data-icon="${esc(form.icon || 'clipboard-list')}" aria-hidden="true"></span>
+              <h3>${esc(form.title)}</h3>
+            </div>
+            <p class="fv-card-org">${esc(form.org || '')}</p>
+            <p class="fv-card-desc">${esc(form.desc || '')}</p>
+            <div class="fv-card-actions">
+              <button type="button" class="btn-gold btn-sm" data-open="${esc(form.id)}">
+                <span class="ic" data-icon="file-text" aria-hidden="true"></span>باز کردن فرم
+              </button>
+            </div>
+          </article>`).join('')}
+      </div>`;
+
+    root.querySelectorAll('[data-open]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (typeof window.loadPage === 'function') window.loadPage(btn.dataset.open);
+      });
+    });
+    if (window.Icons && window.Icons.render) window.Icons.render(root);
+  }
+
+  function renderForm(root, formId) {
+    const form = (window.FORMS_BY_ID || {})[formId];
+    if (!form) {
+      root.innerHTML = '<div class="hub-empty">فرم موردنظر پیدا نشد.</div>';
+      return;
+    }
+
+    const data = autoDefaults(form, loadData(formId));
+
+    root.innerHTML = `
+      <div class="fv-toolbar">
+        <button type="button" class="btn-ghost btn-sm" id="fvBack">
+          <span class="ic" data-icon="arrow-right" aria-hidden="true"></span>بازگشت به فهرست فرم‌ها
+        </button>
+        <div class="fv-toolbar-actions">
+          <span class="fv-state" id="fvState" role="status" aria-live="polite"></span>
+          <button type="button" class="btn-ghost btn-sm" id="fvSave"><span class="ic" data-icon="save" aria-hidden="true"></span>ذخیره</button>
+          <button type="button" class="btn-gold btn-sm" id="fvPrint"><span class="ic" data-icon="printer" aria-hidden="true"></span>چاپ فرم</button>
+          <button type="button" class="btn-danger-ghost" id="fvReset"><span class="ic" data-icon="trash-2" aria-hidden="true"></span>پاک کردن</button>
+        </div>
+      </div>
+      <article class="fv-paper" id="fvPaper">
+        <header class="fv-head">
+          <div class="fv-org">${esc(form.org || '')}</div>
+          <h1 class="fv-title">${esc(form.title)}</h1>
+          ${form.ref ? `<div class="fv-meta">${esc(form.ref)}</div>` : ''}
+        </header>
+        ${form.sections.map(section => sectionHtml(section, data)).join('')}
+        <footer class="fv-foot">
+          <span>OWJNAVARD — فرم‌های بازرسی و استاندارد</span>
+          <span>${esc(form.title)}</span>
+        </footer>
+      </article>`;
+
+    const paper = root.querySelector('#fvPaper');
+    const stateEl = root.querySelector('#fvState');
+    let saveTimer = null;
+
+    const flash = (text) => {
+      if (!stateEl) return;
+      stateEl.textContent = text;
+      clearTimeout(flash._timer);
+      flash._timer = setTimeout(() => { stateEl.textContent = ''; }, 2200);
+    };
+
+    const persist = (showMessage) => {
+      const ok = saveData(formId, data);
+      if (showMessage) flash(ok ? 'ذخیره شد.' : 'ذخیره‌سازی ممکن نشد.');
+    };
+
+    const applyChange = (target) => {
+      const key = target.dataset.key;
+      if (!key) return;
+      const kind = target.dataset.kind;
+      if (kind === 'check' || kind === 'rowcheck') {
+        data[key] = target.checked ? '1' : '';
+      } else {
+        data[key] = target.value;
+      }
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => persist(false), 350);
+    };
+
+    paper.addEventListener('input', event => {
+      const target = event.target;
+      if (!target || !target.dataset || !target.dataset.key) return;
+      if (target.type === 'radio' || target.type === 'checkbox') return;
+      applyChange(target);
+    });
+    paper.addEventListener('change', event => {
+      const target = event.target;
+      if (!target || !target.dataset || !target.dataset.key) return;
+      applyChange(target);
+    });
+
+    root.querySelector('#fvBack').addEventListener('click', () => {
+      if (typeof window.loadPage === 'function') window.loadPage('forms');
+    });
+    root.querySelector('#fvSave').addEventListener('click', () => { clearTimeout(saveTimer); persist(true); });
+    root.querySelector('#fvPrint').addEventListener('click', () => { persist(false); window.print(); });
+    root.querySelector('#fvReset').addEventListener('click', () => {
+      if (!window.confirm('همهٔ مقادیر واردشده در این فرم پاک شود؟')) return;
+      try { window.localStorage.removeItem(storageKey(formId)); } catch (err) {}
+      renderForm(root, formId);
+    });
+
+    if (window.Icons && window.Icons.render) window.Icons.render(root);
+  }
+
+  window.FormsView = { renderIndex, renderForm };
+})();
