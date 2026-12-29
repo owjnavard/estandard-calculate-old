@@ -123,15 +123,54 @@
     </div>`;
   }
 
+  function splitRowText(text) {
+    const index = text.indexOf(' — ');
+    if (index === -1) return { question: text, hint: '' };
+    return { question: text.slice(0, index), hint: text.slice(index + 3) };
+  }
+
+  function figureHtml(images) {
+    return images.map(image => {
+      if (!image || !image.src) return '';
+      return `<figure class="fv-figure" data-src="${esc(image.src)}" data-alt="${esc(image.alt || image.caption || 'تصویر فرم')}">
+        ${image.caption ? `<figcaption>${esc(image.caption)}</figcaption>` : ''}
+      </figure>`;
+    }).join('');
+  }
+
+  // تصاویر SVG به‌صورت درون‌خطی در صفحه قرار می‌گیرند تا فونت و استایل صفحه روی آن‌ها اعمال شود.
+  function hydrateFigures(root) {
+    if (!root) return;
+    root.querySelectorAll('.fv-figure[data-src]').forEach(async figure => {
+      const src = figure.dataset.src;
+      try {
+        const res = await fetch(src);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const markup = await res.text();
+        if (!/<svg[\s>]/i.test(markup)) throw new Error('not svg');
+        figure.insertAdjacentHTML('afterbegin', markup);
+        figure.classList.add('fv-figure-inline');
+      } catch (err) {
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = figure.dataset.alt || 'تصویر فرم';
+        img.loading = 'lazy';
+        figure.insertAdjacentElement('afterbegin', img);
+      }
+    });
+  }
+
   function rowsHtml(section, data, sectionIndex) {
     const options = section.rowOptions === undefined ? RESULT_OPTIONS : section.rowOptions;
     return section.rows.map((row, index) => {
       const key = Array.isArray(row) ? row[0] : ('a' + sectionIndex + '_' + index);
       const text = Array.isArray(row) ? (row[1] || '') : String(row || '');
       const value = data[key];
+      const { question, hint } = splitRowText(text);
+      const hintHtml = hint ? `<span class="fv-row-hint">${esc(hint).replace(/\n/g, '<br>')}</span>` : '';
       let controls;
       if (options === null) {
-        controls = `<label class="fv-row-check"><input type="checkbox" data-key="${esc(key)}" data-kind="rowcheck" ${value === '1' ? 'checked' : ''}><span class="sr-only">${esc(text)}</span></label>`;
+        controls = `<label class="fv-row-check"><input type="checkbox" data-key="${esc(key)}" data-kind="rowcheck" ${value === '1' ? 'checked' : ''}><span class="sr-only">${esc(question)}</span></label>`;
       } else {
         controls = options.map(opt => `<label class="fv-opt fv-opt-sm">
             <input type="radio" name="${esc(key)}" value="${esc(opt)}" data-key="${esc(key)}" data-kind="radio" ${value === opt ? 'checked' : ''}>
@@ -141,7 +180,7 @@
       const num = section.rowNumbers === true ? ((section.startAt || 0) + index) : (index + 1);
       return `<div class="fv-row">
         <span class="fv-row-no">${esc(num.toLocaleString('fa-IR'))}</span>
-        <span class="fv-row-text">${esc(text)}</span>
+        <span class="fv-row-text"><span class="fv-row-q">${esc(question)}</span>${hintHtml}</span>
         <span class="fv-row-opts">${controls}</span>
       </div>`;
     }).join('');
@@ -159,6 +198,8 @@
     if (Array.isArray(section.rows) && section.rows.length) {
       parts.push(`<div class="fv-rows">${rowsHtml(section, data, sectionIndex)}</div>`);
     }
+    if (section.image) parts.push(figureHtml([section.image]));
+    if (Array.isArray(section.images) && section.images.length) parts.push(figureHtml(section.images));
     return `<section class="fv-section">${parts.join('')}</section>`;
   }
 
@@ -253,6 +294,7 @@
     const paper = root.querySelector('#fvPaper');
     const stateEl = root.querySelector('#fvState');
     let saveTimer = null;
+    hydrateFigures(root);
 
     const flash = (text) => {
       if (!stateEl) return;
