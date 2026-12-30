@@ -16,8 +16,7 @@
   </defs>
 
   <rect width="680" height="470" fill="#FFFFFF"/>
-
-  <text class="fplan-t fplan-md" x="340" y="20" text-anchor="middle">(تکمیل شود)</text>
+  <text class="fplan-t fplan-md" x="340" y="20" text-anchor="middle">جهت ورودی و فواصل تعیین‌شده در نقشه تکمیل شود</text>
 
   <!-- dimension: shaft width -->
   <line class="fplan-dim" x1="190" y1="56" x2="510" y2="56" marker-start="url(#fplan-arr)" marker-end="url(#fplan-arr)"/>
@@ -25,16 +24,16 @@
 
   <!-- dimension: shaft depth -->
   <line class="fplan-dim" x1="160" y1="76" x2="160" y2="386" marker-start="url(#fplan-arr)" marker-end="url(#fplan-arr)"/>
-  <text class="fplan-t fplan-sm" x="146" y="231" text-anchor="end">عمق چاه (cm)</text>
+  <text class="fplan-t fplan-sm" x="152" y="231" text-anchor="start">عمق چاه (cm)</text>
 
   <!-- shaft -->
   <rect class="fplan-wall" x="190" y="76" width="320" height="310"/>
-  <text class="fplan-t fplan-sm" x="206" y="94">چاه</text>
+  <text class="fplan-t fplan-sm" x="232" y="374">چاه</text>
 
   <!-- governor -->
   <circle cx="222" cy="104" r="11" fill="#FFF6DE" stroke="#C88B07" stroke-width="1.8"/>
   <line x1="233" y1="100" x2="300" y2="86" stroke="#C88B07" stroke-width="1.2"/>
-  <text class="fplan-t fplan-sm" x="304" y="84">محل گاورنر</text>
+  <text class="fplan-t fplan-sm" x="304" y="84" text-anchor="start">محل گاورنر</text>
 
   <!-- car guide rails -->
   <line class="fplan-rail" x1="240" y1="96" x2="240" y2="392"/>
