@@ -1,5 +1,7 @@
 // سرور استاتیک ساده برای پیش‌نمایش محلی و v0 preview
 // مسیرهای تمیز (clean URLs) مثل /pages/login و /auth/callback را مانند Vercel پشتیبانی می‌کند.
+// اگر پورت پیش‌فرض در اختیار سرور دیگری باشد، به‌جای خطا، همان سرور موجود را بازاستفاده می‌کند
+// یا در صورت آزاد نبودن پاسخ، پورت آزاد بعدی را انتخاب می‌کند.
 import http from 'node:http';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve, sep } from 'node:path';
@@ -7,6 +9,8 @@ import { extname, join, normalize, resolve, sep } from 'node:path';
 const ROOT = resolve(process.cwd());
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
+const MAX_PORT_ATTEMPTS = 10;
+const SAME_PORT_RETRIES = 3;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -64,7 +68,7 @@ function resolveFile(urlPath) {
   return null;
 }
 
-const server = http.createServer((req, res) => {
+function handleRequest(req, res) {
   const method = req.method || 'GET';
   if (method !== 'GET' && method !== 'HEAD') {
     res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -101,17 +105,68 @@ const server = http.createServer((req, res) => {
     return;
   }
   createReadStream(filePath).on('error', () => res.end()).pipe(res);
-});
+}
 
-server.on('error', (err) => {
-  if (err && err.code === 'EADDRINUSE') {
-    console.error(`[serve] port ${PORT} is already in use`);
-  } else {
-    console.error('[serve] server error:', err && err.message ? err.message : err);
-  }
-  process.exit(1);
-});
+function probe(port) {
+  return new Promise((resolveProbe) => {
+    const request = http.get({ host: '127.0.0.1', port, path: '/', timeout: 1200 }, (response) => {
+      response.resume();
+      resolveProbe(true);
+    });
+    request.on('timeout', () => { request.destroy(); resolveProbe(false); });
+    request.on('error', () => resolveProbe(false));
+  });
+}
 
-server.listen(PORT, HOST, () => {
-  console.log(`[serve] static preview at http://localhost:${PORT}`);
-});
+let activeServer = null;
+
+// سرور دیگری روی این پورت پاسخ می‌دهد (مثلاً نمونهٔ قبلیِ همین پیش‌نمایش):
+// به‌جای خروج با خطا، پروسه را زنده نگه می‌داریم و اگر آن سرور از کار افتاد، خودمان پورت را می‌گیریم.
+function reuseExistingServer(port) {
+  console.log(`[serve] port ${port} is already serving the preview — reusing http://localhost:${port}`);
+  let misses = 0;
+  const timer = setInterval(async () => {
+    const alive = await probe(port);
+    if (alive) { misses = 0; return; }
+    misses += 1;
+    if (misses >= 2) {
+      clearInterval(timer);
+      if (!activeServer) listen(port, 0, 0);
+    }
+  }, 2000);
+}
+
+function listen(port, portAttempt = 0, samePortRetry = 0) {
+  const server = http.createServer(handleRequest);
+  activeServer = server;
+
+  server.once('error', async (err) => {
+    activeServer = null;
+    if (!err || err.code !== 'EADDRINUSE') {
+      console.error('[serve] server error:', err && err.message ? err.message : err);
+      process.exit(1);
+    }
+
+    if (await probe(port)) {
+      reuseExistingServer(port);
+      return;
+    }
+    if (samePortRetry < SAME_PORT_RETRIES) {
+      setTimeout(() => listen(port, portAttempt, samePortRetry + 1), 250);
+      return;
+    }
+    if (portAttempt < MAX_PORT_ATTEMPTS) {
+      listen(port + 1, portAttempt + 1, 0);
+      return;
+    }
+    console.error(`[serve] no free port found near ${PORT}`);
+    process.exit(1);
+  });
+
+  server.listen(port, HOST, () => {
+    if (port !== PORT) console.log(`[serve] port ${PORT} is busy — using next free port ${port}`);
+    console.log(`[serve] static preview at http://localhost:${port}`);
+  });
+}
+
+listen(PORT);
