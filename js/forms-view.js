@@ -203,6 +203,103 @@
     return `<section class="fv-section">${parts.join('')}</section>`;
   }
 
+  function findingsInput(data, key, label, unit, type) {
+    const value = data[key] == null ? '' : String(data[key]);
+    const inputType = type === 'number' ? 'number' : 'text';
+    const attrs = type === 'number' ? ' inputmode="decimal" step="any"' : '';
+    return `<div class="ff-row"><label for="ff_${esc(key)}">${esc(label)}</label><div class="ff-control"><input id="ff_${esc(key)}" class="ff-input" type="${inputType}"${attrs} data-key="${esc(key)}" data-kind="text" value="${esc(value)}" placeholder="ورود مقدار" autocomplete="off">${unit ? `<span class="ff-unit">${esc(unit)}</span>` : ''}</div></div>`;
+  }
+
+  function findingsChoice(data, key, label, options) {
+    const value = data[key] == null ? '' : String(data[key]);
+    const controls = options.map(option => `<label class="ff-choice"><input type="radio" name="ff_${esc(key)}" value="${esc(option)}" data-key="${esc(key)}" data-kind="radio" ${value === option ? 'checked' : ''}><span class="ff-box" aria-hidden="true"></span><span>${esc(option)}</span></label>`).join('');
+    return `<div class="ff-row ff-choice-row"><span class="ff-label">${esc(label)}</span><div class="ff-choices">${controls}</div></div>`;
+  }
+
+  function findingsCheck(data, key, label) {
+    return `<label class="ff-check"><input type="checkbox" data-key="${esc(key)}" data-kind="check" ${data[key] === '1' ? 'checked' : ''}><span class="ff-box" aria-hidden="true"></span><span>${esc(label)}</span></label>`;
+  }
+
+  function findingsCell(title, content) {
+    return `<section class="ff-cell"><h2>${esc(title)}</h2>${content}</section>`;
+  }
+
+  function findingsPaperHtml(form, data) {
+    const top = [
+      findingsInput(data, 'inspectionCompany', 'شرکت بازرسی'),
+      findingsInput(data, 'inspectDate', 'تاریخ بازرسی (اول)'),
+      findingsInput(data, 'fileNo', 'شماره پرونده'),
+      findingsInput(data, 'capacityKg', 'ظرفیت (*)', 'کیلوگرم', 'number'),
+      findingsInput(data, 'persons', 'ظرفیت', 'نفر', 'number'),
+      findingsInput(data, 'stops', 'تعداد توقف', 'توقف', 'number'),
+      findingsInput(data, 'speed', 'سرعت کابین', 'متر بر ثانیه', 'number'),
+      findingsInput(data, 'ropeFactor', 'ضریب فلکه‌بندی')
+    ].join('');
+    const shaft = [
+      findingsChoice(data, 'cwtPosition', 'محل قاب وزنه', ['راست', 'پشت', 'چپ']),
+      findingsInput(data, 'shaftWidth', 'عرض چاه', 'سانتی‌متر', 'number'),
+      findingsInput(data, 'shaftDepth', 'عمق چاه', 'سانتی‌متر', 'number'),
+      findingsInput(data, 'shaftHeight', 'ارتفاع چاه', 'سانتی‌متر', 'number'),
+      findingsInput(data, 'pitDepth', 'عمق چاهک', 'سانتی‌متر', 'number'),
+      findingsInput(data, 'carFloorLevel', 'ارتفاع سکوی کابین', 'سانتی‌متر', 'number'),
+      findingsInput(data, 'cwtFloorLevel', 'ارتفاع سکوی قاب وزنه', 'سانتی‌متر', 'number'),
+      findingsInput(data, 'twoSillsGap', 'فاصله بین دو سکو', 'سانتی‌متر', 'number'),
+      findingsInput(data, 'carRailGap', 'دهنه ریل کابین', 'سانتی‌متر', 'number'),
+      findingsInput(data, 'cwtRailGap', 'دهنه ریل قاب وزنه', 'سانتی‌متر', 'number'),
+      findingsInput(data, 'maxBracketGap', 'حداکثر فاصله بین براکت‌های ریل کابین', 'سانتی‌متر', 'number'),
+      findingsInput(data, 'overhead', 'ارتفاع بالاسری', 'سانتی‌متر', 'number'),
+      findingsInput(data, 'ropeSuspendedLength', 'طول سیم بکسل معلق', 'متر', 'number'),
+      findingsInput(data, 'carRailLength', 'طول ریل کابین', 'متر', 'number'),
+      findingsInput(data, 'travelLength', 'طول حرکت کابین', 'متر', 'number'),
+      findingsCheck(data, 'suspendedShaftNA', 'در صورت اجرای چاه معلق — N/A'),
+      findingsInput(data, 'cwtPedestalHeight', 'ارتفاع ستون صلب زیر سکوی قاب وزنه', 'سانتی‌متر', 'number'),
+      findingsInput(data, 'cwtSafetyGearType', 'نوع ترمز ایمنی قاب وزنه')
+    ].join('');
+    const cabin = [
+      findingsChoice(data, 'landingDoorType', 'درب طبقه', ['لولایی', 'اتوماتیک']),
+      findingsInput(data, 'landingDoorWidth', 'عرض درب طبقه', 'سانتی‌متر', 'number'),
+      findingsInput(data, 'landingDoorHeight', 'ارتفاع درب طبقه', 'سانتی‌متر', 'number'),
+      findingsChoice(data, 'carDoorOpening', 'نوع بازشو', ['راست', 'وسط', 'چپ']),
+      findingsInput(data, 'carEntrances', 'تعداد ورودی‌های کابین', 'ورودی', 'number'),
+      findingsInput(data, 'carDoorWidth', 'عرض درب کابین', 'سانتی‌متر', 'number'),
+      findingsInput(data, 'carDoorHeight', 'ارتفاع درب کابین', 'سانتی‌متر', 'number'),
+      findingsInput(data, 'carWidth', 'عرض کابین (*)', 'سانتی‌متر', 'number'),
+      findingsInput(data, 'carDepth', 'عمق کابین (*)', 'سانتی‌متر', 'number'),
+      findingsInput(data, 'carHeight', 'ارتفاع مفید کابین', 'سانتی‌متر', 'number'),
+      findingsInput(data, 'carRailType', 'نوع ریل کابین'),
+      findingsInput(data, 'cwtRailType', 'نوع ریل قاب وزنه')
+    ].join('');
+    const machine = [
+      findingsInput(data, 'ropeCount', 'تعداد طناب فولادی', 'عدد', 'number'),
+      findingsInput(data, 'ropeDiameter', 'قطر طناب فولادی', 'میلی‌متر', 'number'),
+      findingsInput(data, 'cwtCountType', 'تعداد وزنه‌ها و نوع آن'),
+      findingsInput(data, 'tractionPulleyDiameter', 'قطر فلکه کشش', 'سانتی‌متر', 'number'),
+      findingsInput(data, 'idlerPulleyDiameter', 'قطر فلکه هرزگرد', 'سانتی‌متر', 'number'),
+      findingsInput(data, 'idlerCount', 'تعداد فلکه هرزگرد', 'عدد', 'number'),
+      findingsInput(data, 'hDim', 'فاصله H', 'سانتی‌متر', 'number'),
+      findingsInput(data, 'vDim', 'فاصله V', 'سانتی‌متر', 'number'),
+      findingsInput(data, 'alphaExec', 'زاویه آلفا اجرا شده', 'درجه', 'number'),
+      findingsChoice(data, 'grooveKind', 'نوع شیار', ['U', 'V']),
+      findingsInput(data, 'betaAngle', 'زاویه زیر برش (بتا)', 'درجه', 'number'),
+      findingsCheck(data, 'betaNA', 'N/A — مندرج در مشخصات فنی'),
+      findingsInput(data, 'gammaAngle', 'زاویه شیار (گاما)', 'درجه', 'number'),
+      findingsChoice(data, 'governorPosition', 'محل گاورنر', ['راست', 'پشت', 'چپ'])
+    ].join('');
+    return `<article class="fv-paper ff-paper" id="fvPaper">
+      <header class="ff-header">
+        <div class="ff-header-mark" aria-hidden="true">ISIRI</div>
+        <div class="ff-header-meta"><div>شماره تجدید نظر: <b>۰۱</b></div><div>تاریخ تجدید نظر: <b>۱۳۹۴/۰۳/۲۰</b></div></div>
+        <div class="ff-heading"><div class="ff-org">سازمان ملی استاندارد</div><div class="ff-suborg">(دفتر نظارت بر اجرای استاندارد صنایع فلزی)</div><h1>فرم یافته‌های بازرسی - آسانسورهای برقی</h1></div>
+      </header>
+      <div class="ff-top">${top}</div>
+      <div class="ff-columns">${findingsCell('چاه و چاهک', shaft)}${findingsCell('کابین', cabin)}${findingsCell('موتورخانه', machine)}</div>
+      <div class="ff-footnote">(*) توضیح: تعیین ظرفیت با محاسبه مساحت مفید کابین و طبق جداول ۱ و ۲ و ردیف ۵۲ پرسشنامه انجام می‌شود.</div>
+      <figure class="fv-figure ff-plan" data-src="assets/forms/findings-plan.svg" data-alt="جهت ورودی و فواصل تعیین‌شده در نقشه زیر"></figure>
+      <footer class="ff-signature"><div>نام و نام خانوادگی بازرس: ${findingsInput(data, 'inspectorName', '', '')}</div><div>تاریخ: ${findingsInput(data, 'signDate', '', '')}</div><div>امضاء: ${findingsInput(data, 'inspectorSign', '', '')}</div></footer>
+      <div class="fv-foot"><span>OWJNAVARD — فرم‌های بازرسی و استاندارد</span><span>${esc(form.title)}</span></div>
+    </article>`;
+  }
+
   // ===== پیش‌پرکردن خودکار از پروفایل/آسانسور فعال =====
   function autoDefaults(form, data) {
     form.sections.forEach(section => {
@@ -265,6 +362,18 @@
     }
 
     const data = autoDefaults(form, loadData(formId));
+    const paperHtml = form.layout === 'findings' ? findingsPaperHtml(form, data) : `<article class="fv-paper" id="fvPaper">
+        <header class="fv-head">
+          <div class="fv-org">${esc(form.org || '')}</div>
+          <h1 class="fv-title">${esc(form.title)}</h1>
+          ${form.ref ? `<div class="fv-meta">${esc(form.ref)}</div>` : ''}
+        </header>
+        ${form.sections.map((section, index) => sectionHtml(section, data, index)).join('')}
+        <footer class="fv-foot">
+          <span>OWJNAVARD — فرم‌های بازرسی و استاندارد</span>
+          <span>${esc(form.title)}</span>
+        </footer>
+      </article>`;
 
     root.innerHTML = `
       <div class="fv-toolbar">
@@ -278,18 +387,7 @@
           <button type="button" class="btn-danger-ghost" id="fvReset"><span class="ic" data-icon="trash-2" aria-hidden="true"></span>پاک کردن</button>
         </div>
       </div>
-      <article class="fv-paper" id="fvPaper">
-        <header class="fv-head">
-          <div class="fv-org">${esc(form.org || '')}</div>
-          <h1 class="fv-title">${esc(form.title)}</h1>
-          ${form.ref ? `<div class="fv-meta">${esc(form.ref)}</div>` : ''}
-        </header>
-        ${form.sections.map((section, index) => sectionHtml(section, data, index)).join('')}
-        <footer class="fv-foot">
-          <span>OWJNAVARD — فرم‌های بازرسی و استاندارد</span>
-          <span>${esc(form.title)}</span>
-        </footer>
-      </article>`;
+      ${paperHtml}`
 
     const paper = root.querySelector('#fvPaper');
     const stateEl = root.querySelector('#fvState');

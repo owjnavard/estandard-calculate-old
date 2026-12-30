@@ -720,12 +720,12 @@
         <div class="groove-options" role="radiogroup" aria-label="نوع شیار فلکه کشش">
           <label class="groove-option">
             <input type="radio" name="grooveTypeChoice" value="V">
-            <img src="assets/excel-reference/image39.png" alt="نمای مقطع شیار V فلکه کشش">
+            <img src="../assets/excel-reference/image39.png" alt="نمای مقطع شیار V فلکه کشش">
             <span class="groove-label"><span class="groove-radio" aria-hidden="true"></span>V شکل</span>
           </label>
           <label class="groove-option">
             <input type="radio" name="grooveTypeChoice" value="U" checked>
-            <img src="assets/excel-reference/image40.png" alt="نمای مقطع شیار U فلکه کشش">
+            <img src="../assets/excel-reference/image40.png" alt="نمای مقطع شیار U فلکه کشش">
             <span class="groove-label"><span class="groove-radio" aria-hidden="true"></span>U شکل</span>
           </label>
         </div>
@@ -784,7 +784,7 @@
 
     <div class="wrap-panel full-row">
       <figure class="spec-reference wrap-figure">
-        <img src="assets/excel-reference/rope-angle-single.png" alt="Excel rope wrap geometry">
+        <img src="../assets/excel-reference/rope-angle-single.png" alt="Excel rope wrap geometry">
         <figcaption>&#1606;&#1605;&#1608;&#1583;&#1575;&#1585; &#1607;&#1606;&#1583;&#1587;&#1607; &#1605;&#1581;&#1575;&#1587;&#1576;&#1607; &#1586;&#1575;&#1608;&#1740;&#1607; &#1662;&#1740;&#1670;&#1588;</figcaption>
       </figure>
 
@@ -942,7 +942,7 @@
     <div class="centers-panel full-row">
       <figure class="spec-reference centers-figure">
         <div class="centers-canvas">
-          <img src="assets/excel-reference/car-centers.png" alt="نمودار مراکز و فواصل کابین">
+          <img src="../assets/excel-reference/car-centers.png" alt="نمودار مراکز و فواصل کابین">
           <svg class="centers-overlay" viewBox="0 0 488 514" preserveAspectRatio="none" aria-hidden="true" focusable="false">
             <g class="dim" data-dim="xs"><rect x="62" y="304" width="102" height="26" rx="6"/></g>
             <g class="dim" data-dim="xi"><rect x="62" y="336" width="108" height="27" rx="6"/></g>
@@ -1767,7 +1767,7 @@ function updateWrapAngleUI(){
  if(!manual.checked){const calculated=AppState.calculateWrapAngle();if(calculated!==null){angle.value=calculated;if(Number(AppState.rope.alpha)!==calculated)AppState.set('rope.alpha',calculated);}}
  else if(document.activeElement!==angle){const custom=AppState.rope.alpha;if(custom!==undefined&&custom!==null&&String(angle.value)!==String(custom))angle.value=custom;}
  const figure=document.querySelector('.spec-reference img[alt="Excel rope wrap geometry"]');
- if(figure)figure.src=Number(AppState.motor.alpha)===2?'assets/excel-reference/rope-angle-double.png':'assets/excel-reference/rope-angle-single.png';
+ if(figure)figure.src=Number(AppState.motor.alpha)===2?'../assets/excel-reference/rope-angle-double.png':'../assets/excel-reference/rope-angle-single.png';
 }
 ['dt','dp','rdb','hp','alpha'].forEach(id=>document.getElementById(id).addEventListener('change',updateWrapAngleUI));
 document.getElementById('alphaManual').addEventListener('change',event=>{AppState.set('motor.alphaManual',event.target.checked);updateWrapAngleUI();});
